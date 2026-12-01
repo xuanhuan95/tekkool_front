@@ -1,5 +1,4 @@
 import type {Package} from '../../types/payment';
-import {pricePerTurn} from '../../lib/format';
 
 /** Sticker colour by rank (turns ascending): green, white, purple, then repeats. */
 const FILLS = ['var(--vt-ok-bg)', '#ffffff', 'var(--vt-title-bg)'];
@@ -23,14 +22,9 @@ export function TicketSticker({count, fill, width = 64, height = 52, className =
 export const Tick = () => <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.6'
                                strokeLinecap='round' strokeLinejoin='round' aria-hidden='true' focusable='false'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>;
 
-/** What a package card needs to know about the others. Computed on the client from price/turns. */
+/** What a package card needs to know about the others: its sticker rank (turns ascending). */
 export interface PackageDeco {
     rank: number;
-    /** Highest price per turn among the packages (the "giá gốc"); null with fewer than 2 packages. */
-    maxPer: number | null;
-    baseName: string;
-    /** Lowest price per turn, and not the featured one: gets the "Tiết kiệm nhất" tape. */
-    cheapest: boolean;
 }
 
 /** "Gói Cơ bản"; a name that already starts with "Gói" is not prefixed again. */
@@ -40,16 +34,7 @@ export const stickerOf = (rank: number) => ({count: (rank % 3) + 1, fill: FILLS[
 
 /** Each package's deco (keyed by id). The list keeps the Admin order; only the sticker rank follows turns ascending. */
 export function packageDecos(packages: Package[]): Record<string, PackageDeco> {
-    const sorted = [...packages].sort((a, b) => a.turns - b.turns);
-    const per = (p: Package) => pricePerTurn(p.price, p.turns);
-    const priced = sorted.filter(p => per(p) !== null);
-    const base = priced.reduce<Package | null>((m, p) => !m || per(p)! > per(m)! ? p : m, null);
-    const low = priced.reduce<Package | null>((m, p) => !m || per(p)! < per(m)! ? p : m, null);
-    const compare = packages.length >= 2 && base !== null;
     const decos: Record<string, PackageDeco> = {};
-    sorted.forEach((p, rank) => {
-        decos[p.id] = {rank, maxPer: compare ? per(base!) : null, baseName: base?.name || '',
-                       cheapest: compare && low === p && !p.featured};
-    });
+    [...packages].sort((a, b) => a.turns - b.turns).forEach((p, rank) => { decos[p.id] = {rank}; });
     return decos;
 }

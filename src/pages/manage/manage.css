@@ -82,6 +82,23 @@
 @media (max-width: 640px) { .vt-mg-actions { flex-direction: column; align-items: flex-start; } }
 .vt-mg-form-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .vt-mg-preview-label { font-size: 13px; font-weight: 600; color: var(--vt-muted); }
+/* Modal Sửa gói / Gói mới (SPT-148): form 2 cột + thẻ xem trước; nút dính đáy sheet ở <=640px. */
+.pk-mbody { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 22px; align-items: start; color: var(--vt-ink); }
+.pk-mform { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; align-content: start; }
+.pk-mform > .pk-span { grid-column: 1 / -1; }
+.pk-mform .vt-input { width: 100%; }
+.pk-mform textarea.vt-input { min-height: 0; }
+.pk-msw { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.pk-mprev { display: flex; flex-direction: column; gap: 8px; }
+.pk-mprev .pk-card { transform: none; }
+.pk-modal .vt-modal-footer { border-top: 2px dashed var(--vt-line-option); padding-top: 12px; align-items: center; }
+@media (max-width: 640px) {
+    .pk-mbody { grid-template-columns: 1fr; gap: 16px; }
+    .pk-modal .vt-modal-footer { position: sticky; bottom: -20px; margin: 6px -22px -20px; padding: 12px 22px 16px; background: var(--vt-card); flex-wrap: nowrap; gap: 8px; }
+    .pk-modal .vt-modal-footer .vt-btn { white-space: nowrap; }
+}
+/* Cột thao tác của danh sách gói: hai nút icon Sửa / Xoá. */
+.pk-acts { display: inline-flex; gap: 6px; align-items: center; }
 
 /* Transaction detail */
 .vt-mg-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -105,3 +122,5 @@
 /* SPT-77: student detail is one narrow card (design: max 480px); back link flush left */
 .vt-mg-detail { width: 100%; max-width: 480px; box-sizing: border-box; }
 .vt-mg-back { align-self: flex-start; }
+/* Tooltip của hàng đang trỏ nằm trên ô sticky của hàng kế (hàng đầu dùng tooltip phía dưới). */
+td:has(.pk-acts .vt-tip:is(:hover, :focus-visible)) { z-index: 6 !important; overflow: visible; }

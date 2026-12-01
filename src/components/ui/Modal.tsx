@@ -17,7 +17,7 @@ export interface ModalProps {
     children?: ReactNode;
     /** Buttons, right-aligned at the bottom. */
     footer?: ReactNode;
-    size?: 'sm' | 'md';
+    size?: 'sm' | 'md' | 'lg';
     /** sheet: slides up from the bottom (mobile "Đi tới câu"). */
     placement?: 'center' | 'sheet';
     /** Centered on wide screens, bottom sheet with a grab handle at <=640px (editor dialogs). */
@@ -75,7 +75,7 @@ export default function Modal({open, onClose, title, children, footer, size = 's
         <div className={cx('vt-overlay', placement === 'sheet' && 'vt-overlay--sheet', mobileSheet && 'vt-overlay--msheet')}
              onMouseDown={e => { if (e.target === e.currentTarget) onClose?.(); }}>
             <div ref={box} role='dialog' aria-modal='true' aria-labelledby={titleId} tabIndex={-1}
-                 className={cx('vt-modal', size === 'md' && 'vt-modal--md', className)}>
+                 className={cx('vt-modal', size !== 'sm' && 'vt-modal--' + size, className)}>
                 <div className='vt-modal-head'>
                     <h2 id={titleId} className='vt-modal-title'>{title}</h2>
                     {showClose && onClose &&

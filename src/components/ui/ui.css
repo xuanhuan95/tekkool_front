@@ -388,6 +388,7 @@ textarea.vt-input { line-height: 1.5; padding: 10px 12px; resize: vertical; min-
     box-sizing: border-box;
 }
 .vt-modal--md { max-width: 560px; }
+.vt-modal--lg { max-width: 760px; }
 .vt-modal-title { margin: 0; font-family: var(--vt-font-hand); font-weight: 700; font-size: 26px; line-height: 1.1; }
 .vt-modal-body { font-size: 14px; line-height: 1.5; color: var(--vt-muted); }
 .vt-modal-body p { margin: 0; }

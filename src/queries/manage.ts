@@ -249,7 +249,7 @@ export function usePackageMutations() {
         reorder: useMutation({mutationFn: (ids: string[]) => Api.post<Package[]>('package/reorder', {ids}), onSuccess: done}),
         remove: useMutation({
             mutationFn: (pkgId: string) =>
-                Api.post<{deleted?: boolean; hidden?: boolean; sold?: number; message?: string}>('package/remove/' + id(pkgId)),
+                Api.post<{deleted: boolean}>('package/remove/' + id(pkgId)),
             onSuccess: done,
         }),
     };

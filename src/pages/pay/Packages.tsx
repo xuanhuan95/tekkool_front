@@ -35,7 +35,7 @@ export default function Packages() {
         </div>
 
         {wallet && <section className={cx('vt-card pk-hero', out && 'pk-hero--out')} aria-label='Lượt của em'>
-            <div className='pk-hero-art'><TicketSticker count={out ? 1 : 3} fill={out ? '#ffffff' : 'var(--vt-sun)'} width={120} height={98} className='pk-stk-hero'/></div>
+            <div className='pk-hero-art'><TicketSticker count={out ? 1 : 3} fill={out ? '#ffffff' : 'var(--vt-sun)'} width={76} height={62} className='pk-stk-hero'/></div>
             <div className='pk-hero-main'>
                 <span className='pk-hero-k'>{out ? 'Em đã hết lượt' : 'Bạn còn'}</span>
                 <div className='pk-hero-n'>{wallet.remaining}<small>lượt</small></div>

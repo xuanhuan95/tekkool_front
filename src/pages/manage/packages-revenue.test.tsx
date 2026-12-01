@@ -58,10 +58,11 @@ describe('AdminPackages (AD-Goi)', () => {
     it('edits a package and shows the student preview', async () => {
         const api = mockApi({'package/list': PKGS}, {'package/update/': (_p: string, b: any) => ({...PKGS[1], ...b})});
         renderAt(<AdminPackages/>);
-        fireEvent.click(await screen.findByRole('button', {name: 'Sửa Gói 10 lượt'}));
-        const form = within(screen.getByRole('region', {name: 'Sửa gói'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Sửa gói Gói 10 lượt'}));
+        const form = within(screen.getByRole('dialog', {name: 'Sửa gói'}));
         fireEvent.change(form.getByLabelText('Giá (đ)'), {target: {value: '89.000'}});
-        expect(screen.getByText('/ lượt · không hết hạn', {exact: false}).textContent).toBe('8.900đ / lượt · không hết hạn');
+        expect(within(form.getByLabelText('Xem trước')).getByText('89.000đ')).toBeTruthy();
+        expect(form.queryByText(/\/ lượt/)).toBeNull();
         fireEvent.click(form.getByRole('button', {name: 'Lưu thay đổi'}));
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/update/p10',
             expect.objectContaining({price: 89000, turns: 10, active: true, featured: true})));
@@ -71,7 +72,7 @@ describe('AdminPackages (AD-Goi)', () => {
         const api = mockApi({'package/list': PKGS}, {'package/create': PKGS[0]});
         renderAt(<AdminPackages/>);
         fireEvent.click(await screen.findByRole('button', {name: '+ Gói mới'}));
-        const form = within(screen.getByRole('region', {name: 'Gói mới'}));
+        const form = within(screen.getByRole('dialog', {name: 'Gói mới'}));
         fireEvent.click(form.getByRole('button', {name: 'Tạo gói'}));
         expect(form.getByText(/Tên gói không được trống/)).toBeTruthy();
         expect(api.post).not.toHaveBeenCalled();
@@ -84,15 +85,20 @@ describe('AdminPackages (AD-Goi)', () => {
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/reorder', {ids: ['p10', 'p5', 'p3']}));
     });
 
-    it('a sold package can only be hidden', async () => {
-        const api = mockApi({'package/list': PKGS}, {'package/remove/': {hidden: true, sold: 128, message: 'chỉ ẩn'}});
+    it('delete asks first, then calls the remove endpoint; Huỷ does nothing', async () => {
+        const api = mockApi({'package/list': PKGS}, {'package/remove/': {deleted: true}});
         renderAt(<AdminPackages/>);
-        fireEvent.click(await screen.findByRole('button', {name: 'Sửa Gói 5 lượt'}));
-        fireEvent.click(within(screen.getByRole('region', {name: 'Sửa gói'})).getByRole('button', {name: 'Ngừng bán'}));
-        const dlg = screen.getByRole('dialog', {name: 'Ngừng bán gói?'});
-        fireEvent.click(within(dlg).getByRole('button', {name: 'Ngừng bán'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Xoá gói Gói 5 lượt'}));
+        const dlg = within(screen.getByRole('dialog', {name: 'Xoá gói “Gói 5 lượt”?'}));
+        expect(dlg.getByText('Học sinh sẽ không thấy gói này nữa. Lịch sử mua và doanh thu cũ vẫn giữ nguyên.')).toBeTruthy();
+        fireEvent.click(dlg.getByRole('button', {name: 'Huỷ'}));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(api.post).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', {name: 'Xoá gói Gói 5 lượt'}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Xoá gói'}));
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/remove/p5'));
     });
+
 });
 
 describe('chart helpers', () => {
