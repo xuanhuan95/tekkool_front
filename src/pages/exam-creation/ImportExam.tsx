@@ -487,7 +487,9 @@ export default function ImportExam() {
             patchRow(key, {status: 'ok', exams: fresh.length, skipped: res.exams.length - fresh.length - sharedOut.length, shared: sharedOut.length,
                 questions: fresh.reduce((n, e) => n + countQuestions(e), 0),
                 blocks: fresh.reduce((n, e) => n + blocksOf(e).length, 0),
-                cluster: fresh.some(e => e.sections.some(s => s.questions.some(isClusterQuestion)))});
+                cluster: fresh.some(e => e.sections.some(s => s.questions.some(isClusterQuestion))),
+                severe: (res.issues || []).filter(isSevere).length,
+                light: (res.issues || []).filter(i => i.level === 'warning').length});
         } catch (e) {
             if (mounted.current) patchRow(key, {status: 'error', problem: importErrorText(errorText(e, 'không rõ nguyên nhân'))});
         }
