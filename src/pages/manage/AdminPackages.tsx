@@ -8,7 +8,6 @@ import type {PackageInput} from '../../queries/manage';
 import type {Package} from '../../types/payment';
 import PackageCard from '../pay/PackageCard';
 import {errorText, formatMoney, groupDigits} from '../../lib/format';
-import {PackagesSubNav} from './shared';
 
 // Same limits as apis/package.py.
 export const MAX_TURNS = 1000;
@@ -184,7 +183,6 @@ export default function AdminPackages() {
     </>;
 
     return <div className='vt-mg-page'>
-        <PackagesSubNav/>
         <div className='vt-mg-head'>
             <div>
                 <PageTitle>Quản lý gói</PageTitle>

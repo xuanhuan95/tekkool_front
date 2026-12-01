@@ -7,7 +7,7 @@ import {useRevenueSummary, useTransactions} from '../../queries/manage';
 import type {Period, RevenueSummary, Transaction} from '../../queries/manage';
 import {errorText, formatIsoDay, formatMoney, formatShortDateTime, groupDigits, todayVn, vnClock} from '../../lib/format';
 import {bucketLabel, changeText, currentKey, niceScale, shiftAnchor, thousands} from './chart';
-import {PackagesSubNav, TxBadge} from './shared';
+import {TxBadge} from './shared';
 
 const PERIODS: {value: Period; label: string}[] = [
     {value: 'day', label: 'Ngày'}, {value: 'week', label: 'Tuần'}, {value: 'month', label: 'Tháng'}, {value: 'all', label: 'Tất cả'},
@@ -176,7 +176,6 @@ export default function Revenue() {
     </>;
 
     return <div className='vt-mg-page'>
-        <PackagesSubNav/>
         <div className='vt-mg-head'>
             <div>
                 <PageTitle>Người mua &amp; doanh thu</PageTitle>

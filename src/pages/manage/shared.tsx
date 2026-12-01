@@ -1,5 +1,4 @@
 import {useEffect, useState} from 'react';
-import {NavLink} from 'react-router-dom';
 
 import {Badge, Button, ConfirmDialog, Modal, notify} from '../../components/ui';
 import type {BadgeTone} from '../../components/ui';
@@ -136,14 +135,6 @@ export function Pager({page, limit, total, unit, onPage}: {
             <Button size='sm' disabled={page >= last} onClick={() => onPage(page + 1)}>Sau →</Button>
         </span>
     </div>;
-}
-
-/** Second-level nav on Gói thi / Doanh thu (AD-Goi, AD-DoanhThu). */
-export function PackagesSubNav() {
-    return <nav aria-label='Gói và doanh thu' className='vt-mg-subnav'>
-        <NavLink to='/manage/packages'>Quản lý gói</NavLink>
-        <NavLink to='/manage/revenue'>Doanh thu</NavLink>
-    </nav>;
 }
 
 /** Lock / unlock + reset password, with confirmations. Shared by the table and the side panel. */
