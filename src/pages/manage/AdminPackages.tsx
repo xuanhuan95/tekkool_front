@@ -1,7 +1,7 @@
-import {useState} from 'react';
+import {useId, useState} from 'react';
 import type {FormEvent} from 'react';
 
-import {Badge, IconButton, Button, Card, CardTitle, ConfirmDialog, EmptyState, ErrorState, PageColumns, PageTitle, Switch, Table, TextArea, TextField, buttonClass, icons, notify, Loading} from '../../components/ui';
+import {Badge, IconButton, Button, ConfirmDialog, EmptyState, ErrorState, Modal, PageTitle, Switch, Table, TextArea, TextField, buttonClass, icons, notify, Loading} from '../../components/ui';
 import type {Column} from '../../components/ui';
 import {useAdminPackages, usePackageMutations} from '../../queries/manage';
 import type {PackageInput} from '../../queries/manage';
@@ -62,12 +62,13 @@ export function moveId(ids: string[], i: number, dir: -1 | 1): string[] {
     return out;
 }
 
+/** Sửa gói / Gói mới: one modal (760px; a bottom sheet with a sticky footer on phones) — artboard APP-admin-packages-edit-*. */
 function PackageForm({pkg, onDone}: {pkg: Package | null; onDone: () => void}) {
-    const {create, update, remove} = usePackageMutations();
+    const {create, update} = usePackageMutations();
+    const formId = useId();
     const [d, setD] = useState<PackageDraft>(() => draftOf(pkg || undefined));
     const [tried, setTried] = useState(false);
     const [serverError, setServerError] = useState<string | null>(null);
-    const [confirmRemove, setConfirmRemove] = useState(false);
     const errs = validatePackage(d);
     const saving = create.isPending || update.isPending;
     const show = (k: keyof PackageDraft) => (tried ? errs[k] : undefined);
@@ -85,25 +86,19 @@ function PackageForm({pkg, onDone}: {pkg: Package | null; onDone: () => void}) {
         if (pkg) update.mutate({pkgId: pkg.id, body}, opts); else create.mutate(body, opts);
     };
 
-    const doRemove = () => remove.mutate(pkg!.id, {
-        onSuccess: r => {
-            setConfirmRemove(false);
-            if (r.hidden) notify.success('Đã ngừng bán', r.message || 'Gói đã có người mua nên chỉ ẩn đi.');
-            else notify.success('Đã xoá gói', pkg!.name);
-            onDone();
-        },
-        onError: err => { setConfirmRemove(false); setServerError(errorText(err, 'Không xoá được gói')); },
-    });
-
     const price = parseMoney(d.price);
     const preview = {name: d.name || 'Tên gói', turns: Number(d.turns) || 0, price: isNaN(price) ? 0 : price,
         description: d.description, featured: d.featured};
 
-    return <>
-        <Card as='section' aria-label={pkg ? 'Sửa gói' : 'Gói mới'}>
-            <form className='vt-mg-stack' onSubmit={submit} noValidate>
-                <CardTitle>{pkg ? 'Sửa gói' : 'Gói mới'}</CardTitle>
-                <TextField label='Tên gói' value={d.name} error={show('name')} maxLength={MAX_NAME}
+    return <Modal open size='lg' mobileSheet showClose className='pk-modal' title={pkg ? 'Sửa gói' : 'Gói mới'}
+                  onClose={saving ? undefined : onDone}
+                  footer={<>
+                      <Button onClick={onDone} disabled={saving}>Huỷ</Button>
+                      <Button type='submit' form={formId} variant='primary' loading={saving} loadingText='Đang lưu…'>{pkg ? 'Lưu thay đổi' : 'Tạo gói'}</Button>
+                  </>}>
+        <div className='pk-mbody'>
+            <form id={formId} className='pk-mform' onSubmit={submit} noValidate>
+                <TextField className='pk-span' label='Tên gói' value={d.name} error={show('name')} maxLength={MAX_NAME}
                            onChange={e => setD({...d, name: e.target.value})}/>
                 <TextField label='Số lượt' type='number' min={1} max={MAX_TURNS} inputMode='numeric' value={d.turns} error={show('turns')}
                            onChange={e => setD({...d, turns: e.target.value})}/>
@@ -111,43 +106,34 @@ function PackageForm({pkg, onDone}: {pkg: Package | null; onDone: () => void}) {
                            hint={price === 0 ? 'Giá 0đ: học sinh không thanh toán được gói này.' : undefined}
                            onChange={e => setD({...d, price: e.target.value})}
                            onBlur={() => { const v = parseMoney(d.price); if (!isNaN(v)) setD(x => ({...x, price: groupDigits(v)})); }}/>
-                <TextArea label='Mô tả' rows={3} value={d.description} error={show('description')}
+                <TextArea className='pk-span' label='Mô tả' rows={2} value={d.description} error={show('description')}
                           onChange={e => setD({...d, description: e.target.value})}/>
                 <TextField label='Thứ tự' type='number' min={0} inputMode='numeric' value={d.order} error={show('order')}
                            hint='Nhỏ hiển thị trước trên trang “Gói thi” của học sinh.'
                            onChange={e => setD({...d, order: e.target.value})}/>
-                <Switch checked={d.active} onChange={v => setD({...d, active: v})} label='Đang bán'/>
-                <Switch checked={d.featured} onChange={v => setD({...d, featured: v})} label='Gắn nhãn “Phổ biến”'/>
-                <p className='vt-muted vt-mg-small'>Lượt không hết hạn. Sửa số lượt/giá không đổi đơn đã mua. Gói đã có người mua chỉ ngừng bán, không xoá.</p>
-                {serverError && <p role='alert' className='vt-mg-err'>{serverError}</p>}
-                <div className='vt-mg-form-actions'>
-                    {pkg && <Button variant='danger' size='sm' onClick={() => setConfirmRemove(true)} disabled={saving}>
-                        {pkg.sold ? 'Ngừng bán' : 'Xoá gói'}</Button>}
-                    <span style={{flexGrow: 1}}/>
-                    <Button onClick={onDone} disabled={saving}>Huỷ</Button>
-                    <Button type='submit' variant='primary' loading={saving} loadingText='Đang lưu…'>{pkg ? 'Lưu thay đổi' : 'Tạo gói'}</Button>
+                <div className='pk-msw'>
+                    <Switch checked={d.active} onChange={v => setD({...d, active: v})} label='Đang bán'/>
+                    <Switch checked={d.featured} onChange={v => setD({...d, featured: v})} label='Gắn nhãn “Phổ biến”'/>
                 </div>
+                <p className='vt-muted vt-mg-small pk-span'>Lượt không hết hạn. Sửa số lượt/giá không đổi đơn đã mua.</p>
+                {serverError && <p role='alert' className='vt-mg-err pk-span'>{serverError}</p>}
             </form>
-        </Card>
-        <div className='vt-mg-stack'>
-            <span className='vt-mg-preview-label'>Xem trước — học sinh sẽ thấy</span>
-            <PackageCard pkg={preview} note=' · không hết hạn'
-                         action={<span className={buttonClass({variant: d.featured ? 'primary' : 'secondary', block: true})} aria-hidden='true'>Chọn gói</span>}/>
+            <aside className='pk-mprev' aria-label='Xem trước'>
+                <span className='vt-mg-preview-label'>Xem trước — học sinh sẽ thấy</span>
+                <PackageCard pkg={preview}
+                             action={<span className={buttonClass({variant: d.featured ? 'primary' : 'secondary', block: true})} aria-hidden='true'>Chọn gói</span>}/>
+            </aside>
         </div>
-        <ConfirmDialog open={confirmRemove} tone='danger' loading={remove.isPending}
-                       title={pkg?.sold ? 'Ngừng bán gói?' : 'Xoá gói?'}
-                       message={pkg?.sold
-                           ? `${pkg?.name} đã có ${pkg?.sold} đơn nên chỉ được ẩn khỏi trang bán; hoá đơn cũ giữ nguyên.`
-                           : `${pkg?.name} chưa có ai mua, gói sẽ bị xoá hẳn.`}
-                       confirmLabel={pkg?.sold ? 'Ngừng bán' : 'Xoá'} onConfirm={doRemove} onCancel={() => setConfirmRemove(false)}/>
-    </>;
+    </Modal>;
 }
 
 /** "Quản lý gói" (AD-Goi). Route /manage/packages. Admin only on the BE (package/create|update|reorder|remove). */
 export default function AdminPackages() {
     const {data, error, refetch, isFetching} = useAdminPackages();
     const {reorder} = usePackageMutations();
+    const {remove} = usePackageMutations();
     const [editing, setEditing] = useState<Package | 'new' | null>(null);
+    const [deleting, setDeleting] = useState<Package | null>(null);
     const list = data || [];
     const ids = list.map(p => p.id);
 
@@ -170,11 +156,18 @@ export default function AdminPackages() {
         {key: 'active', header: 'Trạng thái', render: p => p.active
             ? <Badge tone='ok'>Đang bán</Badge> : <Badge tone='draft'>Ngừng bán</Badge>},
         {key: 'sold', header: <span title='Số đơn thanh toán thành công'>Đã bán</span>, align: 'right', render: p => <span className='vt-num'>{groupDigits(p.sold || 0)}</span>},
-        {key: 'actions', header: 'Thao tác', sticky: true, render: p => editing !== 'new' && editing?.id === p.id
-            ? <span className='vt-muted'>Đang sửa</span>
-            : <Button size='sm' variant='ghost' icon={<icons.IconEdit/>} aria-label={'Sửa ' + p.name}
-                      onClick={() => setEditing(p)}>Sửa</Button>},
+        {key: 'actions', header: 'Thao tác', sticky: true, render: (p, i) => <span className='pk-acts'>
+            <IconButton variant='outline' tipEnd tipBelow={i === 0 && list.length > 1} label='Sửa gói' aria-label={'Sửa gói ' + p.name} icon={<icons.IconEdit size={18}/>}
+                        onClick={() => setEditing(p)}/>
+            <IconButton variant='outline' tipEnd tipBelow={i === 0 && list.length > 1} label='Xoá gói' aria-label={'Xoá gói ' + p.name} icon={<icons.IconTrash/>}
+                        className='vt-iconbtn--danger' onClick={() => setDeleting(p)}/>
+        </span>},
     ];
+
+    const doRemove = () => deleting && remove.mutate(deleting.id, {
+        onSuccess: () => { notify.success('Đã xoá gói', deleting.name); setDeleting(null); },
+        onError: err => { setDeleting(null); notify.error('Không xoá được gói', errorText(err, 'Thử lại sau.')); },
+    });
 
     if (!data && !error) return <div className='vt-mg-page'><Loading/></div>; // lần đầu: cả vùng nội dung là khối tải
 
@@ -187,16 +180,8 @@ export default function AdminPackages() {
                 : !list.length
                     ? <EmptyState title='Chưa có gói nào' description='Tạo gói đầu tiên để học sinh mua lượt.'
                                   action={<Button variant='primary' onClick={() => setEditing('new')}>+ Gói mới</Button>}/>
-                    : <Table caption='Danh sách gói' columns={columns} rows={list} rowKey={p => p.id} minWidth={760}
-                             isHighlighted={p => editing !== 'new' && editing?.id === p.id}/>}
+                    : <Table caption='Danh sách gói' columns={columns} rows={list} rowKey={p => p.id} minWidth={760}/>}
     </>;
-
-    const side = editing
-        ? <PackageForm key={editing === 'new' ? 'new' : editing.id} pkg={editing === 'new' ? null : editing} onDone={() => setEditing(null)}/>
-        : <Card as='section' className='vt-mg-stack'>
-            <CardTitle>Sửa gói</CardTitle>
-            <EmptyState bare title='Chọn một gói để sửa'/>
-        </Card>;
 
     return <div className='vt-mg-page'>
         <PackagesSubNav/>
@@ -206,6 +191,11 @@ export default function AdminPackages() {
             </div>
             <Button variant='primary' onClick={() => setEditing('new')}>+ Gói mới</Button>
         </div>
-        <PageColumns main={main} side={<div className='vt-mg-side'>{side}</div>}/>
+        {main}
+        {editing && <PackageForm key={editing === 'new' ? 'new' : editing.id} pkg={editing === 'new' ? null : editing} onDone={() => setEditing(null)}/>}
+        <ConfirmDialog open={!!deleting} tone='danger' loading={remove.isPending}
+                       title={`Xoá gói “${deleting?.name}”?`}
+                       message='Học sinh sẽ không thấy gói này nữa. Lịch sử mua và doanh thu cũ vẫn giữ nguyên.'
+                       confirmLabel='Xoá gói' onConfirm={doRemove} onCancel={() => setDeleting(null)}/>
     </div>;
 }

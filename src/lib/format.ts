@@ -49,11 +49,6 @@ export function formatMoney(n?: number | null): string {
     return groupDigits(n) + 'đ';
 }
 
-/** Price of one turn, rounded to the dong: 99.000đ / 10 → 9.900. null when turns is 0. */
-export function pricePerTurn(price: number, turns: number): number | null {
-    return turns > 0 ? Math.round(price / turns) : null;
-}
-
 // ---------------------------------------------------------------- dates (Vietnam time, UTC+7, no DST)
 
 const VN_MS = 7 * 3600 * 1000;

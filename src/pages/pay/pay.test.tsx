@@ -8,7 +8,7 @@ import OutOfTurnsModal from '../../components/OutOfTurnsModal';
 import PaymentResult from '../payment/PaymentResult';
 import Packages from './Packages';
 import PurchaseHistory, {purchaseSummary} from './PurchaseHistory';
-import {errorText, formatDate, formatDateTime, formatMoney, formatShortDateTime, groupDigits, pricePerTurn, todayVn} from '../../lib/format';
+import {errorText, formatDate, formatDateTime, formatMoney, formatShortDateTime, groupDigits, todayVn} from '../../lib/format';
 import {orderStatus, orderTurns, paymentView} from './order';
 import type {Payment} from '../../types/payment';
 
@@ -41,13 +41,6 @@ describe('format', () => {
         expect(formatMoney(0)).toBe('0đ');
         expect(formatMoney(null)).toBe('0đ');
         expect(groupDigits(-49000)).toBe('-49.000');
-    });
-
-    it('price per turn', () => {
-        expect(pricePerTurn(99000, 10)).toBe(9900);
-        expect(pricePerTurn(59000, 5)).toBe(11800);
-        expect(pricePerTurn(249000, 30)).toBe(8300);
-        expect(pricePerTurn(1000, 0)).toBeNull();
     });
 
     it('naive UTC from BE is shown in Vietnam time', () => {
@@ -112,12 +105,12 @@ const PKGS = [
 ];
 
 describe('Packages (HS-Goi)', () => {
-    it('lists packages with per-turn price and links to the existing checkout route', async () => {
+    it('lists packages (no savings comparison, no per-turn price) and links to the existing checkout route', async () => {
         mockGet({'package/list': PKGS, 'payment/wallet': {bought: 10, used: 3, remaining: 7}});
         wrap(<Packages/>, '/packages');
         await screen.findByText('Gói 10 lượt');
-        expect(screen.getByText('9.900đ')).toBeTruthy();
-        expect(screen.getByText('Tiết kiệm 16%')).toBeTruthy(); // so với gói 5 lượt (11.800đ / lượt)
+        expect(screen.getByText('99.000đ')).toBeTruthy();
+        expect(screen.queryByText(/Tiết kiệm|giá gốc|\/ lượt/)).toBeNull();
         expect(screen.getByLabelText('Lượt của em').textContent).toContain('7lượt');
         expect(screen.getByText('Lượt thi không hết hạn')).toBeTruthy();
         expect(screen.getByText('Phổ biến')).toBeTruthy();
@@ -137,15 +130,15 @@ describe('Packages (HS-Goi)', () => {
         expect((await screen.findByLabelText('Lượt của em')).className).toContain('pk-hero--out');
     });
 
-    it('keeps the Admin order, stickers follow turns, tapes the cheapest per turn, no tick on a one-line description', async () => {
+    it('keeps the Admin order, stickers follow turns, only the featured one has a tape, no tick on a one-line description', async () => {
         mockGet({'package/list': [PKGS[1], {id: 'P30', name: 'Gói 30', turns: 30, price: 240000}, PKGS[0]], 'payment/wallet': {remaining: 3}});
         wrap(<Packages/>, '/packages');
         await screen.findByText('Gói 30');
         expect(screen.getAllByRole('heading', {level: 2}).map(h => h.textContent)).toEqual(['Gói 10 lượt', 'Gói 30', 'Gói 5 lượt']);
         const tickets = (n: string) => screen.getByLabelText(n).querySelector('.pk-stk')!.querySelectorAll('g').length;
         expect([tickets('Gói 5 lượt'), tickets('Gói 10 lượt'), tickets('Gói 30')]).toEqual([1, 2, 3]);
-        expect(screen.getByText('Tiết kiệm nhất')).toBeTruthy();
-        expect(screen.getByText('giá gốc')).toBeTruthy();
+        expect(screen.getAllByText('Phổ biến')).toHaveLength(1);
+        expect(screen.queryByText('Tiết kiệm nhất')).toBeNull();
         expect(screen.getByLabelText('Gói 5 lượt').querySelector('.pk-list svg')).toBeNull();
     });
 
