@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {
     badTrueFalse, countQuestions, examStats, fileProblem, importErrorText, missingKeys, removeQuestions, saveBlocker,
     setPassage, setType, toUnits,
-    missingTfStatements, splitOptions, answerCounts, answerFrame, applyPasted, examIssues, issueKey, missingNumbers, pasteRows, sourceNumbering, unseenSevere,
+    missingTfStatements, splitOptions, answerCounts, answerFrame, applyPasted, examIssues, missingNumbers, pasteRows, sourceNumbering, issueLine, withoutRepeats,
     type ImportedExam, type ImportIssue, type ImportQuestion,
 } from './importRules';
 
@@ -112,12 +112,10 @@ describe('SPT-93: coded warnings', () => {
         expect(examIssues([sev], 'OTHER')).toEqual([]);
     });
 
-    it('only Nặng warnings of the ticked exams that were not seen block saving', () => {
-        const other = iss({exam_id: 'F', message: 'x'});
-        expect(unseenSevere([sev, gap, other], ['E'], {})).toEqual([sev]);
-        expect(unseenSevere([sev, gap, other], ['E', 'F'], {[issueKey(sev)]: true})).toEqual([other]);
-        expect(unseenSevere([sev], ['E'], {}, {E: true})).toEqual([sev]);   // renumbering does not hide a COUNT_MISMATCH
-        expect(unseenSevere([iss({code: 'NUMBER_GAP'})], ['E'], {}, {E: true}).length).toBe(0);
+    it('a missing-question warning shows its first sentence only; other warnings show whole', () => {
+        const m = iss({code: 'COUNT_BELOW_STRUCTURE', missing: [9], message: 'Không đọc được Câu 9: Phần I còn 15/16 câu. Đề 1: đọc được 15 câu — thiếu 1 câu. Kiểm tra tiêu đề "Câu n".'});
+        expect(issueLine(m)).toBe('Không đọc được Câu 9: Phần I còn 15/16 câu.');
+        expect(issueLine(iss({message: 'Đề 1: thiếu. Hai.'}))).toBe('Đề 1: thiếu. Hai.');
     });
 
     const num = (id: string, no: number) => ({...mc(id, id + 'a'), source_no: no});
@@ -220,5 +218,13 @@ describe('sourceNumbering (IV2 Đánh số lại câu)', () => {
     it('a jump longer than 10 is a numbering error, not skipped questions; no source numbers = empty', () => {
         expect(sourceNumbering(exam(at('a', 1), at('b', 30))).skipped).toEqual([]);
         expect(sourceNumbering(exam(mc('x')))).toEqual({ranges: '', skipped: []});
+    });
+});
+
+describe('withoutRepeats', () => {
+    const issue = (code: string, message: string, missing?: number[]): ImportIssue => ({code, message, level: 'error', exam_id: 'e', missing} as ImportIssue);
+    it('drops the count / number-gap line of a Phần that "Không đọc được Câu n" already names', () => {
+        const list = [issue('NUMBER_MISSING', 'Không đọc được Câu 9: Phần I còn 15/16 câu.', [9]), issue('COUNT_MISMATCH', 'Phần I: đề ghi 16, đọc được 15'), issue('COUNT_MISMATCH', 'Phần II: đề ghi 2, đọc được 1')];
+        expect(withoutRepeats(list).map(i => i.message)).toEqual(['Không đọc được Câu 9: Phần I còn 15/16 câu.', 'Phần II: đề ghi 2, đọc được 1']);
     });
 });

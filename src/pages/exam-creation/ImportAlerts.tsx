@@ -1,9 +1,10 @@
 import {useRef, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 
-import {Badge, Button, Modal, buttonClass, cx, icons} from '../../components/ui';
+import {Badge, Button, Modal, cx, icons} from '../../components/ui';
 import {blocksOf, type BlockDup} from './dupRules';
 import type {ImportedExam, MatchSource} from './importRules';
+import type {Note} from './ImportIssues';
 
 /** Persistent notice on the import screen (artboard `vt-bk-alert`): sun = warning, err = save failed, info = explanation. */
 export function BankAlert({tone, role = 'status', title, children, acts}: {tone: 'sun' | 'err' | 'info'; role?: 'status' | 'alert'; title: string; children?: ReactNode; acts?: ReactNode}) {
@@ -80,13 +81,12 @@ export function DupDialog({open, items, total, onKeep, onReview}: {open: boolean
     </Modal>;
 }
 
-/** Inside the open exam, on top of a suspected block (artboard dup-review). A ticked box = this block is left out of the import. */
-export function DupNote({text, others, dropped, onToggle}: {text: ReactNode; others: number; dropped: boolean; onToggle: () => void}) {
+/** Inside the open exam, on top of a suspected block (artboard dup-review). A ticked box = this block is left out of the import. What is suspected is a "Lưu ý" line under the exam name. */
+export function DupNote({others, dropped, onToggle}: {others: number; dropped: boolean; onToggle: () => void}) {
     return <div className='v4-dup-head' role='status'>
         <icons.IconWarn size={16}/>
         <div>
             <b>Khối này nghi trùng</b>
-            <span>{text}</span>
             <label className='vt-bk-check'>
                 <input type='checkbox' checked={dropped} onChange={onToggle}/>
                 Không nhập khối này ({others} khối còn lại của đề vẫn nhập)
@@ -95,13 +95,12 @@ export function DupNote({text, others, dropped, onToggle}: {text: ReactNode; oth
     </div>;
 }
 
-type SaveProps = {saved: number; total: number; left: number; lines: Array<{id: string; name: string; file: string; message: string}>; bankId: string};
+type SaveProps = {saved: number; total: number; lines: Array<{id: string; name: string; file: string; message: string}>; bankId: string};
 
-/** After a partial save (artboard save-error): what failed and what is safe. The retry is the bar's own button. */
-export function SaveErrorPanel({saved, total, left, lines, bankId}: SaveProps) {
-    return <BankAlert tone='err' role='alert' title={`Đã lưu ${saved}/${total} đề. ${left} đề chưa lưu`}
-                      acts={<Link className={buttonClass({variant: 'secondary', size: 'sm'})} to={'/question-bank/' + bankId}>Xem ngân hàng</Link>}>
-        <ul>{lines.map(l => <li key={l.id}><b>{l.name}</b>{l.file && ` (${l.file})`}: {l.message}</li>)}</ul>
-        {saved > 0 && <span>{saved} đề đã lưu nằm trong ngân hàng, không cần nhập lại.</span>}
-    </BankAlert>;
+/** After a partial save (artboard save-error): a "Lỗi" line per exam that did not save, and what is safe. The retry is the bar's own button. */
+export function saveNotes({saved, total, lines, bankId}: SaveProps): Note[] {
+    return [
+        ...lines.map(l => ({key: 'f' + l.id, tone: 'err' as const, label: 'Lỗi', text: <>{l.name} chưa lưu: {l.message}</>})),
+        ...(saved > 0 ? [{key: 'saved', tone: 'ok' as const, label: 'Đã lưu', text: <>{saved}/{total} đề, không cần nhập lại. <Link className='vt-imp-link' to={'/question-bank/' + bankId}>Xem ngân hàng</Link></>}] : []),
+    ];
 }
