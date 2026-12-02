@@ -65,7 +65,7 @@ export function doingLabel(e: ExamSummary): string {
 /** "7 môn, 1 môn có đề" */
 export function moreSummary(more: SubjectSummary[]): string {
     const open = more.filter(s => s.exams > 0).length;
-    return more.length + ' môn, ' + (open ? open + ' môn có đề' : 'chưa môn nào có đề');
+    return more.length + ' môn, ' + (open ? open + ' môn có đề' : 'đều sắp có');
 }
 
 /** Turns left after a restart; unknown wallet → null (the dialog then does not quote numbers). */

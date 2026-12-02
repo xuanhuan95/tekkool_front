@@ -72,15 +72,19 @@ export default function ExamsPage() {
     const exams = useSubjectsExams(ids);
     const byId = exams.data;
 
+    // Cuộn + tô sáng đúng một lần cho mỗi `?mon=`, khi thẻ đã có trên trang (profile/đề về thứ tự nào cũng được).
+    const ready = !!split && !profile.isPending && (ids.length === 0 || !!byId);
+    const scrolled = useRef<string | null>(null);
     useEffect(() => {
-        if (!mon || !byId) return;
+        if (!mon || !ready || scrolled.current === mon) return;
         const el = document.getElementById('mon-' + mon);
         if (!el) return;
+        scrolled.current = mon;
         el.scrollIntoView?.({block: 'center'});
         setFlash(mon);
         const t = setTimeout(() => setFlash(null), FLASH_MS);
         return () => clearTimeout(t);
-    }, [mon, byId]);
+    }, [mon, ready, byId, split]);
 
     // Popover: click outside / Esc closes. (The phone sheet is a Modal and does it itself.)
     useEffect(() => {
@@ -96,7 +100,7 @@ export default function ExamsPage() {
     const failed = subjects.isError ? subjects : profile.isError ? profile : exams.isError ? exams : null;
     if (failed) return <div className='hs-page x-page'>{head}
         <LoadError error={failed.error} onRetry={() => failed.refetch()} what={failed === exams ? 'danh sách đề' : 'danh sách môn'}/></div>;
-    if (!split || profile.isPending || (ids.length > 0 && !byId)) return <div className='hs-page x-page'>{head}<Loading/></div>;
+    if (!ready) return <div className='hs-page x-page'>{head}<Loading/></div>;
     if (subjects.data!.length === 0) return <div className='hs-page x-page'>{head}
         <EmptyState title='Chưa có môn thi nào' description='Giáo viên đang soạn đề, bạn quay lại sau nhé.'/></div>;
 
@@ -108,7 +112,7 @@ export default function ExamsPage() {
     const rows = listSubject && <ExamRows subject={listSubject} exams={byId![listSubject.id]} {...common}/>;
     const card = (s: typeof cards[number]) => {
         const es = byId?.[s.id] ?? [];
-        if (es.length === 0) return <SoonCard key={s.id} subject={s}/>;
+        if (es.length === 0) return <li key={s.id}><SoonCard subject={s}/></li>;
         const open = list === s.id && desktop;
         return <li key={s.id} className={'x-cell' + (open ? ' is-open' : '')}>
             <SubjectCard subject={s} exams={es} {...common} listOpen={list === s.id} flash={flash === s.id}

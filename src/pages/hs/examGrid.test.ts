@@ -48,6 +48,7 @@ describe('cards', () => {
         expect(doingLabel(ex('a', {in_progress: doing}))).toBe('Đang làm dở · 6/22 câu · còn 52 phút');
         expect(doingLabel(ex('a', {in_progress: {...doing, remaining_sec: null}}))).toBe('Đang làm dở · 6/22 câu');
         expect(moreSummary([sj('h', 'Hóa học', 1), sj('s', 'Sinh học', 0)])).toBe('2 môn, 1 môn có đề');
+        expect(moreSummary([sj('s', 'Sinh học', 0), sj('d', 'Địa lý', 0)])).toBe('2 môn, đều sắp có');
         expect(turnsAfter(6)).toBe(5);
         expect(turnsAfter(0)).toBe(0);
         expect(turnsAfter(undefined)).toBeNull();

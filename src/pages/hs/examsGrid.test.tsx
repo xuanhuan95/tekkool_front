@@ -157,6 +157,18 @@ describe('ExamsPage v3 (SPT-145)', () => {
         expect(card.closest('details')).toHaveAttribute('open');
     });
 
+    it('`?mon=` scrolls + flashes even when me/profile answers after the exams', async () => {
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+        api();
+        const base = get.getMockImplementation()!;
+        get.mockImplementation((u: string) => u.startsWith('me/profile') ? new Promise(r => setTimeout(() => r(base(u)), 150)) : base(u));
+        renderAt('/exams?mon=t', routes());
+        await screen.findAllByRole('article');
+        await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+        expect(screen.getByRole('article', {name: 'Môn Toán'})).toHaveClass('is-flash');
+    });
+
     it('empty and error states', async () => {
         get.mockImplementation(routeApi({'folder/subjects': [], 'me/profile': {exam_subjects: []}}));
         renderAt('/exams', routes());
