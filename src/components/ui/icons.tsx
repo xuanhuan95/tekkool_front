@@ -89,3 +89,14 @@ export const IconUnlock = ({size = 18, color}: P) =>
 export const IconKey = ({size = 18}: P) => <Line size={size}><circle cx='8' cy='15' r='4'/><path d='M11 12l8-8M16 7l3 3'/></Line>;
 export const IconChevronRight = ({size = 18}: P) => <Line size={size} w={2.4}><path d='M9 6l6 6-6 6'/></Line>;
 export const IconArrowUp = ({size = 18}: P) => <Line size={size} w={2.2}><path d='M12 19V5M6 11l6-6 6 6'/></Line>;
+
+/** SPT-146: the 5 league tiers (hand-drawn line style), in tier order. */
+const TIER_PATH: Record<string, ReactNode> = {
+    tapsu: <><path d='M12 21v-8'/><path d='M12 13C12 9 9 7 5 7c0 4 3 6 7 6z'/><path d='M12 11c0-3 2.5-5 6-5 0 3.5-2.5 5-6 5z'/></>,
+    chamchi: <><path d='M4 20l1-4L16 5l3 3L8 19z'/><path d='M14 7l3 3'/><path d='M4 20l4-1'/></>,
+    butpha: <><path d='M3 18l6-6 4 4 7-8'/><path d='M15 8h5v5'/></>,
+    tinhanh: <path d='M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z'/>,
+    thukhoa: <><path d='M2 9l10-5 10 5-10 5z'/><path d='M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5'/><path d='M22 9v5'/></>,
+};
+export const IconTier = ({tier, size = 24}: {tier: string; size?: number}) => <Line size={size}>{TIER_PATH[tier]}</Line>;
+export const IconClock = ({size = 16}: P) => <Line size={size}><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></Line>;

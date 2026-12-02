@@ -77,6 +77,8 @@ export type MeProfile = {
     exam_subjects?: string[];
     /** SPT-137: weekly practice streak (Mon–Sun, Vietnam time); teachers/Admin: null. */
     streak?: Streak | null;
+    /** SPT-146: highest league tier ever reached (students). */
+    best_tier?: TierKey;
 };
 
 export type Streak = {
@@ -88,33 +90,53 @@ export type Streak = {
     this_week: boolean[];
 };
 
-/** One row of `ranking/week` / `ranking/achievements` (core_ranking.rank_board). */
-export type BoardEntry = {
-    /** null only for the viewer's own row when they have nothing on this board yet. */
-    rank: number | null;
-    is_me: boolean;
+/** SPT-146: league tiers, lowest → highest. */
+export type TierKey = 'tapsu' | 'chamchi' | 'butpha' | 'tinhanh' | 'thukhoa';
+
+/** One row of the student's league group (`ranking/league`). */
+export type LeagueEntry = {
+    rank: number;
     name: string;
+    is_me: boolean;
     points: number;
-    exams?: number;
-    attempts?: number;
-    duration_sec?: number;
-    provisional?: boolean;
-    /** achievements only */
-    exam?: string;
-    exam_name?: string | null;
-    submitted_at?: string | null;
-    /** SPT-64: that student's title, null when none. */
-    title?: StudentTitle | null;
+    exams: number;
+    /** Best-score part of `points` (points − 10 × exams). */
+    score_sum: number;
+    zone: 'up' | 'down' | null;
 };
 
-export type Board = {
-    board: 'week' | 'achievements';
-    total: number;
-    limit: number;
-    offset: number;
-    entries: BoardEntry[];
-    me: BoardEntry | null;
-    week_start?: string;
-    week_end?: string;
-    exam?: string | null;
+export type LeagueMe = LeagueEntry & {
+    /** Points to reach the last rank of the promotion zone; null when already inside it (or top tier). */
+    gap_to_promote: number | null;
+    /** In the demotion zone: points to the rank just above it. */
+    gap_to_safe: number | null;
+    /** In the promotion zone: lead over the first rank outside it. */
+    lead_over_next_zone: number | null;
+};
+
+export type LastWeek = {
+    week_start: string;
+    week_end: string;
+    from_tier: TierKey;
+    to_tier: TierKey;
+    result: 'up' | 'stay' | 'down';
+    rank: number;
+    size: number;
+    exams: number;
+    points: number;
+    /** The Monday result box was already closed. */
+    seen: boolean;
+};
+
+export type League = {
+    tier: TierKey;
+    tier_index: number;
+    week_start: string;
+    /** Sunday 23:59:59 Vietnam time, ISO with +07:00 — the countdown target. */
+    week_end: string;
+    /** null: no submission this week yet → no group. */
+    group: {id: string; size: number; promote_count: number; demote_count: number; entries: LeagueEntry[]} | null;
+    me: LeagueMe | null;
+    /** null: last week had no submission. */
+    last_week: LastWeek | null;
 };

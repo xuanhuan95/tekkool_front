@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 
-import {chainGeometry, gapToThird, greetingWord, sameSubject, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip} from './homeLogic';
+import {chainGeometry, greetingWord, sameSubject, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip} from './homeLogic';
 import type {Submission} from '../../types/submission';
 
 // 2026-11-18 is a Wednesday. Vietnam = UTC+7.
@@ -109,12 +109,3 @@ describe('chainGeometry', () => {
     });
 });
 
-describe('gapToThird', () => {
-    it('shows the missing points, nothing on the podium or without data', () => {
-        expect(gapToThird(51.5, 12.5, 12)).toBe('39');
-        expect(gapToThird(51.5, 12, 12)).toBe('39,5');
-        expect(gapToThird(51.5, 60, 4)).toBe('0');
-        expect(gapToThird(51.5, 60, 3)).toBeNull();
-        expect(gapToThird(undefined, 10, 9)).toBeNull();
-    });
-});
