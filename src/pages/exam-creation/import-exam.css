@@ -314,7 +314,8 @@ button.vt-imp-link { background: none; border: 0; padding: 0; font: inherit; fon
 .v4-src-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .v4-src-grp { display: flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
 .v4-src-grp .vt-iconbtn { flex-shrink: 0; }
-.v4-src-zoom { min-height: 44px; min-width: 56px; padding: 0 10px; border: var(--vt-border); border-radius: var(--vt-r-btn); background: var(--vt-card); font: inherit; font-size: 14px; cursor: pointer; }
+.v4-src-zoom { min-height: 44px; min-width: 56px; padding: 0 10px; border: 0; border-radius: var(--vt-r-btn); background: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.v4-src:not(.v4-src--full) .v4-src-grp + .v4-src-grp { border-left: 1.5px solid var(--vt-line-option); padding-left: 6px; }
 /* Phone: full screen with a ✕ (artboard preview-pdf-390) */
 .v4-src--full { position: fixed; inset: 0; z-index: 60; background: var(--vt-paper, #fff); padding: 12px; gap: 12px; }
 .v4-src--full .v4-src-top { color: var(--vt-ink); }
@@ -328,7 +329,7 @@ button.vt-imp-link { background: none; border: 0; padding: 0; font: inherit; fon
 .v4-src--full .v4-src-hint { margin: 0; padding: 4px 12px; font-size: 12px; color: var(--vt-muted); background: var(--vt-tab-track, var(--vt-draft-bg)); }
 .v4-src--full .v4-src-bar { padding: 8px 12px 12px; background: var(--vt-card); border-top: 2px solid var(--vt-ink); }
 .v4-src--full .v4-src-grp + .v4-src-grp { border-left: 1.5px solid var(--vt-line-option); padding-left: 6px; }
-.v4-src--full .v4-src-zoom { border: 0; background: none; min-width: 64px; font-size: 13px; font-weight: 600; }
+.v4-src--full .v4-src-zoom { min-width: 64px; font-size: 13px; }
 .v4-up { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
 .v4-up .vt-imp-up--compact .vt-imp-zone { flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 20px; }
 @media (max-width: 1023.98px) { .v4-up { grid-template-columns: minmax(0, 1fr); } }
@@ -386,7 +387,7 @@ button.vt-imp-link { background: none; border: 0; padding: 0; font: inherit; fon
 .v4-split [id] { scroll-margin-top: var(--v4-top, 100px); }
 .vt-imp-sum-table tr.bad :is(th, td) { background: var(--vt-err-bg); color: var(--vt-err); }
 .vt-imp-sum-table tr.bad b { color: var(--vt-err); }
-.v4-head .vt-page-title { margin: 0; }
+.v4-head--exam .vt-page-title { margin: 0; }   /* only the preview itself; files / saved keep the heading margin (artboards) */
 .vt-rv-pane { display: flex; flex-direction: column; gap: 16px; }
 .vt-rv-pane > .vt-imp-body { margin-top: 0; }
 h3.vt-imp-section { margin-top: 4px; }
@@ -430,3 +431,8 @@ h3.vt-imp-section { margin-top: 4px; }
 /* Phone: a long formula scrolls inside its box instead of running under the "Sửa câu" button */
 .vt-imp-q > :not(.vt-imp-q-head) { max-width: 100%; overflow-x: auto; }
 .vt-imp-q-head { position: relative; z-index: 1; }
+
+/* Phone / narrow: the exam name takes the whole row, the question count sits under it (artboard wholeexam-390) */
+@media (max-width: 1023px) {
+    .vt-imp-exam-name { flex-basis: 100%; }
+}

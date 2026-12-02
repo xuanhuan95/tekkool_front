@@ -51,16 +51,17 @@ export default function SourceView({pdf, fileName, full, onClose}: Props) {
         </div>
         : <div className='v4-src-top'><icons.IconDoc size={18}/><span title={fileName}>{fileName}</span></div>;
 
+    const nav = full ? 'outline' : 'ghost';   // artboards: outline on the phone viewer, ghost in the wide column
     const bar = ready && <div className='v4-src-bar'>
         <div className='v4-src-grp'>
-            <IconButton variant='ghost' label='Trang trước' icon={<span aria-hidden='true'>‹</span>} disabled={page <= 1} onClick={() => setPage(page - 1)}/>
+            <IconButton variant={nav} label='Trang trước' icon={<span aria-hidden='true'>‹</span>} disabled={page <= 1} onClick={() => setPage(page - 1)}/>
             <span aria-live='polite'>Trang <b>{page}</b>{total > 0 && `/${total}`}</span>
-            <IconButton variant='ghost' label='Trang sau' icon={<span aria-hidden='true'>›</span>} disabled={total > 0 && page >= total} onClick={() => setPage(page + 1)}/>
+            <IconButton variant={nav} label='Trang sau' icon={<span aria-hidden='true'>›</span>} disabled={total > 0 && page >= total} onClick={() => setPage(page + 1)}/>
         </div>
         <div className='v4-src-grp'>
-            <IconButton variant='ghost' label='Thu nhỏ' icon={<span aria-hidden='true'>−</span>} disabled={at <= 0} onClick={() => setZoom(ZOOMS[at - 1])}/>
+            <IconButton variant={nav} label='Thu nhỏ' icon={<span aria-hidden='true'>−</span>} disabled={at <= 0} onClick={() => setZoom(ZOOMS[at - 1])}/>
             <button type='button' className='v4-src-zoom' aria-label='Vừa bề ngang' onClick={() => setZoom(100)}>{full ? 'Vừa màn' : zoom + '%'}</button>
-            <IconButton variant='ghost' label='Phóng to' icon={<span aria-hidden='true'>+</span>} disabled={at >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[at + 1])}/>
+            <IconButton variant={nav} label='Phóng to' icon={<span aria-hidden='true'>+</span>} disabled={at >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[at + 1])}/>
         </div>
     </div>;
 

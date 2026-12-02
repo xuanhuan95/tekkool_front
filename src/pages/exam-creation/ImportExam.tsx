@@ -717,7 +717,7 @@ export default function ImportExam() {
     return <div className={cx('vt-imp', bankId && 'vt-imp--wide')}>
         <input type='file' accept='.docx' multiple ref={fileRef} onChange={upload} hidden/>
 
-        <div className={cx('v4-head', showPreview && 'v4-head--preview')}>
+        <div className={cx('v4-head', showPreview && 'v4-head--preview', showPreview && !done && 'v4-head--exam')}>
             <div className='vt-imp-head'>
                 <div>
                     <Link to={bankId ? '/question-bank/' + bankId : '/'} className='vt-imp-link'>← {bankId ? bankLabel : 'Môn & đề'}</Link>
