@@ -6,7 +6,7 @@ vi.mock('../../services/api', () => ({default: {get, post: vi.fn()}, setToken: v
 
 import ExamsPage from './ExamsPage';
 import ExamDetailPage from './ExamDetailPage';
-import {fetchSubjectExams} from '../../queries/student';
+import {fetchSubjectsExams} from '../../queries/student';
 import {renderAt, routeApi} from './testUtils';
 
 const subjects = [
@@ -21,38 +21,25 @@ const exams = [
 // Braces matter: a function returned from beforeEach is run as a cleanup hook.
 beforeEach(() => { get.mockReset(); });
 
-describe('fetchSubjectExams', () => {
-    it('merges the subject folder and its child sets, without duplicates', async () => {
+describe('fetchSubjectsExams', () => {
+    it('one browse call for every folder (subject + child sets), newest first, no duplicates, per subject', async () => {
         get.mockImplementation(routeApi({
             'folder/children?parent=toan': [{id: 'set1', name: 'Bộ 1'}],
-            'exam/browse?folder=toan': [exams[0]],
-            'exam/browse?folder=set1': [exams[1], exams[0]],
+            'folder/children?parent=ly': [],
+            'exam/browse?folders=toan,set1,ly': {
+                toan: [{...exams[1], created_at: '2026-11-01T00:00:00Z'}],
+                set1: [{...exams[0], created_at: '2026-12-01T00:00:00Z'}, {...exams[1], created_at: '2026-11-01T00:00:00Z'}],
+                ly: [],
+            },
         }));
-        expect((await fetchSubjectExams('toan')).map(e => e.id)).toEqual(['e3', 'e2']);
+        const r = await fetchSubjectsExams(['toan', 'ly']);
+        expect(r.toan.map(e => e.id)).toEqual(['e3', 'e2']);
+        expect(r.ly).toEqual([]);
+        expect(get.mock.calls.filter(c => String(c[0]).startsWith('exam/browse')).length).toBe(1);
     });
 });
 
 describe('ExamsPage', () => {
-    it('lists exams of the selected subject, filters, and switches subject', async () => {
-        get.mockImplementation(routeApi({
-            'folder/subjects': subjects,
-            'folder/children': [],
-            'exam/browse?folder=toan': exams,
-            'exam/browse?folder=van': [],
-            'exam/in_progress': {attempt: null},
-        }));
-        renderAt('/exams?mon=toan', [['/exams', <ExamsPage/>]]);
-        expect(await screen.findByText('Toán — Đề số 3')).toBeInTheDocument();
-        expect(screen.getByText('Đã làm 2 lần · gần nhất 7,75')).toBeInTheDocument();
-        expect(screen.getByRole('link', {name: 'Xem đề Toán — Đề số 3'})).toHaveAttribute('href', '/exams/e3?mon=toan');
-
-        fireEvent.click(screen.getByRole('radio', {name: 'Đã làm'}));
-        expect(screen.queryByText('Toán — Đề số 3')).toBeNull();
-
-        fireEvent.click(screen.getByRole('tab', {name: 'Ngữ văn'}));
-        expect(await screen.findByText('Môn Ngữ văn chưa có đề')).toBeInTheDocument();
-    });
-
     it('error state with retry when subjects fail', async () => {
         get.mockImplementation(routeApi({'folder/subjects': {code: 500, error: 'Máy chủ lỗi (500)'}}));
         renderAt('/exams', [['/exams', <ExamsPage/>]]);

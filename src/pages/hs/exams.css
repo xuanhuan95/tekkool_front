@@ -1,0 +1,70 @@
+/* SPT-145 Đề thi v3 — lưới thẻ môn. Copy từ artboard APP-student-exams-v3-* (khoá 02/12/2026), tiền tố x-. */
+.x-page { gap: 20px; }
+.x-grid { display: grid; grid-template-columns: 1fr; gap: 16px; list-style: none; margin: 0; padding: 0; }
+@media (min-width: 1024px) { .x-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: stretch; } }
+.x-card.vt-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 0 0 16px; overflow: hidden; border-radius: var(--vt-r-card-lg); box-shadow: 3px 4px 0 var(--vt-ink); }
+.x-card > *:not(.x-head):not(.c-doing-bar) { margin-left: 18px; margin-right: 18px; }
+.x-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 12px; background: var(--sj-bg); border-bottom: 2px solid var(--vt-ink); }
+.x-head .sj-ico { background: var(--vt-card); }
+.x-subj { font-family: var(--vt-font-hand); font-weight: 700; font-size: 28px; line-height: 1; margin: 0; }
+.x-head .hs-meta { display: block; margin-top: 2px; }
+.x-head .bd { margin-left: auto; }
+.x-exam { font-weight: 700; font-size: 16px; line-height: 1.35; margin: 4px 0 0; color: var(--vt-ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--vt-muted); margin: 0; }
+.x-facts > span + span::before { content: '·'; margin-right: 10px; color: var(--vt-line-option); }
+.x-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.x-status { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: var(--vt-muted); min-height: 32px; }
+.x-status b { color: var(--vt-ink); font-weight: 600; }
+.x-status .vt-link { font-size: 14px; min-height: 32px; display: inline-flex; align-items: center; }
+.x-card.is-doing { background: var(--vt-sun-soft); box-shadow: 5px 7px 0 var(--vt-ink); transform: rotate(-.8deg); }
+.x-card.is-doing .x-head { background: var(--vt-sun); }
+.x-card.is-doing .c-doing-bar { position: static; margin: 0; height: 8px; border: 1.5px solid var(--vt-ink); border-radius: 6px; background: var(--vt-card); overflow: hidden; }
+.x-card.is-soon { box-shadow: none; border-style: dashed; padding-bottom: 0; }
+.x-card.is-soon .x-head { border-bottom: 0; background: transparent; }
+.x-card.is-soon .sj-ico { opacity: .5; }
+.x-card.is-soon .x-subj { color: var(--vt-muted); }
+.x-card.is-flash { outline: 4px solid var(--vt-ink); outline-offset: 3px; }   /* ?mon=: viền đậm 1 giây */
+/* Thẻ cao bằng nhau: ô nhãn + trạng thái cố định, hàng nút dính đáy */
+.x-cell { position: relative; display: flex; min-width: 0; }
+.x-cell > .x-card { flex: 1; min-width: 0; }
+.x-cell.is-open { z-index: 30; }
+.x-status--doing { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; }
+.x-status--doing small { font-size: 13px; line-height: 1.3; color: var(--vt-muted); }
+.x-status--doing small .vt-link { font-size: 13px; }
+.x-act { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+.x-act > .vt-btn--block { flex: 1; width: auto; margin: 0; }
+.x-act .x-restart { flex-shrink: 0; padding-left: 12px; padding-right: 12px; }
+.x-more-btn { flex-shrink: 0; min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 700; font-size: 15px; color: var(--vt-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.x-more-btn[aria-expanded="true"] { text-decoration-thickness: 2px; }
+/* Danh sách đề của một môn: popover 1280 / sheet 390 */
+.x-pop { position: absolute; top: calc(100% + 8px); left: 0; right: 0; padding: 14px 16px 6px; box-shadow: 3px 4px 0 var(--vt-ink); display: flex; flex-direction: column; gap: 4px; }
+.x-pop-t { font-family: var(--vt-font-hand); font-weight: 700; font-size: 22px; line-height: 1.1; margin: 0; }
+.x-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.x-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1.5px solid var(--vt-line-soft); }
+.x-list li:first-child { border-top: 0; }
+.x-list li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 13px; color: var(--vt-muted); }
+.x-list li > div a { font-weight: 600; font-size: 15px; color: var(--vt-ink); text-decoration: none; }
+.x-list .vt-btn { flex-shrink: 0; min-width: 136px; }
+.x-list li > .x-btns { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; }
+.x-list .x-btns .vt-btn { min-width: 0; }
+.x-confirm-body p + p { margin-top: 6px; }
+.x-confirm-body b { color: var(--vt-ink); }
+/* Môn khác */
+.x-others { display: flex; flex-direction: column; gap: 12px; }
+.x-others summary { list-style: none; cursor: pointer; min-height: 48px; display: inline-flex; align-items: center; gap: 8px; font-family: var(--vt-font-hand); font-weight: 700; font-size: 24px; }
+.x-others summary::-webkit-details-marker { display: none; }
+.x-others summary .hs-meta { font-family: var(--vt-font); font-weight: 500; }
+.x-others[open] summary svg { transform: rotate(180deg); }
+.x-mini { display: grid; grid-template-columns: 1fr; gap: 10px; list-style: none; margin: 0; padding: 0; }
+@media (min-width: 640px) { .x-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .x-mini { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.x-mini a, .x-mini span.x-m { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px 6px 8px; border: 2px solid var(--vt-ink); border-radius: var(--vt-r-card-md); background: var(--vt-card); color: var(--vt-ink); text-decoration: none; font-weight: 600; font-size: 15px; box-sizing: border-box; }
+.x-mini small { display: block; font-weight: 500; font-size: 13px; color: var(--vt-muted); }
+.x-mini span.x-m { border-style: dashed; color: var(--vt-muted); }
+.x-mini span.x-m .sj-ico { opacity: .5; }
+.x-note { display: flex; align-items: center; flex-wrap: wrap; }
+.x-note .vt-btn { margin-left: auto; }
+@media (max-width: 640px) {
+    .x-card.is-doing { transform: none; }
+    .x-subj { font-size: 26px; }
+}

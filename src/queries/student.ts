@@ -29,26 +29,65 @@ export function useSubjects(enabled = true) {
     });
 }
 
-/**
- * Every exam of a subject: `exam/browse` only lists ONE folder, and a subject's exams may sit in
- * its child folders (exam sets), so: children, then browse the subject + each child (2+N calls,
- * N = sets in one subject — small).
- */
-export async function fetchSubjectExams(subjectId: string): Promise<ExamSummary[]> {
-    const children = await Api.get<Folder[]>('folder/children?parent=' + encodeURIComponent(subjectId));
-    const lists = await Promise.all([subjectId, ...(children || []).map(c => c.id)]
-        .map(id => Api.get<ExamSummary[]>('exam/browse?folder=' + encodeURIComponent(id))));
+/** `exam/browse?folders=` takes at most 30 folders per call (BE `MAX_BROWSE_FOLDERS`). */
+const BROWSE_MAX = 30;
+
+/** Newest first (`created_at` ISO UTC; exams without one last), no duplicates. */
+export function newestFirst(list: ExamSummary[]): ExamSummary[] {
     const seen = new Set<string>();
-    return lists.flat().filter(e => !seen.has(e.id) && !!seen.add(e.id));
+    return list.filter(e => !seen.has(e.id) && !!seen.add(e.id))
+        .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 }
 
-export function useSubjectExams(subjectId: string | undefined) {
+/**
+ * Exams of several subjects at once, `{subject id: exams newest first}`. `folders=` is not recursive and a subject's
+ * exams may sit in child folders (exam sets): children per subject, then ONE browse for every folder (chunks of 30).
+ */
+export async function fetchSubjectsExams(subjectIds: string[]): Promise<Record<string, ExamSummary[]>> {
+    const kids = await Promise.all(subjectIds.map(id => Api.get<Folder[]>('folder/children?parent=' + encodeURIComponent(id))));
+    const owner: Record<string, string> = {};   // folder id → subject id
+    subjectIds.forEach((id, i) => { owner[id] = id; (kids[i] || []).forEach(c => { owner[c.id] = id; }); });
+    const folders = Object.keys(owner);
+    const calls: Promise<Record<string, ExamSummary[]>>[] = [];
+    for (let i = 0; i < folders.length; i += BROWSE_MAX)
+        calls.push(Api.get('exam/browse?folders=' + folders.slice(i, i + BROWSE_MAX).map(encodeURIComponent).join(',')));
+    const out: Record<string, ExamSummary[]> = Object.fromEntries(subjectIds.map(id => [id, []]));
+    for (const part of await Promise.all(calls))
+        for (const [f, list] of Object.entries(part || {})) out[owner[f]]?.push(...(list || []));
+    for (const id of subjectIds) out[id] = newestFirst(out[id]);
+    return out;
+}
+
+export function useSubjectsExams(subjectIds: string[]) {
     return useQuery({
-        queryKey: ['exam', 'browse', 'subject', subjectId],
-        queryFn: () => fetchSubjectExams(subjectId!),
-        enabled: !!subjectId,
+        queryKey: ['exam', 'browse', 'grid', subjectIds.join(',')],
+        queryFn: () => fetchSubjectsExams(subjectIds),
+        enabled: subjectIds.length > 0,
         retry: retryFlaky,
-        placeholderData: keepPreviousData, // đổi chip môn: giữ danh sách cũ, không nháy trắng
+        placeholderData: keepPreviousData,
+    });
+}
+
+export type RestartResult = {
+    attempt_id: string;
+    remaining_turns: number;
+    submission: {id: string; score: number | null; max_score: number | null; status: string; auto_submitted: boolean} | null;
+};
+
+/**
+ * `POST exam/restart/<exam>`: submits the open attempt and opens a new one on the same exam, −1 turn (one BE call —
+ * FE never submits and enters separately). 402 out of turns (open attempt kept), 409 list is stale.
+ */
+export function useRestartExam() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({examId, attemptId}: {examId: string; attemptId: string}) =>
+            Api.post<RestartResult>('exam/restart/' + encodeURIComponent(examId), {attempt_id: attemptId}),
+        onSettled: () => {
+            qc.invalidateQueries({queryKey: ['exam']});
+            qc.invalidateQueries({queryKey: ['payment', 'wallet']});
+            qc.invalidateQueries({queryKey: ['submission']});   // the open attempt became a history entry
+        },
     });
 }
 

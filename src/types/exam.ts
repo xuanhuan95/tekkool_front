@@ -49,6 +49,12 @@ export type ExamSummary = {
     /** SPT-60 `exam/browse`: the viewer's BEST attempt (by score/max ratio, provisional included). */
     best_score?: number | null;
     best_max?: number | null;
+    /** SPT-145 `exam/browse`: the best attempt, for "Xem kết quả". */
+    best_submission_id?: string | null;
+    /** `question_count` is only estimated (bank exam, not drawn yet) → "khoảng N câu". */
+    question_count_approx?: boolean;
+    /** The viewer's open attempt on this exam (`remaining_sec` null = no time limit). */
+    in_progress?: {attempt_id: string; remaining_sec: number | null; answered: number; total: number} | null;
 };
 
 /** `exam/detail/<id>` (no questions, no answers): the `/exam/:id` page. */
