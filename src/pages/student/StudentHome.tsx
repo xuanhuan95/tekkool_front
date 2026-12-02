@@ -24,7 +24,7 @@ const RECENT = 4;
 const TOP_LIMIT = 8;
 
 /** Score ring (`.bd`): arc = score/10, colour by level; `pending` = provisional score of a not-yet-graded essay. */
-function ScoreRing({value, pending}: {value: number; pending?: boolean}) {
+export function ScoreRing({value, pending}: {value: number; pending?: boolean}) {
     const text = formatScore(value);
     const level = pending ? 'pend' : scoreLevel(value);
     return <span className={`bd bd--${level} bd--sm`}
