@@ -1,11 +1,11 @@
 import {Fragment, useEffect, useRef, useState} from 'react';
-import type {MutableRefObject, ReactNode} from 'react';
+import type {MutableRefObject} from 'react';
 import type {ChangeEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
 
 import renderHTML from '../../components/SafeHtml';
-import {Badge, Button, Card, ConfirmDialog, ErrorState, IconButton, MetaChips, Modal, PageTitle, Select, Loading, Tabs, TextField, buttonClass, cx, icons, notify}
+import {Badge, Button, Card, ConfirmDialog, ErrorState, IconButton, MetaChips, Modal, PageTitle, Select, TextField, buttonClass, cx, icons, notify}
     from '../../components/ui';
 import {uploadImages} from './imageUpload';
 import type {ImageCache} from './imageUpload';
@@ -20,17 +20,18 @@ import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import {
     plain as plainText, applyPasted, badTrueFalse, countQuestions, examIssues, fileProblem, importErrorText, isBadTrueFalse, isChoice,
     hasSharedInfo, isClusterQuestion, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit,
-    sourceNumbering, saveBlocker, setPassage, setType, splitOptions, toUnits, withShownCounts, unseenSevere, TRUE_FALSE_STATEMENTS,
+    sourceNumbering, saveBlocker, setPassage, setType, splitOptions, toUnits, withShownCounts, TRUE_FALSE_STATEMENTS,
     type DuplicateInfo, type ImportIssue, type ImportQuestion, type ImportedExam, type PastedAnswers, type QuestionUnit, type Stash,
 } from './importRules';
 import {withDefaultScores} from './examRules';
 import {issueLabel} from './guideContent';
 import {GuideModal} from './ImportGuide';
 import ImportQuestionModal from './ImportQuestionModal';
-import {IssueList, LevelBadge, SummaryBar} from './ImportIssues';
+import {LevelBadge, NoteLines, SummaryBar, issueNote, type Note} from './ImportIssues';
+import SourceView, {type PdfState} from './ImportSource';
 import ImportFiles, {type FileRow} from './ImportFiles';
-import {BankAlert, DupDialog, DupNote, SaveErrorPanel, suspects, type ExistingExam, type Suspect} from './ImportAlerts';
-import {ReviewList, RowMarks, cutLabel, type ReviewRow} from './ImportReview';
+import {BankAlert, DupDialog, DupNote, saveNotes, suspects, type ExistingExam, type Suspect} from './ImportAlerts';
+import {ReviewList, RowMark, cutLabel, type ReviewRow} from './ImportReview';
 import {bankDuplicates, blocksOf, importDuplicates, withoutBlocks} from './dupRules';
 import ImportUpload from './ImportUpload';
 import PasteAnswers from './PasteAnswers';
@@ -46,24 +47,6 @@ const QUESTION_TYPES = [
 
 type Edit = (fn: (e: ImportedExam) => ImportedExam) => void;
 
-type PdfState = {status: 'idle' | 'loading' | 'ready' | 'none'; url?: string};
-
-/**
- * Right column: the Word file itself as a PDF (SPT-70, LibreOffice on the BE — not the parser's text), so a teacher
- * sees exactly what the file looks like next to what was recognised. 503 / any failure → no source, the rest still works.
- */
-function SourcePdf({pdf}: {pdf: PdfState}) {
-    if (pdf.status === 'ready' && pdf.url) return <div className='v4-pdf-view'><iframe className='vt-src-pdf' src={pdf.url} title='Bản gốc của file Word'/></div>;
-    if (pdf.status === 'loading' || pdf.status === 'idle') return <div className='vt-src-empty' aria-live='polite'>
-        <Loading variant='inline'/>
-        <p>Đang dựng bản gốc từ file Word… thường vài giây đến vài chục giây; file nhiều đề có thể lâu hơn nhiều, thậm chí không dựng được. Đề đã đọc vẫn dùng bình thường.</p>
-    </div>;
-    return <div className='vt-src-empty'>
-        <b>Không có bản gốc cho file này</b>
-        <p>Vẫn xem và sửa được đề đã đọc.</p>
-    </div>;
-}
-
 /** Duplicate rate: never red — a warning to read, not an error to fix (same-template questions measure 80–90%). */
 function DuplicateChip({info}: {info?: DuplicateInfo}) {
     if (!info) return null;
@@ -78,13 +61,12 @@ type UnitCardProps = {
     duplicates: Record<string, DuplicateInfo>;
     /** Coded warnings of THIS question (SPT-93). */
     issues: ImportIssue[];
-    seen: Record<string, boolean>; onSee: (i: ImportIssue) => void;
     /** Original data of questions the teacher converted, so converting back restores the options / answer. */
     stash: MutableRefObject<Stash>;
 };
 
 /** The question as on the paper: only the right answer is tinted. Editing happens in `ImportQuestionModal`. */
-function UnitCard({unit, no, edit, showPassage, duplicates, issues, seen, onSee, stash}: UnitCardProps) {
+function UnitCard({unit, no, edit, showPassage, duplicates, issues, stash}: UnitCardProps) {
     const [confirmRemove, setConfirmRemove] = useState(false);
     const [editing, setEditing] = useState(false);
     const [splitTo, setSplitTo] = useState<string | null>(null);
@@ -187,15 +169,6 @@ function UnitCard({unit, no, edit, showPassage, duplicates, issues, seen, onSee,
                 </div>}
             </>}
 
-        {/* IV2-XemTruoc: each warning of this question inside its card, level always in words */}
-        {issues.map(i => <div key={issueKey(i)} className='vt-imp-q-issue' role='note'>
-            <LevelBadge issue={i}/>
-            <span className='vt-imp-issue-text'>{i.message}</span>
-            {isSevere(i) && (seen[issueKey(i)]
-                ? <Badge tone='ok'>Đã xem</Badge>
-                : <Button variant='secondary' size='sm' onClick={() => onSee(i)}>Đã xem, cho phép lưu</Button>)}
-        </div>)}
-
         {split && <div className='vt-imp-split-hint' role='note'>
             <span>Câu này có “A. … B. … C. … D.” trong nội dung. Có phải câu trắc nghiệm?</span>
             <Button variant='secondary' size='sm'
@@ -222,12 +195,10 @@ function UnitCard({unit, no, edit, showPassage, duplicates, issues, seen, onSee,
 }
 
 type BodyProps = {
-    onFix: (anchor: string) => void; exam: ImportedExam; edit: Edit; duplicates: Record<string, DuplicateInfo>; desktop: boolean;
-    /** Phone / tablet: which of the two columns is shown; a warning's "go to" and "Xem trong bản gốc" switch it. */
-    onTab: (tab: 'exam' | 'pdf') => void;
+    exam: ImportedExam; edit: Edit; duplicates: Record<string, DuplicateInfo>;
     /** After "Xem lại": the suspected blocks of this exam (key = first unit id of the block) with the ticks "Không nhập khối này". */
-    dups?: Record<string, {text: ReactNode; dropped: boolean; onToggle: () => void}>;
-    issues: ImportIssue[]; seen: Record<string, boolean>; onSee: (i: ImportIssue) => void;
+    dups?: Record<string, {dropped: boolean; onToggle: () => void}>;
+    issues: ImportIssue[];
     renumbered: boolean; onRenumber: () => void;
     /** B3: into a bank the numbers are redone when an exam is drawn, so the button is only for direct creation. */
     canRenumber: boolean;
@@ -236,47 +207,19 @@ type BodyProps = {
     plain?: boolean;
 };
 
-function ExamBody({onFix, exam, edit, duplicates, desktop, onTab, dups, issues, seen, onSee, renumbered, onRenumber, canRenumber, cut, plain}: BodyProps) {
+function ExamBody({exam, edit, duplicates, dups, issues, renumbered, onRenumber, canRenumber, cut, plain}: BodyProps) {
+    const bankSummary = !!(cut || plain);
     const [pasting, setPasting] = useState(false);
     const [renumbering, setRenumbering] = useState(false);
     const stash = useRef<Stash>({});
     const numbered = numberedUnits(exam);
     const parts = partRows(exam, issues);
-    const noOf = (qid: string) => numbered.find(x => x.unit.questions.some(q => q.id === qid))?.no;
     const gaps = renumbered ? [] : missingNumbers(exam);
-    // Warnings that point at no question and no section in the payload (a whole part the reader dropped).
-    const loose = issues.filter(i => !i.question_id && i.section_index == null && ['EMPTY_SECTION', 'UNSUPPORTED_CLUSTER'].includes(i.code));
-    const sectionEl = (i: ImportIssue) => {
-        const s = i.section_index == null ? undefined : exam.sections.find(x => x.id.endsWith('_S' + i.section_index));
-        return s ? 'imp-' + s.id : null;
-    };
-    const scrollTo = (id: string) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.scrollIntoView({behavior: 'smooth', block: 'center'});
-        el.classList.add('flash');
-        setTimeout(() => el.classList.remove('flash'), 1200);
-    };
-    // "câu 21 (Phần II câu 1)": the BE messages count inside the section, the screen counts the whole exam.
-    const where = (qid: string) => {
-        const s = exam.sections.find(x => x.questions.some(q => q.id === qid));
-        const part = s && /^Phần\s+[IVX\d]+/i.exec(plainText(s.name));
-        const at = s ? toUnits(s.questions).findIndex(u => u.questions.some(q => q.id === qid)) + 1 : 0;
-        return part ? ` (${part[0]} câu ${at})` : '';
-    };
-    const jump = (i: ImportIssue) => i.question_id ? (noOf(i.question_id) ? 'câu ' + noOf(i.question_id) + where(i.question_id) : null) : sectionEl(i) ? 'phần này' : null;
-    const go = (i: ImportIssue) => {
-        onTab('exam');
-        // After the tab switch the questions are in the DOM again.
-        setTimeout(() => scrollTo(i.question_id ? 'imp-' + i.question_id : sectionEl(i) || ''), 0);
-    };
-    const viewSource = () => { onTab('pdf'); setTimeout(() => document.querySelector('.v4-pdf')?.scrollIntoView({behavior: 'smooth'}), 0); };
     const after = numbered.length;
 
     let no = 0;
     return <div className='vt-imp-body'>
         <SummaryBar exam={exam} issues={issues} cut={cut} plain={plain}/>
-        <IssueList compact={!desktop} issues={issues} seen={seen} onSee={onSee} jump={jump} onGo={go} onFix={onFix}/>
         <div className='vt-imp-tools'>
             <Button variant='secondary' size='sm' onClick={() => setPasting(true)}>Dán đáp án nhanh</Button>
             {canRenumber && <Button variant='secondary' size='sm' disabled={renumbered} onClick={() => setRenumbering(true)}>Đánh số lại câu</Button>}
@@ -297,30 +240,26 @@ function ExamBody({onFix, exam, edit, duplicates, desktop, onTab, dups, issues, 
                         <Badge tone='err'>Thiếu</Badge> <b>Câu {g.no}</b> có trong file Word nhưng hệ thống không đọc được.
                     </div>)}
                     <UnitCard unit={u} no={++no} edit={edit} showPassage={showPassage} duplicates={duplicates}
-                              issues={mine} seen={seen} onSee={onSee} stash={stash}/>
+                              issues={mine} stash={stash}/>
                 </div>;
             };
             return <div key={s.id} className='vt-imp-col'>
                 <h3 className='vt-imp-section' id={'imp-' + s.id}>
                     {parts[si].name} · {parts[si].kind}
-                    <span className='vt-imp-section-count'>đọc {parts[si].read} câu</span>
+                    <span className={cx('vt-imp-section-count', parts[si].declared !== undefined && parts[si].read < parts[si].declared! && 'err')}>
+                        đọc {parts[si].read}{typeof parts[si].declared === 'number' && bankSummary && `/${parts[si].declared}`} câu</span>
                 </h3>
                 {groups.map(g => {
                     const dup = dups?.[g[0].id];
                     return dup
                         ? <div key={g[0].id} className='v4-dup'>
-                            <DupNote text={dup.text} others={blocksOf(exam).length - 1 - Object.entries(dups || {}).filter(([id, d]) => id !== g[0].id && d.dropped).length} dropped={dup.dropped} onToggle={dup.onToggle}/>
+                            <DupNote others={blocksOf(exam).length - 1 - Object.entries(dups || {}).filter(([id, d]) => id !== g[0].id && d.dropped).length} dropped={dup.dropped} onToggle={dup.onToggle}/>
                             {g.map(card)}
                         </div>
                         : <Fragment key={g[0].id}>{g.map(card)}</Fragment>;
                 })}
             </div>;
         })}
-        {loose.map(i => <div key={issueKey(i)} className='vt-imp-missing'>
-            <LevelBadge issue={i}/> <span>{i.message}</span>
-            <Button variant='ghost' size='sm' onClick={viewSource}>Xem trong bản gốc</Button>
-        </div>)}
-
         <PasteAnswers exam={exam} open={pasting} onClose={() => setPasting(false)}
                       onApply={(a: PastedAnswers) => edit(e => applyPasted(e, a))}/>
         {renumbering && <RenumberDialog open exam={exam} after={after}
@@ -389,8 +328,7 @@ export default function ImportExam() {
     const [exams, setExams] = useState<ImportedExam[]>([]);
     const [allIssues, setIssues] = useState<ImportIssue[]>([]);
     const [guide, setGuide] = useState<string | null>(null);   // the guide dialog: '' = top, else the entry id
-    // "Đã xem, cho phép lưu" per Nặng warning (key = issueKey), and the exams the teacher renumbered.
-    const [seen, setSeen] = useState<Record<string, boolean>>({});
+    // The exams the teacher renumbered.
     const [renumbered, setRenumbered] = useState<Record<string, boolean>>({});
     const [picked, setPicked] = useState<Record<string, boolean>>({});
     // ponytail: ONE exam open at a time — each edit box is a TipTap view; 20 exams x 60 boxes would choke the browser.
@@ -411,7 +349,13 @@ export default function ImportExam() {
     const [saveErrors, setSaveErrors] = useState<{id: string; name: string; file: string; message: string}[]>([]);
     // Saved screen (step 3): what went in.
     const [done, setDone] = useState<{blocks: number; total: number; since: string; items: {id: string; name: string; blocks: number}[]} | null>(null);
-    const [tab, setTab] = useState<'exam' | 'pdf'>('exam');   // phone / tablet: exam read or original PDF
+    const [srcOpen, setSrcOpen] = useState(false);   // phone: the original fills the screen
+    // Desktop: the exam list can fold into a thin rail so the exam and the original get the width (remembered).
+    const [listOpen, setListOpen] = useState(() => { try { return localStorage.getItem('spt.import.list') !== 'closed'; } catch { return true; } });
+    const toggleList = () => setListOpen(o => {
+        try { localStorage.setItem('spt.import.list', o ? 'closed' : 'open'); } catch { /* private mode: just this visit */ }
+        return !o;
+    });
     // images already uploaded (data URI → path): a retry after a dropped connection skips them
     const images = useRef<ImageCache>(new Map());
     const desktop = useMediaQuery(DESKTOP);
@@ -428,14 +372,10 @@ export default function ImportExam() {
     const chosen = exams.filter(e => picked[e.id]);
     // Q15: imported exams are saved as Nháp even with errors — only the bank path (?bank=) keeps its block on missing keys.
     const problems = saveBlocker(chosen);
-    // SPT-93: a Nặng warning blocks BOTH ways of saving until the teacher pressed "Đã xem, cho phép lưu" on it.
-    const unseen = unseenSevere(issues, chosen.map(e => e.id), seen, renumbered).length;
-    const blocker = (bankId ? problems : null) || (unseen ? 'unseen' : null);
+    // Warnings (Lỗi / Lưu ý) never block saving; only a question the SPT cannot grade does (Q12 / Q13, bank path).
+    const blocker = bankId ? problems : null;
     const busy = saving || reading || checking;
     const allRejected = !!result && result.papers.length === 0;
-    const chosenIssues = chosen.flatMap(e => examIssues(issues, e.id, renumbered[e.id]));
-    const sevenSeen = chosenIssues.filter(isSevere).length;   // none left unseen once `unseen` is 0
-    const lightCount = chosenIssues.length - sevenSeen;
 
     const patchRow = (key: string, p: Partial<FileRow>) => setFiles(fs => fs.map(f => f.key === key ? {...f, ...p} : f));
     const loadPdf = (file: File) => {
@@ -497,7 +437,7 @@ export default function ImportExam() {
 
     // A fresh start: after a save ("Nhập thêm đề" / "Nhập tiếp") or when the files are replaced.
     const clearAll = () => {
-        setExams([]); setIssues([]); setSeen({}); setRenumbered({}); setDuplicates({}); setResult(null); setPicked({}); setOpenId(null);
+        setExams([]); setIssues([]); setRenumbered({}); setDuplicates({}); setResult(null); setPicked({}); setOpenId(null);
         setState({}); setOtherBank({}); setSaveErrors([]); setDropDup({}); setExisting({}); setDialog(null); setReview(false); setDone(null);
         fileOf.current = {}; pdfFile.current = null; sinceRef.current = ''; startTotal.current = undefined;
     };
@@ -562,11 +502,6 @@ export default function ImportExam() {
 
     const patchExam = (id: string): Edit => fn => setExams(es => es.map(e => e.id === id ? fn(e) : e));
 
-    const toggleAll = () => {
-        const all = exams.every(e => picked[e.id]);
-        setPicked(Object.fromEntries(exams.map(e => [e.id, !all])));
-    };
-
     // Blocks the bank already holds (BE score) or that two exams of this batch share: only suspected, saved anyway unless dropped.
     const blockBank = !!bankId && !paperBank;
     const bankDups = blockBank ? chosen.flatMap(e => bankDuplicates(e, duplicates)) : [];
@@ -612,7 +547,7 @@ export default function ImportExam() {
     // "Xem lại": close the dialog, mark the exams, open the first suspected one at its block.
     const reviewDups = () => {
         const first = dialog?.[0]?.exam.id;
-        setDialog(null); setReview(true); setTab('exam');
+        setDialog(null); setReview(true);
         if (first) { setOpenId(first); setTimeout(() => (document.querySelector('.v4-dup') || document.querySelector('.v4-exam'))?.scrollIntoView?.({behavior: 'smooth', block: 'center'}), 50); }
     };
 
@@ -737,7 +672,7 @@ export default function ImportExam() {
         const mine = examIssues(issues, e.id, renumbered[e.id]);
         const ex = review ? existing[e.id] : undefined;
         return {exam: e, file: fileOf.current[e.id]?.name || '', picked: !!picked[e.id],
-            severe: mine.filter(isSevere).length, light: mine.filter(i => !isSevere(i)).length + badTrueFalse(e), missing: missingKeys(e),
+            severe: mine.filter(isSevere).length, light: mine.filter(i => !isSevere(i)).length + badTrueFalse(e), missing: missingKeys(e), lack: mine.flatMap(i => i.missing || []),
             dupBlocks: review ? bankDups.filter(d => d.exam === e.id && !dropDup[d.exam + d.block]).length : 0,
             sameInImport: review ? impDups.filter(d => d.exam === e.id && !dropDup[d.exam + d.block]).length : 0,
             state: state[e.id], note: otherBank[e.id] ? 'other-bank' : ex?.same_bank ? 'exists' : undefined};
@@ -746,28 +681,38 @@ export default function ImportExam() {
     const openRow = openExam ? rows.find(r => r.exam.id === openExam.id) : undefined;
     const at = openExam ? exams.indexOf(openExam) : -1;
     const dupNotes = review && openExam ? Object.fromEntries(listed.filter(x => x.key[0] === 'b' && x.exam.id === openExam.id).map(x => [x.key.slice(1 + openExam.id.length), {
-        text: x.text, dropped: !!dropDup[suspectKey(x)], onToggle: () => setDropDup(m => ({...m, [suspectKey(x)]: !m[suspectKey(x)]}))}])) : undefined;
-    const failure = openExam && state[openExam.id] === 'error' || openExam && state[openExam.id] === 'pending'
-        ? (saveErrors.find(f => f.id === openExam.id)?.message || 'dừng sau lỗi ở đề trước').replace(/\.$/, '') : null;
-    const again = result && !allRejected ? 'Nhập tiếp' : 'Thêm file';
+        dropped: !!dropDup[suspectKey(x)], onToggle: () => setDropDup(m => ({...m, [suspectKey(x)]: !m[suspectKey(x)]}))}])) : undefined;
+    // Under the exam name, one line each: save outcome, Lỗi before Lưu ý, what is suspected as a duplicate, the whole-exam note.
+    const saveLines = bankId && !saving && left > 0 && (saveErrors.length > 0 || chosen.some(e => state[e.id] === 'pending'))
+        ? saveNotes({saved: chosen.filter(e => state[e.id] === 'saved').length, total: chosen.length, bankId,
+            lines: [...saveErrors, ...chosen.filter(e => state[e.id] === 'pending' && !saveErrors.some(f => f.id === e.id))
+                .map(e => ({id: e.id, name: e.name, file: fileOf.current[e.id]?.name || '', message: 'dừng sau lỗi trên.'}))]}) : [];
+    // "Không đọc được Câu 9: Phần I còn 15/16" already says what "Phần I: đề ghi 16, đọc được 15" and "sau câu 8 là câu 10" say: show it once.
+    const lacking = openIssues.filter(i => i.missing?.length).map(i => /Phần [IVX]+\b/.exec(i.message)?.[0]).filter(Boolean) as string[];
+    const shown = openIssues.filter(i => i.missing?.length || !['COUNT_MISMATCH', 'NUMBER_GAP'].includes(i.code) || !lacking.some(part => new RegExp(part + '\\b').test(i.message)));
+    const notes: Note[] = [
+        ...saveLines,
+        ...[...shown.filter(isSevere), ...shown.filter(i => !isSevere(i))].map(issueNote),
+        ...(review && openExam ? listed.filter(x => x.exam.id === openExam.id).map(x => ({key: 'd' + x.key, tone: 'sun' as const, label: 'Lưu ý', text: x.text})) : []),
+        ...(paperBank ? [{key: 'paper', tone: 'info' as const, label: 'Nguyên đề', text: 'Lưu cả đề, không cắt khối; đề lệch cấu trúc ngân hàng sẽ không nhập.'}] : []),
+    ];
     const step = done || (result && !allRejected) || (retry && !saving) ? 2 : saving || checking || showPreview ? 1 : 0;
     const read = files.reduce((n, f) => n + f.exams, 0);
     const readingNow = files.filter(f => f.status === 'queued' || f.status === 'reading').length;
     const blocksAll = chosen.reduce((n, e) => n + blocksOf(e).length, 0);
     const label = bankId && retry && left > 0 ? `Nhập lại ${left} đề` : desktop ? `Nhập ${chosen.length} đề vào ngân hàng` : `Nhập ${chosen.length} đề`;
-    const startAgain = () => { clearAll(); setFiles([]); setPreviewing(false); setTab('exam'); };
+    const startAgain = () => { clearAll(); setFiles([]); setPreviewing(false); };
     const noPaperSubject = bankInfo?.subject ? ` môn ${bankInfo.subject.replace(/^môn\s+/i, '')}` : ' môn này';
     return <div className={cx('vt-imp', bankId && 'vt-imp--wide')}>
         <input type='file' accept='.docx' multiple ref={fileRef} onChange={upload} hidden/>
 
-        <div className='v4-head'>
+        <div className={cx('v4-head', showPreview && 'v4-head--preview')}>
             <div className='vt-imp-head'>
                 <div>
                     <Link to={bankId ? '/question-bank/' + bankId : '/'} className='vt-imp-link'>← {bankId ? bankLabel : 'Môn & đề'}</Link>
                     <PageTitle>{bankId ? 'Nhập đề vào ngân hàng' : 'Nhập đề từ file Word'}</PageTitle>
-                    <MetaChips items={[context, paperBank ? <Badge tone='title'>Nguyên đề</Badge> : bankId && <Badge tone='title'>Theo khối</Badge>]}/>
+                    <MetaChips items={[!showPreview && context, paperBank ? <Badge tone='title'>Nguyên đề</Badge> : bankId && <Badge tone='title'>Theo khối</Badge>]}/>
                 </div>
-                {showPreview && !done && <Button variant='secondary' disabled={busy} onClick={pickFile}>{again}</Button>}
             </div>
             <ol className='vt-imp-steps' aria-label='Các bước'>
                 {['Tải lên', 'Xem trước', 'Lưu'].map((t, i) => <li key={t} aria-current={i === step ? 'step' : undefined} className={cx(i === step && 'on')}>{i + 1} · {t}</li>)}
@@ -825,13 +770,6 @@ export default function ImportExam() {
         </div>}
 
         {showPreview && !result && !done && <>
-            {paperBank && <BankAlert tone='info' title='Ngân hàng nguyên đề lưu nguyên cả đề, không cắt khối'>
-                Đề lệch cấu trúc với ngân hàng sẽ được báo và không nhập.
-            </BankAlert>}
-            {bankId && !saving && left > 0 && (saveErrors.length > 0 || chosen.some(e => state[e.id] === 'pending')) &&
-                <SaveErrorPanel saved={chosen.filter(e => state[e.id] === 'saved').length} total={chosen.length} left={left} bankId={bankId}
-                                lines={[...saveErrors, ...chosen.filter(e => state[e.id] === 'pending' && !saveErrors.some(f => f.id === e.id))
-                                    .map(e => ({id: e.id, name: e.name, file: fileOf.current[e.id]?.name || '', message: 'chưa lưu vì dừng sau lỗi trên.'}))]}/>}
             {[...new Map(away.map(([, x]) => [x.id, x])).values()].map(b => {
                 const names = away.filter(([, x]) => x.id === b.id).map(([id]) => exams.find(e => e.id === id)!.name);
                 return <BankAlert key={b.id} tone='sun' role='alert' title={names.length > 1 ? `${names.length} đề đã nằm trong ngân hàng khác.` : `“${names[0]}” đã nằm trong ngân hàng khác.`}>
@@ -839,60 +777,49 @@ export default function ImportExam() {
                 </BankAlert>;
             })}
 
-            {openExam && openRow && <div className='v4-pick'><Card>
+            {openExam && openRow && !desktop && <div className='v4-pick'><Card>
                 <div className='v4-pick-row'>
                     <IconButton variant='outline' label='Đề trước' icon={<span aria-hidden='true'>‹</span>} disabled={at <= 0} onClick={() => setOpenId(exams[at - 1].id)}/>
                     <Select label={`Đang xem đề ${at + 1}/${exams.length}`} value={openExam.id} onChange={ev => setOpenId(ev.target.value)}
                             options={exams.map(e => ({value: e.id, label: e.name}))}/>
                     <IconButton variant='outline' label='Đề sau' icon={<span aria-hidden='true'>›</span>} disabled={at >= exams.length - 1} onClick={() => setOpenId(exams[at + 1].id)}/>
                 </div>
-                <div className='v4-pick-row v4-pick-row--check'>
-                    <label className='vt-bk-check'>
-                        <input type='checkbox' checked={!!picked[openExam.id]} onChange={() => setPicked(p => ({...p, [openExam.id]: !p[openExam.id]}))}/>
-                        Nhập đề này · {chosen.length}/{exams.length} đề sẽ nhập
-                    </label>
-                    <RowMarks r={openRow}/>
+                <div className='v4-pick-row v4-pick-row--acts'>
+                    <RowMark r={openRow}/>
+                    <Button variant='secondary' size='sm' onClick={() => setSrcOpen(true)}><icons.IconDoc size={18}/> Bản gốc</Button>
+                    <button type='button' className='vt-rv-add' disabled={busy} onClick={pickFile}><span aria-hidden='true'>+</span> <span>Thêm file</span></button>
                 </div>
             </Card></div>}
-            <Tabs className='v4-tabs' aria-label='Xem' block value={tab} onChange={setTab}
-                  items={[{value: 'exam', label: 'Đề đã đọc'}, {value: 'pdf', label: 'Bản gốc (PDF)'}]}/>
 
-            <div className='v4-split' data-tab={tab}>
-                <div className='v4-col v4-list'>
+            <div className={cx('v4-split', !listOpen && 'v4-split--rail')}>
+                {desktop && <div className='v4-col v4-list'>
                     <Card>
-                        <ReviewList rows={rows} openId={openId} onOpen={setOpenId} onToggle={id => setPicked(p => ({...p, [id]: !p[id]}))} onToggleAll={toggleAll}/>
+                        <ReviewList rows={rows} openId={openId} onOpen={setOpenId} open={listOpen} onToggle={toggleList} onAdd={pickFile} adding={busy}/>
                     </Card>
-                </div>
+                </div>}
                 {openExam && <div className='v4-col v4-exam'>
-                    <div className='v4-colhead v4-colhead--tabbed'><h2>Đề đã đọc</h2><span>sửa tại chỗ</span></div>
                     <Card className='vt-rv-pane' key={openExam.id}>
-                        {failure && <BankAlert tone='err' role='alert' title={'Đề này chưa lưu: ' + failure}>Bấm “{label}” ở dưới. Chỗ đã sửa trên đề vẫn giữ.</BankAlert>}
                         <div className='vt-imp-exam-row'>
                             <TextField label='Tên đề' className='vt-imp-exam-name' value={openExam.name}
                                        onChange={ev => patchExam(openExam.id)(e => ({...e, name: ev.target.value}))}/>
                             {bankId
-                                ? <span className='vt-imp-exam-meta'>{countQuestions(openExam)} câu{blockBank && ` · ${blocksOf(openExam).length} khối`}</span>
+                                ? <span className='vt-imp-exam-meta'>{countQuestions(openExam)}{typeof openExam.stats?.declared_questions === 'number' && `/${openExam.stats.declared_questions}`} câu{blockBank && ` · ${blocksOf(openExam).length} khối`}</span>
                                 : <TextField label='Phút' type='number' min={0} className='vt-imp-exam-min'
                                              value={openExam.duration === undefined ? 45 : openExam.duration}
                                              onChange={ev => patchExam(openExam.id)(e => ({...e, duration: parseInt(ev.target.value, 10) || 0}))}/>}
                         </div>
-                        <ExamBody onFix={setGuide} exam={openExam} edit={patchExam(openExam.id)} duplicates={duplicates} desktop={desktop} onTab={setTab} dups={dupNotes}
-                                  issues={openIssues} seen={seen} onSee={i => setSeen(m => ({...m, [issueKey(i)]: true}))}
+                        <NoteLines notes={notes}/>
+                        <ExamBody exam={openExam} edit={patchExam(openExam.id)} duplicates={duplicates} dups={dupNotes}
+                                  issues={openIssues}
                                   canRenumber={!bankId} cut={blockBank ? {part: i => cutLabel(openExam, i), total: blocksOf(openExam).length} : undefined} plain={paperBank}
                                   renumbered={!!renumbered[openExam.id]} onRenumber={() => setRenumbered(m => ({...m, [openExam.id]: true}))}/>
                     </Card>
                 </div>}
-                {openExam && <div className='v4-col v4-pdf'>
-                    <div className='v4-colhead v4-colhead--tabbed'><h2>Bản gốc (PDF)</h2><span>để so với đề đã đọc</span></div>
-                    <Card className='v4-pdf-card'>
-                        <div className='v4-pdf-bar'>
-                            <span><b>{fileOf.current[openExam.id]?.name}</b> · {openExam.name}</span>
-                            {pdf.status === 'ready' && pdf.url && <a className={buttonClass({variant: 'secondary', size: 'sm'})} href={pdf.url} target='_blank' rel='noopener'>Mở toàn màn hình</a>}
-                        </div>
-                        <SourcePdf pdf={pdf}/>
-                    </Card>
+                {openExam && desktop && <div className='v4-col v4-pdf'>
+                    <Card className='v4-pdf-card'><SourceView pdf={pdf} fileName={fileOf.current[openExam.id]?.name}/></Card>
                 </div>}
             </div>
+            {openExam && !desktop && srcOpen && <SourceView full pdf={pdf} fileName={fileOf.current[openExam.id]?.name} onClose={() => setSrcOpen(false)}/>}
 
             <Card className={cx('vt-imp-bar', bankId && 'vt-imp-bar--bank')} role='region' aria-label='Nhập đề'>
                 {bankId
@@ -906,13 +833,10 @@ export default function ImportExam() {
                     <Select label='Môn học' value={pickedFolder} onChange={ev => setPickedFolder(ev.target.value)}
                             placeholder='Chọn môn' options={subjectOptions}/>}
                 <span className={cx('vt-imp-bar-hint', blocker && 'err')} role={blocker ? 'alert' : undefined}>
-                    {unseen
-                        ? <>{`Còn ${unseen} cảnh báo nặng chưa xem.`}<span className='vt-imp-bar-more'> Bấm “Đã xem, cho phép lưu” ở từng cảnh báo, hoặc sửa file Word rồi nhập lại.</span></>
-                    : blocker
+                    {blocker
                         ? blocker + ' — sửa ngay trong đề, hoặc sửa file Word rồi nhập lại.'
                     : problems && !bankId
                         ? problems + ' — vẫn tạo được đề nháp; phải sửa xong mới xuất bản được.'
-                    : sevenSeen > 0 && !saving ? `Đã xem ${sevenSeen} cảnh báo nặng.${lightCount ? ` ${lightCount} cảnh báo nhẹ không chặn việc lưu.` : ''}`
                     : checking ? `Đang kiểm ${blocksAll} khối với ngân hàng và giữa các đề vừa nhập`
                     : saving ? 'Lưu lần lượt từng đề, đừng đóng trang.'
                     : bankId && retry && left > 0 ? <><b>{left} đề</b> chưa lưu</>

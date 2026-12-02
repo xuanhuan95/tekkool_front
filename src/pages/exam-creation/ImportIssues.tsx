@@ -1,14 +1,27 @@
-import {useState} from 'react';
+import type {ReactNode} from 'react';
 
-import {Badge, Button, Card, cx} from '../../components/ui';
+import {Badge, cx} from '../../components/ui';
 import {formatDecimal} from '../../lib/format';
-import {fixAnchor} from './guideContent';
-import {answerCounts, isSevere, issueKey, partRows, toUnits} from './importRules';
+import {answerCounts, isSevere, issueKey, issueLine, partRows, toUnits} from './importRules';
 import type {ImportIssue, ImportedExam} from './importRules';
 
-/** The words carry the level; colour only repeats it (design: Nặng / Nhẹ). */
+/** The words carry the level; colour only repeats it (design: Lỗi / Lưu ý). */
 export const LevelBadge = ({issue}: {issue: ImportIssue}) =>
-    <Badge tone={isSevere(issue) ? 'err' : 'sun'}>{isSevere(issue) ? 'Nặng' : 'Nhẹ'}</Badge>;
+    <Badge tone={isSevere(issue) ? 'err' : 'sun'}>{isSevere(issue) ? 'Lỗi' : 'Lưu ý'}</Badge>;
+
+export type Note = {key: string; tone: 'err' | 'sun' | 'ok' | 'info'; label: string; text: ReactNode; title?: string};
+
+/** A warning of the exam as one line (the full message stays in the tooltip). */
+export const issueNote = (i: ImportIssue): Note =>
+    ({key: issueKey(i), tone: isSevere(i) ? 'err' : 'sun', label: isSevere(i) ? 'Lỗi' : 'Lưu ý', text: issueLine(i), title: i.message});
+
+/** Under the exam name: one short line per thing to know (artboard bank-v4-import-preview). No buttons, nothing to confirm, nothing blocks saving. */
+export function NoteLines({notes}: {notes: Note[]}) {
+    if (!notes.length) return null;
+    return <ul className='v4-notes' aria-label='Cần biết về đề này'>
+        {notes.map(n => <li key={n.key}><Badge tone={n.tone === 'info' ? 'title' : n.tone}>{n.label}</Badge><span title={n.title}>{n.text}</span></li>)}
+    </ul>;
+}
 
 /**
  * Summary table by Phần (IV2-XemTruoc): kind, questions read / declared, answers, score, warnings, then "Cả đề".
@@ -26,21 +39,31 @@ export function SummaryBar({exam, issues, cut, plain}: {exam: ImportedExam; issu
     const severe = issues.filter(isSevere).length;
     const state = (a: number, b: number, noun = '') => a === b ? <span className='ok'>đủ</span> : <span className='sun'>{a < b ? `thiếu ${formatDecimal(b - a)}` : `thừa ${formatDecimal(a - b)}`} {noun}</span>;
     const warn = (e: number, l: number) => e + l === 0 ? 'không có' : [e && `${e} nặng`, l && `${l} nhẹ`].filter(Boolean).join(' · ');
-    // Block bank (artboard v4 preview): four plain columns, no title; warnings and answers are shown per exam and per question.
-    if (cut || plain) return <section className='vt-imp-sum' aria-label='Tóm tắt theo phần'>
-        <div className='vt-imp-sum-scroll'>
-            <table className='vt-imp-sum-table vt-imp-sum-table--cut'>
-                <thead><tr><th>Phần</th>{cut && <th>Khối sẽ cắt</th>}<th>Số câu</th><th>Điểm</th></tr></thead>
-                <tbody>{parts.map((p, pi) => <tr key={p.name + p.kind}>
-                    <th scope='row'>{p.name}</th>{cut && <td>{cut.part(pi)}</td>}<td>{p.read}</td><td>{p.score === undefined ? '—' : formatDecimal(p.score)}</td>
-                </tr>)}</tbody>
-                <tfoot><tr>
-                    <th scope='row'>Cả đề</th>{cut && <td>{cut.total} khối</td>}<td>{read}</td>
-                    <td>{typeof score === 'number' ? <>{formatDecimal(score)} {state(score, 10)}</> : '—'}</td>
-                </tr></tfoot>
-            </table>
-        </div>
-    </section>;
+    // Block bank (artboard v4 preview): plain columns, no title. A Phần short of questions is red whole ("15/16 · thiếu Câu 9"), and "đủ" is never said of a short exam.
+    if (cut || plain) {
+        const lack = (name: string) => issues.flatMap(i => i.missing?.length && new RegExp(':\\s*' + name + '\\s+còn').test(i.message) ? i.missing : []);
+        const known = parts.some(p => typeof p.declared === 'number');
+        const short = known && typeof declared === 'number' && read < declared;
+        const count = (n: number, need: number | undefined, lacking: number[] = []) => typeof need !== 'number' ? n : <>
+            {n}/{need} {n === need ? <span className='ok'>đủ</span> : n < need
+                ? <span className='err'>· thiếu {lacking.length ? lacking.map(x => 'Câu ' + x).join(', ') : formatDecimal(need - n)}</span>
+                : <span className='sun'>· thừa {formatDecimal(n - need)}</span>}</>;
+        return <section className='vt-imp-sum' aria-label='Tóm tắt theo phần'>
+            <div className='vt-imp-sum-scroll'>
+                <table className='vt-imp-sum-table vt-imp-sum-table--cut'>
+                    <thead><tr><th>Phần</th>{cut && <th>{known ? 'Dạng' : 'Khối sẽ cắt'}</th>}<th>{known ? 'Câu đọc được / cần' : 'Số câu'}</th><th>Điểm</th></tr></thead>
+                    <tbody>{parts.map((p, pi) => <tr key={p.name + p.kind} className={cx(typeof p.declared === 'number' && p.read < p.declared && 'bad')}>
+                        <th scope='row'>{p.name}</th>{cut && <td>{known ? p.kind : cut.part(pi)}</td>}<td>{count(p.read, p.declared ?? undefined, lack(p.name))}</td>
+                        <td>{p.score === undefined ? '—' : formatDecimal(p.score)}</td>
+                    </tr>)}</tbody>
+                    <tfoot><tr className={cx(short && 'bad')}>
+                        <th scope='row'>Cả đề</th>{cut && <td>{cut.total} khối</td>}<td>{count(read, declared)}</td>
+                        <td>{typeof score === 'number' ? <>{formatDecimal(score)} {!short && state(score, 10)}</> : '—'}</td>
+                    </tr></tfoot>
+                </table>
+            </div>
+        </section>;
+    }
     return <section className='vt-imp-sum' aria-label='Tóm tắt theo phần'>
         <h2 className='vt-imp-h2'>Tóm tắt theo phần</h2>
         <div className='vt-imp-sum-scroll'>
@@ -66,50 +89,4 @@ export function SummaryBar({exam, issues, cut, plain}: {exam: ImportedExam; issu
             </table>
         </div>
     </section>;
-}
-
-type ListProps = {
-    issues: ImportIssue[];
-    seen: Record<string, boolean>;
-    onSee: (i: ImportIssue) => void;
-    /** "Đến câu n": scroll the question (or its section) into view. `where` is a label like "câu 7". */
-    jump: (i: ImportIssue) => string | null;
-    onGo: (i: ImportIssue) => void;
-    /** "Cách sửa": open the guide at this entry. */
-    onFix: (anchor: string) => void;
-    /** Phone (IV2-M-Goc): starts collapsed to the first two warnings, each with just "Đến"; "Xem hết" opens the full list. */
-    compact?: boolean;
-};
-
-/** "Cần kiểm tra n chỗ": each warning with Đến câu / Cách sửa; a Nặng one also needs "Đã xem, cho phép lưu" before saving. */
-export function IssueList({issues, seen, onSee, jump, onGo, onFix, compact}: ListProps) {
-    const [all, setAll] = useState(false);
-    if (!issues.length) return null;
-    const short = !!compact && !all && issues.length > 2;
-    const shown = short ? issues.slice(0, 2) : issues;
-    return <Card className='vt-imp-issues' as='section' aria-label='Cần kiểm tra'>
-        <div className='vt-imp-issues-head'>
-            <h2 className='vt-imp-h2'>Cần kiểm tra {issues.length} chỗ</h2>
-            {compact && issues.length > 2 && <button type='button' className='vt-imp-link' aria-expanded={!short} onClick={() => setAll(!all)}>
-                {short ? 'Xem hết' : 'Thu gọn'}</button>}
-        </div>
-        <ul>
-            {shown.map(i => {
-                const where = jump(i), fix = fixAnchor(i.code), ok = seen[issueKey(i)];
-                return <li key={issueKey(i)}>
-                    <LevelBadge issue={i}/>
-                    <span className='vt-imp-issue-text'>{i.message}</span>
-                    <span className='vt-imp-issue-acts'>
-                        {where && (short
-                            ? <button type='button' className='vt-imp-link' aria-label={'Đến ' + where} onClick={() => onGo(i)}>Đến</button>
-                            : <Button variant='ghost' size='sm' onClick={() => onGo(i)}>Đến {where}</Button>)}
-                        {!short && fix && <button type='button' className='vt-imp-link' onClick={() => onFix(fix)}>Cách sửa</button>}
-                        {!short && isSevere(i) && (ok
-                            ? <Badge tone='ok'>Đã xem</Badge>
-                            : <Button variant='secondary' size='sm' onClick={() => onSee(i)}>Đã xem, cho phép lưu</Button>)}
-                    </span>
-                </li>;
-            })}
-        </ul>
-    </Card>;
 }

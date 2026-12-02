@@ -44,7 +44,7 @@ async function loadFile(exam: unknown = EXAM, issues: unknown[] = []) {
     vi.spyOn(Api, 'upload').mockResolvedValue({exams: [exam], issues});
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
     fireEvent.change(input, {target: {files: [new File(['PK'], 'de.docx')]}});
-    await screen.findByText(/1 đề — nhập 1/);
+    await screen.findByLabelText('Tên đề');
 }
 
 /** Backend double: `save` collects what is sent to question_bank/save. */
@@ -106,7 +106,7 @@ describe('ImportExam: feedback', () => {
         renderScreen();
         vi.spyOn(Api, 'upload').mockResolvedValue({exams: [EXAM, {...EXAM, id: 'E2', name: 'Đề thử 2'}], issues: []});
         fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, {target: {files: [new File(['PK'], 'de.docx')]}});
-        await screen.findByText(/2 đề — nhập 2/);
+        await screen.findByLabelText(/Đang xem đề 1\/2/);
         fireEvent.click(saveButton());
         await vi.waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0].bank).toBe('B1');
@@ -121,7 +121,7 @@ describe('ImportExam: feedback', () => {
         renderScreen();
         const up = vi.spyOn(Api, 'upload').mockResolvedValueOnce({exams: [withImg], issues: []});
         fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, {target: {files: [new File(['PK'], 'de.docx')]}});
-        await screen.findByText(/1 đề — nhập 1/);
+        await screen.findByLabelText(/Đang xem đề 1\/1/);
 
         // the images go up while the duplicate check runs: a dropped connection there is told, nothing is saved, and pressing again goes on
         up.mockRejectedValueOnce(new TypeError('fetch'));
@@ -141,13 +141,10 @@ describe('ImportExam: feedback', () => {
         renderScreen();
         await loadFile();
         fireEvent.click(saveButton());
-        // BF-07: the error stays on the page and names the exam and the file; the exam row says it was not saved
-        const alert = (await screen.findByText(/Đã lưu 0\/1 đề\. 1 đề chưa lưu/)).closest('[role=alert]')!;
-        expect(alert.textContent).toContain('Đề thử 1 (de.docx): Ngân hàng đầy');
-        expect(screen.getAllByText('Lỗi').length).toBeGreaterThan(0);
-        expect(screen.getByText(/^Đề này chưa lưu: Ngân hàng đầy$/)).toBeTruthy();
+        // BF-07: the error stays on the page as one "Lỗi" line under the exam name, naming the exam and why; the row says it was not saved
+        const line = (await screen.findByText(/Đề thử 1 chưa lưu: Ngân hàng đầy/)).closest('li')!;
+        expect(line.textContent).toContain('Lỗi');
         expect(saveButton().textContent).toBe('Nhập lại 1 đề');
-        expect(screen.getByText('Xem ngân hàng').closest('a')!.getAttribute('href')).toBe('/question-bank/B1');
         expect(notify.success).not.toHaveBeenCalled();
     });
 
@@ -244,15 +241,6 @@ describe('ImportExam: Q12 / Q13 save blockers', () => {
         expect(saveButton().disabled).toBe(false);
         expect(screen.getByText(/^1 câu · 1 khối$/)).toBeTruthy();
     });
-
-    it('unticking the only broken exam lifts the block', async () => {
-        mockPost();
-        renderScreen();
-        await loadFile(examOf(mc('Q1')));
-        fireEvent.click(screen.getByLabelText('Chọn Đề thử 1'));
-        // nothing chosen → still disabled, but because there is nothing to save
-        expect(screen.queryByText(/Còn 1 câu chưa có đáp án —/)).toBeNull();
-    });
 });
 
 describe('ImportExam: payload decides which slot a question goes into', () => {
@@ -325,7 +313,7 @@ describe('ImportExam: bản gốc PDF (SPT-70)', () => {
         vi.spyOn(Api, 'uploadBlob').mockResolvedValue(new Blob(['%PDF']));
         const {unmount} = renderScreen();
         await loadFile();
-        await vi.waitFor(() => expect(document.querySelector('iframe')?.getAttribute('src')).toBe('blob:pdf-1'));
+        await vi.waitFor(() => expect(document.querySelector('iframe')?.getAttribute('src')).toContain('blob:pdf-1#toolbar=0&navpanes=0'));
         expect(Api.uploadBlob).toHaveBeenCalledWith('import_docx/pdf', expect.any(File));
         unmount();
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pdf-1');
@@ -340,22 +328,36 @@ describe('ImportExam: bản gốc PDF (SPT-70)', () => {
         expect(saveButton().disabled).toBe(false);
     });
 
-    it('phone: the PDF column sits next to the exam; the "Bản gốc (PDF)" tab switches to it and the bar opens it full screen', async () => {
+    it('phone: "Bản gốc" opens the file full screen with its page buttons; ✕ closes it', async () => {
         desktop(false);
         const blob = vi.spyOn(Api, 'uploadBlob').mockResolvedValue(new Blob(['%PDF']));
         renderScreen();
         await loadFile();
         await vi.waitFor(() => expect(blob).toHaveBeenCalledWith('import_docx/pdf', expect.any(File)));
-        const split = () => document.querySelector('.v4-split')!.getAttribute('data-tab');
-        expect(split()).toBe('exam');
-        fireEvent.click(screen.getByRole('tab', {name: 'Bản gốc (PDF)'}));
-        expect(split()).toBe('pdf');
-        expect(document.querySelector('iframe')?.getAttribute('src')).toBe('blob:pdf-1');
-        const open = screen.getByText('Mở toàn màn hình') as HTMLAnchorElement;
-        expect(open.getAttribute('href')).toBe('blob:pdf-1');
-        expect(open.target).toBe('_blank');
-        fireEvent.click(screen.getByRole('tab', {name: 'Đề đã đọc'}));
-        expect(split()).toBe('exam');
+        expect(document.querySelector('iframe')).toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: /Bản gốc/}));
+        const dlg = screen.getByRole('dialog', {name: 'Bản gốc của file Word'});
+        expect(dlg.querySelector('iframe')?.getAttribute('src')).toBe('blob:pdf-1#toolbar=0&navpanes=0&page=1&view=FitH');
+        // our own buttons only change the page / zoom of the browser's viewer
+        fireEvent.click(within(dlg).getByRole('button', {name: 'Trang sau'}));
+        fireEvent.click(within(dlg).getByRole('button', {name: 'Phóng to'}));
+        expect(dlg.querySelector('iframe')?.getAttribute('src')).toBe('blob:pdf-1#toolbar=0&navpanes=0&page=2&zoom=125');
+        fireEvent.click(within(dlg).getByRole('button', {name: 'Đóng bản gốc'}));
+        expect(screen.queryByRole('dialog', {name: 'Bản gốc của file Word'})).toBeNull();
+    });
+
+    it('desktop: the list column folds to a narrow rail and the choice is remembered', async () => {
+        desktop(true);
+        localStorage.removeItem('spt.import.list');
+        vi.spyOn(Api, 'uploadBlob').mockResolvedValue(new Blob(['%PDF']));
+        renderScreen();
+        await loadFile();
+        expect(document.querySelector('.v4-split--rail')).toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: 'Thu danh sách đề'}));
+        expect(document.querySelector('.v4-split--rail')).toBeTruthy();
+        expect(localStorage.getItem('spt.import.list')).toBe('closed');
+        fireEvent.click(screen.getByRole('button', {name: 'Mở danh sách đề'}));
+        expect(document.querySelector('.v4-split--rail')).toBeNull();
     });
 });
 
@@ -366,67 +368,48 @@ const issue = (over: Record<string, unknown>) => ({
 });
 const SEVERE = issue({});
 const LIGHT = issue({code: 'RAW_LATEX', level: 'warning', question_id: 'Q1', question_no: 1, message: 'Câu 1: có công thức gõ thô'});
-const seeButton = () => screen.getByText('Đã xem, cho phép lưu');
 
-describe('ImportExam: Nặng warnings gate saving (both paths)', () => {
-    it('a Nhẹ warning is shown with its level in words and never blocks', async () => {
+describe('ImportExam: warnings are one line under the exam name and never block saving', () => {
+    const notes = () => within(document.querySelector('.v4-notes') as HTMLElement);
+
+    it('a Lưu ý warning is one line with its level in words', async () => {
         mockPost();
         renderScreen();
         await loadFile(EXAM, [LIGHT]);
         expect(saveButton().disabled).toBe(false);
-        // in the list, as the chip on the question, and in the warning block inside the question card
-        expect(screen.getAllByText('Nhẹ')).toHaveLength(3);
-        expect(screen.getByText('Công thức gõ thô')).toBeTruthy();
+        expect(notes().getByText('Lưu ý')).toBeTruthy();
+        expect(notes().getByText('Câu 1: có công thức gõ thô')).toBeTruthy();
     });
 
-    it('a Nặng warning disables the button with a spoken reason, "Đã xem" lifts it', async () => {
+    it('a Lỗi warning is listed before the Lưu ý one, and the button stays pressable with no confirm step', async () => {
         mockPost();
         renderScreen();
-        await loadFile(EXAM, [SEVERE, LIGHT]);
-        expect(saveButton().disabled).toBe(true);
-        expect(screen.getByRole('alert').textContent).toContain('Còn 1 cảnh báo nặng chưa xem');
-
-        fireEvent.click(seeButton());
+        await loadFile(EXAM, [LIGHT, SEVERE]);
+        const labels = [...document.querySelectorAll('.v4-notes li .vt-badge')].map(b => b.textContent);
+        expect(labels).toEqual(['Lỗi', 'Lưu ý']);
         expect(saveButton().disabled).toBe(false);
-        expect(screen.getByText(/Đã xem 1 cảnh báo nặng. 1 cảnh báo nhẹ không chặn/)).toBeTruthy();
+        expect(screen.queryByText('Đã xem, cho phép lưu')).toBeNull();
+        expect(screen.queryByText('Cách sửa')).toBeNull();
     });
 
-    it('draft-only screen (no bank): the gate applies there too', async () => {
+    it('draft-only screen (no bank): not blocked either', async () => {
         mockPost();
         renderScreen('/import-exam?folder=F1');
         await loadFile(EXAM, [SEVERE]);
-        const create = screen.getByText(/Tạo 1 đề nháp/).closest('button')!;
-        expect(create.disabled).toBe(true);
-        fireEvent.click(seeButton());
-        expect(create.disabled).toBe(false);
+        expect((screen.getByText(/Tạo 1 đề nháp/).closest('button') as HTMLButtonElement).disabled).toBe(false);
     });
 
-    it('each Nặng warning needs its own confirmation', async () => {
+    it('a missing question is named in one line: the first sentence of the BE message, "Không đọc được Câu 9"', async () => {
         mockPost();
         renderScreen();
-        await loadFile(EXAM, [SEVERE, issue({code: 'EMPTY_SECTION', message: 'Phần IV: không đọc được câu nào'})]);
-        fireEvent.click(screen.getAllByText('Đã xem, cho phép lưu')[0]);
-        expect(saveButton().disabled).toBe(true);
-        fireEvent.click(seeButton());
+        const miss = issue({code: 'COUNT_BELOW_STRUCTURE', level: 'error', missing: [9], message: 'Không đọc được Câu 9: Phần I còn 15/16 câu. Đề 1: đọc được 15 câu, thiếu Câu 9.'});
+        await loadFile(EXAM, [miss]);
+        expect(notes().getByText('Không đọc được Câu 9: Phần I còn 15/16 câu.')).toBeTruthy();
         expect(saveButton().disabled).toBe(false);
     });
+});
 
-    it('unticking the exam with the Nặng warning lifts the gate; "Cách sửa" opens the guide dialog at that entry', async () => {
-        mockPost();
-        renderScreen();
-        await loadFile(EXAM, [SEVERE]);
-        const fix = screen.getByText('Cách sửa');
-        // SPT-99: the same dialog as on the upload screen, opened at that entry — no new tab, the file stays
-        expect(fix.getAttribute('href')).toBeNull();
-        fireEvent.click(fix);
-        expect(screen.getByRole('dialog', {name: 'Lỗi thường gặp và cách sửa'})).toBeTruthy();
-        expect((document.getElementById('mat-cau') as HTMLDetailsElement).open).toBe(true);
-        expect((document.getElementById('bang') as HTMLDetailsElement).open).toBe(false);
-        fireEvent.click(screen.getByText('Đóng', {selector: 'button'}));
-        fireEvent.click(screen.getByLabelText('Chọn Đề thử 1'));
-        expect(screen.queryByText(/cảnh báo nặng chưa xem/)).toBeNull();
-    });
-
+describe('ImportExam: numbering', () => {
     it('"Đánh số lại" drops the number-jump warnings of that exam', async () => {
         mockPost();
         renderScreen('/import-exam?folder=F1');
@@ -483,7 +466,7 @@ describe('ImportExam: several files at once (B1, BF-05)', () => {
         expect(screen.getByText('1 lỗi')).toBeTruthy();
         expect(screen.getByText('Không đọc được file')).toBeTruthy();   // the error row says what to do
         fireEvent.click(screen.getByText('Xem trước 2 đề'));
-        expect(screen.getByText(/2 đề — nhập 2/)).toBeTruthy();
+        expect(screen.getByLabelText(/Đang xem đề 1\/2/)).toBeTruthy();
         // all exams of all files go to the bank in ONE save run
         const sent = mockPost();
         fireEvent.click(saveButton());
@@ -640,6 +623,7 @@ describe('ImportExam: follow-up (V2-2, V2-3, V2-4, V2-5)', () => {
         vi.spyOn(Api, 'uploadBlob').mockReturnValue(new Promise(() => {}));
         renderScreen();
         await loadFile();
+        fireEvent.click(screen.getByRole('button', {name: /Bản gốc/}));
         expect(screen.getByText(/có thể lâu hơn nhiều/)).toBeTruthy();
     });
 
@@ -653,16 +637,16 @@ describe('ImportExam: follow-up (V2-2, V2-3, V2-4, V2-5)', () => {
         await screen.findByText('Rời trang này?');
         fireEvent.click(screen.getByText('Ở lại'));
         expect(push).toHaveBeenCalledTimes(2);          // armed again
-        expect(screen.getByText(/1 đề — nhập 1/)).toBeTruthy();
+        expect(screen.getByLabelText(/Đang xem đề 1\/1/)).toBeTruthy();
     });
 
-    it('V2-4: OPTION_DUPLICATE has its own chip and a "Cách sửa" link, whatever letter the message names', async () => {
+    it('V2-4: OPTION_DUPLICATE shows its own one-line message, no chip and no fix link', async () => {
         mockPost();
         renderScreen();
         const dup = issue({code: 'OPTION_DUPLICATE', question_id: 'Q1', message: 'Câu 1: hai phương án cùng chữ B'});
         await loadFile(EXAM, [dup]);
-        expect(screen.getByText('Cách sửa').tagName).toBe('BUTTON');
-        expect(screen.getByText('Có phương án trùng chữ cái')).toBeTruthy();
+        expect(screen.getByText('Câu 1: hai phương án cùng chữ B')).toBeTruthy();
+        expect(screen.queryByText('Cách sửa')).toBeNull();
     });
 });
 
@@ -873,7 +857,7 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
         fireEvent.click(saveButton());
         fireEvent.click(await screen.findByText('Xem lại'));
         expect((await screen.findAllByText('Đã có')).length).toBeGreaterThan(0);
-        expect(screen.getByText(/1 đề — nhập 1/)).toBeTruthy();
+        expect(screen.getByLabelText(/Đang xem đề 1\/1/)).toBeTruthy();
     });
 
     it('an exam that lives in ANOTHER bank is found by the check: said so, ticked off, nothing of it saved', async () => {
@@ -892,11 +876,11 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
         mockPost({'question_bank/save': (b: any) => { if (b.id === 'E1' && fail) throw {code: 500, error: 'Máy chủ bận'}; sent.push(b); return {saved: 1}; }});
         renderScreen();
         two(EXAM, E2);
-        await screen.findByText(/2 đề — nhập 2/);
+        await screen.findByLabelText(/Đang xem đề 1\/2/);
         fireEvent.click(saveButton());
-        await screen.findByText(/Đã lưu 1\/2 đề\. 1 đề chưa lưu/);
+        await screen.findByText(/Đề thử 1 chưa lưu: Máy chủ bận/).catch(() => screen.findByText(/chưa lưu: Máy chủ bận/));
         expect(sent.map(b => b.id)).toEqual(['E2']);
-        expect(screen.getAllByText('Đã lưu').length).toBeGreaterThan(0);
+        expect(screen.getByText(/1\/2 đề, không cần nhập lại/)).toBeTruthy();
         expect(saveButton().textContent).toBe('Nhập lại 1 đề');
         fail = false;
         fireEvent.click(saveButton());
@@ -918,14 +902,13 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
         await screen.findByText('Đã nhập 1 đề vào ngân hàng');
     });
 
-    it('BF-15: a 409 naming another bank is explained with a link and the exam is ticked off', async () => {
+    it('BF-15: a 409 naming another bank is explained with a link', async () => {
         mockPost({'question_bank/save': () => { throw {code: 409, error: 'Đề đã có ở ngân hàng khác', bank: {id: 'B7', name: 'NH Lý'}}; }});
         renderScreen();
         await loadFile();
         fireEvent.click(saveButton());
         await screen.findByText(/đã nằm trong ngân hàng khác/);
         expect(screen.getByText('NH Lý').closest('a')!.getAttribute('href')).toBe('/question-bank/B7');
-        expect(screen.getAllByText('Ở ngân hàng khác').length).toBeGreaterThan(0);
     });
 
     it('"Môn & đề" (PR #50): a draft made from a subject sends the .docx name as source_file, then goes back to the subject', async () => {
@@ -947,7 +930,7 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
         renderScreen();
         await loadFile();
         expect(screen.queryByRole('button', {name: /Kiểm trùng lặp|Tạo thẳng/})).toBeNull();
-        expect(screen.getByText(/Ngân hàng nguyên đề lưu nguyên cả đề, không cắt khối/)).toBeTruthy();
+        expect(screen.getByText(/Lưu cả đề, không cắt khối/)).toBeTruthy();
     });
 });
 
@@ -981,19 +964,24 @@ describe('ImportExam: chọn đề trong danh sách', () => {
     const exam = (id: string, name: string) => ({...examOf(mc(id + 'Q', id + 'QA')), id, name});
     const list = () => within(document.querySelector('.vt-rv-list') as HTMLElement);
     const nameBox = () => screen.getByLabelText('Tên đề') as HTMLInputElement;
+    // the list column is a desktop thing (from 1024px); a phone has the picker instead
+    beforeEach(() => vi.stubGlobal('matchMedia', (q: string) => ({matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {}})));
+    afterEach(() => vi.unstubAllGlobals());
     async function loadTwo() {
         const sent = mockPost();
         renderScreen();
         vi.spyOn(Api, 'upload').mockResolvedValue({exams: [exam('E1', 'Đề một'), exam('E2', 'Đề hai')], issues: []});
         fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, {target: {files: [new File(['PK'], 'de.docx')]}});
-        await screen.findByText(/2 đề — nhập 2/);
+        await screen.findByLabelText('Tên đề');
         return sent;
     }
 
-    it('bấm ô tick của đề 2 (hay bất kỳ chỗ nào trên dòng) → panel phải hiện đề 2', async () => {
+    it('bấm một dòng trong danh sách → panel hiện đúng đề đó, dòng có một nhãn trạng thái', async () => {
         await loadTwo();
         expect(nameBox().value).toBe('Đề một');
-        fireEvent.click(list().getByLabelText('Chọn Đề hai'));
+        expect(list().queryAllByRole('checkbox')).toHaveLength(0);
+        expect(list().getAllByText('Ổn')).toHaveLength(2);
+        fireEvent.click(list().getByText('Đề hai'));
         expect(nameBox().value).toBe('Đề hai');
         expect(screen.getByText('E2Q')).toBeTruthy();
         expect(screen.queryByText('E1Q')).toBeNull();

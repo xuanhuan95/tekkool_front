@@ -1,64 +1,75 @@
-import {Badge, cx} from '../../components/ui';
+import {Badge, IconButton, cx} from '../../components/ui';
 import {blocksOf} from './dupRules';
 import {kindOf, type ImportedExam} from './importRules';
 
-/** What the list shows next to an exam. `note` = why it is ticked off (already in the bank, …). */
+/** What the list shows for an exam. `note` = why it is not imported / already there; `lack` = question numbers the reader could not find. */
 export type ReviewRow = {
     exam: ImportedExam; file: string; picked: boolean;
-    severe: number; light: number; missing: number; dupBlocks: number; sameInImport: number;
+    severe: number; light: number; missing: number; lack: number[]; dupBlocks: number; sameInImport: number;
     state?: 'saved' | 'error' | 'pending';
     note?: 'exists' | 'other-bank';
 };
 
-/** Status badges of one exam (list row, and the phone picker). */
-export function RowMarks({r}: {r: ReviewRow}) {
-    return <span className='vt-imp-marks'>
-        {r.note === 'exists' && <Badge tone={r.state ? 'err' : 'sun'}>Đã có</Badge>}
-        {r.note === 'other-bank' && <Badge tone='err'>Ở ngân hàng khác</Badge>}
-        {r.state === 'saved' && <Badge tone='ok'>Đã lưu</Badge>}
-        {r.state === 'error' && <Badge tone='err'>Lỗi</Badge>}
-        {r.state === 'pending' && <Badge tone='draft'>Chưa lưu</Badge>}
-        {r.dupBlocks > 0 && <Badge tone='sun'>{r.dupBlocks} khối trùng</Badge>}
-        {r.sameInImport > 0 && <Badge tone='sun'>Trùng nhau</Badge>}
-        {r.severe > 0 && <Badge tone='err'>{r.severe} cảnh báo nặng</Badge>}
-        {r.missing > 0 && <Badge tone='err'>{r.missing} thiếu đáp án</Badge>}
-        {r.light > 0 && <Badge tone='sun'>{r.light} cảnh báo nhẹ</Badge>}
-    </span>;
+type Tone = 'ok' | 'sun' | 'err' | 'draft';
+
+/** ONE label per exam (artboard bank-v4-import-preview): the worst thing first; "Ổn" when there is nothing to say. */
+export function rowStatus(r: ReviewRow): {tone: Tone; label: string} {
+    if (r.state === 'saved') return {tone: 'ok', label: 'Đã lưu'};
+    if (r.state === 'error') return {tone: 'err', label: 'Lỗi'};
+    if (r.state === 'pending') return {tone: 'draft', label: 'Chưa lưu'};
+    if (r.note === 'other-bank') return {tone: 'draft', label: 'Không nhập'};
+    if (r.note === 'exists') return {tone: 'sun', label: 'Đã có'};
+    if (r.sameInImport > 0) return {tone: 'sun', label: 'Trùng nhau'};
+    if (r.dupBlocks > 0) return {tone: 'sun', label: `${r.dupBlocks} khối trùng`};
+    if (r.lack.length) return {tone: 'err', label: 'Thiếu ' + r.lack.map(n => 'Câu ' + n).join(', ')};
+    if (r.severe > 0 || r.missing > 0) return {tone: 'err', label: 'Lỗi'};
+    if (r.light > 0) return {tone: 'sun', label: 'Lưu ý'};
+    return {tone: 'ok', label: 'Ổn'};
+}
+
+/** Status badge of one exam (list row, and the phone picker). */
+export function RowMark({r}: {r: ReviewRow}) {
+    const {tone, label} = rowStatus(r);
+    return <Badge tone={tone}>{label}</Badge>;
 }
 
 type ListProps = {
-    rows: ReviewRow[]; openId: string | null; onOpen: (id: string) => void; onToggle: (id: string) => void; onToggleAll: () => void;
+    rows: ReviewRow[]; openId: string | null; onOpen: (id: string) => void;
+    /** Left column open / collapsed to a thin rail (≥1024). */
+    open: boolean; onToggle: () => void;
+    onAdd: () => void; adding?: boolean;
 };
 
-/** Left column: ticks + status per exam, grouped by file (artboard bank-v4-import-preview). */
-export function ReviewList({rows, openId, onOpen, onToggle, onToggleAll}: ListProps) {
-    const chosen = rows.filter(r => r.picked).length;
+/** Left column: one list of exams grouped by file, one status each, "Thêm file" at the end; « folds it into a rail of dots. */
+export function ReviewList({rows, openId, onOpen, open, onToggle, onAdd, adding}: ListProps) {
     const files = [...new Set(rows.map(r => r.file))];
-    return <nav className='vt-rv-list' aria-label='Các đề đã đọc'>
-        <div className='vt-imp-listhead'>
-            <label className='vt-imp-check'>
-                <input type='checkbox' checked={chosen === rows.length}
-                       ref={el => { if (el) el.indeterminate = chosen > 0 && chosen < rows.length; }} onChange={onToggleAll}/>
-                {rows.length} đề — nhập {chosen}
-            </label>
+    const title = `Đề đọc được (${rows.length})`;
+    return <nav id='imp-list' className={cx('vt-rv-list', !open && 'vt-rv-list--rail')} aria-label='Các đề đã đọc'>
+        <div className='vt-rv-top'>
+            {open && <h2 className='v4-h2'>{title}</h2>}
+            <IconButton variant='outline' label={open ? 'Thu danh sách đề' : 'Mở danh sách đề'} aria-expanded={open} aria-controls='imp-list'
+                        icon={<span aria-hidden='true'>{open ? '«' : '»'}</span>} onClick={onToggle}/>
         </div>
-        {files.map(f => <div key={f} className='vt-rv-file'>
-            {files.length > 1 || rows.length > 1 ? <div className='vt-rv-file-name'>{f}</div> : null}
-            {rows.filter(r => r.file === f).map(r => {
-                const on = openId === r.exam.id;
-                // The whole row opens the exam (a tick, a badge, the empty part) — not only the name: otherwise the right side stays on the old exam.
-                return <div key={r.exam.id} className={cx('vt-rv-item', on && 'on', !r.picked && 'off')} onClick={() => onOpen(r.exam.id)}>
-                    <label className='vt-imp-hit'>
-                        <input type='checkbox' checked={r.picked} aria-label={'Chọn ' + r.exam.name} onChange={() => onToggle(r.exam.id)}/>
-                    </label>
-                    <button type='button' className='vt-rv-open' aria-current={on ? 'true' : undefined}>
+        {open
+            ? <>
+                {files.map(f => <div key={f} className='vt-rv-file'>
+                    {files.length > 1 || rows.length > 1 ? <div className='vt-rv-file-name'>{f}</div> : null}
+                    {rows.filter(r => r.file === f).map(r => <button key={r.exam.id} type='button' className={cx('vt-rv-item', openId === r.exam.id && 'on')}
+                                                                    aria-current={openId === r.exam.id ? 'true' : undefined} onClick={() => onOpen(r.exam.id)}>
                         <span className='vt-rv-name'>{r.exam.name}</span>
-                    </button>
-                    <RowMarks r={r}/>
-                </div>;
-            })}
-        </div>)}
-        <p className='v4-muted'>Bấm tên đề để xem. Ô vuông: có nhập đề đó không.</p>
+                        <RowMark r={r}/>
+                    </button>)}
+                </div>)}
+                <button type='button' className='vt-rv-add' disabled={adding} onClick={onAdd}><span aria-hidden='true'>+</span> <span>Thêm file</span></button>
+            </>
+            : <>
+                <span className='vt-rv-rail-title'>{title}</span>
+                <div className='vt-rv-dots'>
+                    {rows.map(r => <button key={r.exam.id} type='button' className={cx('vt-rv-dot', 'vt-rv-dot--' + rowStatus(r).tone, openId === r.exam.id && 'on')}
+                                           aria-label={`${r.exam.name}: ${rowStatus(r).label}`} title={`${r.exam.name}: ${rowStatus(r).label}`}
+                                           aria-current={openId === r.exam.id ? 'true' : undefined} onClick={() => onOpen(r.exam.id)}/>)}
+                </div>
+            </>}
     </nav>;
 }
 

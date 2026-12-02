@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {
     badTrueFalse, countQuestions, examStats, fileProblem, importErrorText, missingKeys, removeQuestions, saveBlocker,
     setPassage, setType, toUnits,
-    missingTfStatements, splitOptions, answerCounts, answerFrame, applyPasted, examIssues, issueKey, missingNumbers, pasteRows, sourceNumbering, unseenSevere,
+    missingTfStatements, splitOptions, answerCounts, answerFrame, applyPasted, examIssues, missingNumbers, pasteRows, sourceNumbering, issueLine,
     type ImportedExam, type ImportIssue, type ImportQuestion,
 } from './importRules';
 
@@ -112,12 +112,10 @@ describe('SPT-93: coded warnings', () => {
         expect(examIssues([sev], 'OTHER')).toEqual([]);
     });
 
-    it('only Nặng warnings of the ticked exams that were not seen block saving', () => {
-        const other = iss({exam_id: 'F', message: 'x'});
-        expect(unseenSevere([sev, gap, other], ['E'], {})).toEqual([sev]);
-        expect(unseenSevere([sev, gap, other], ['E', 'F'], {[issueKey(sev)]: true})).toEqual([other]);
-        expect(unseenSevere([sev], ['E'], {}, {E: true})).toEqual([sev]);   // renumbering does not hide a COUNT_MISMATCH
-        expect(unseenSevere([iss({code: 'NUMBER_GAP'})], ['E'], {}, {E: true}).length).toBe(0);
+    it('a missing-question warning shows its first sentence only; other warnings show whole', () => {
+        const m = iss({code: 'COUNT_BELOW_STRUCTURE', missing: [9], message: 'Không đọc được Câu 9: Phần I còn 15/16 câu. Đề 1: đọc được 15 câu — thiếu 1 câu. Kiểm tra tiêu đề "Câu n".'});
+        expect(issueLine(m)).toBe('Không đọc được Câu 9: Phần I còn 15/16 câu.');
+        expect(issueLine(iss({message: 'Đề 1: thiếu. Hai.'}))).toBe('Đề 1: thiếu. Hai.');
     });
 
     const num = (id: string, no: number) => ({...mc(id, id + 'a'), source_no: no});
