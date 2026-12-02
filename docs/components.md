@@ -162,3 +162,4 @@ SPT-99: ô "Số từ gợi ý" / "Độ dài mong muốn" và bộ đếm "n / 
 - `pages/student/homeLogic.ts`: logic thuần của trang chủ (lời chào theo giờ VN, trạng thái chuỗi done/keep/zero, dải 7 ngày, mức vòng điểm, thống kê theo môn, chia "đang luyện"/"thử sức thêm", toạ độ chuỗi chấm).
 - `pages/student/home.css`: CSS port từ artboard (`c-*`, `bd*`, `sj*`, `ch-*`, `rg-*`, `mon-*`).
 - `AuthFrame` có thêm `step` (thanh "Bước n/2") và `wide`.
+- SPT-146: icon mới `IconTier(tier)` (5 bậc giải tuần) và `IconClock` ở `components/ui/icons.tsx`; UI giải tuần dùng chung Trang chủ và `/ranking` ở `pages/hs/leagueUi.tsx` (`TierBadge`, `TierStrip`, `MeCard`, `GroupList`, `JoinCard`, `LastWeekResult`).

@@ -1,27 +1,30 @@
+import {Fragment} from 'react';
 import type {ReactNode} from 'react';
-import {Link} from 'react-router-dom';
+import {Link, useNavigate} from 'react-router-dom';
 
-import {EmptyState, Loading} from '../../components/ui';
-import {initialsOf, Medal} from '../../components/ui/Avatar';
+import {EmptyState, Loading, buttonClass} from '../../components/ui';
+import {Medal} from '../../components/ui/Avatar';
 import {useAuthStore} from '../../stores/authStore';
+import {useLeague} from '../../queries/league';
 import {useInProgress} from '../../queries/inProgress';
 import type {InProgress} from '../../queries/inProgress';
-import {useBoard, useMeProfile, useMySubmissions, useSubjects} from '../../queries/student';
-import type {Board, BoardEntry, MeProfile, Streak} from '../../types/student';
+import {useMeProfile, useMySubmissions, useSubjects} from '../../queries/student';
+import type {LeagueEntry, MeProfile, Streak} from '../../types/student';
 import type {Submission} from '../../types/submission';
 import {useMediaQuery, DESKTOP} from '../useMediaQuery';
 import {LoadError, greetName, hsPath, titleHint} from '../hs/common';
 import {SubjectIcon, sjClass} from '../hs/SubjectPicker';
+import {LastWeekResult, StandingNote, TierBadge, useCountdown} from '../hs/leagueUi';
+import {TIERS, nextTierName, tierIndex, tierName} from '../hs/league';
 import {IconCrown} from '../../components/ui/icons';
 import {formatMinutes, formatPoints, formatScore, formatShortDateTime, minutesLeft, score10, withSubject} from '../../lib/format';
 import {
-    chainGeometry, gapToThird, greetingWord, sameSubject, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip,
+    chainGeometry, greetingWord, sameSubject, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip,
 } from './homeLogic';
 import type {SubjectStat} from './homeLogic';
 import './home.css';
 
 const RECENT = 4;
-const TOP_LIMIT = 8;
 
 /** Score ring (`.bd`): arc = score/10, colour by level; `pending` = provisional score of a not-yet-graded essay. */
 function ScoreRing({value, pending}: {value: number; pending?: boolean}) {
@@ -205,48 +208,38 @@ function RecentSection() {
         </div></section>;
 }
 
-/** Row avatar of someone else: first letter of the given name (artboard: "Phạm Thu Trang" → T). */
-const initial = (n: string) => (n.trim().split(/\s+/).pop() || '?').charAt(0).toUpperCase();
-
-function RankRow({e, name}: {e: BoardEntry; name: string}) {
-    const none = e.rank == null;
-    return <li className={'c-rk-row' + (e.is_me ? ' c-rk-row--me' : '') + (e.is_me && none ? ' c-rk-row--none' : '')}>
-        <span className='c-rk'>{none ? '—' : e.rank}</span>
-        <span className='vt-avatar' aria-hidden='true'>{e.is_me ? initialsOf(name.replace(/^Em · /, '')) : initial(name)}</span>
-        <span className='c-rk-name'>{none ? 'Em chưa có hạng tuần này' : name}</span>
-        <b>{none ? '—' : formatPoints(e.points)}</b>
+function LeagueRow({e, name}: {e: LeagueEntry; name: string}) {
+    return <li className={'c-rk-row' + (e.is_me ? ' c-rk-row--me' : '') + (e.zone === 'up' ? ' z-up' : '')} aria-current={e.is_me ? 'true' : undefined}>
+        {e.rank <= 3 ? <Medal rank={e.rank}/> : <span className='c-rk'>{e.rank}</span>}
+        <span className='c-rk-name'>{name}</span><b>{formatPoints(e.points)}</b>
     </li>;
 }
 
-function WeekTop({myName}: {myName?: string}) {
-    const q = useBoard('week', null, TOP_LIMIT);
-    if (q.isPending) return null;
-    if (q.isError) return null;   // side widget: the full board has its own error state
-    const b: Board = q.data;
-    const name = (e: BoardEntry) => e.is_me ? 'Em · ' + (greetName(myName) || 'bạn') : e.name;
-    const top = b.entries.filter(e => e.rank != null && e.rank <= 3);
-    const rest = b.entries.filter(e => e.rank == null || e.rank > 3);
-    const meOut = b.me && !b.entries.some(e => e.is_me) ? b.me : null;
-    const gap = meOut ? gapToThird(top.find(e => e.rank === 3)?.points, meOut.points, meOut.rank) : null;
-    const pod = (rank: number) => {
-        const e = top.find(x => x.rank === rank);
-        return e && <div key={rank} className={'c-pod c-pod--' + rank}>
-            {rank === 1 && <IconCrown size={20} color='var(--vt-sun)'/>}
-            <Medal rank={rank}/><span className='c-pod-name'>{name(e)}</span><b>{formatPoints(e.points)}</b><i/>
-        </div>;
-    };
-    return <section aria-label='Top tuần này' className='vt-card hs-mini'>
-        <div className='hs-row'><h2 className='hs-h2'>Top tuần này</h2><Link className='vt-link' to={hsPath.ranking}>Xem tất cả</Link></div>
-        {b.entries.length === 0
-            ? <p className='hs-meta'>Tuần này chưa có ai hoàn thành đề. Làm đề đầu tiên để lên bảng!</p>
-            : <>
-                {top.length > 0 && <div className='c-podium'>{pod(2)}{pod(1)}{pod(3)}</div>}
+/** SPT-146: "Giải tuần" — my tier, the top 3 of my group, my own row and where I stand (replaces the old school-wide "Top tuần"). */
+function LeagueBlock({q, myName}: {q: ReturnType<typeof useLeague>; myName?: string}) {
+    const left = useCountdown(q.data?.week_end ?? '');
+    const l = q.data;
+    if (!l) return null;   // side widget: the full board has its own loading / error state
+    const g = l.group, me = l.me;
+    const rows = g && me ? [...g.entries.slice(0, 3), ...(me.rank > 3 ? [me] : [])] : [];
+    const meta = (g && me ? 'Nhóm ' + g.size + ' bạn · em hạng ' + me.rank : 'Tuần này em chưa vào nhóm') + (left ? ' · còn ' + left : '');
+    return <section aria-label='Giải tuần của em' className='vt-card hs-mini lg'>
+        <div className='hs-row'><h2 className='hs-h2'>Giải tuần</h2><Link className='vt-link' to={hsPath.ranking}>Xem bảng</Link></div>
+        <div className='lg-tier'><TierBadge tier={l.tier}/><span><b>Bậc {tierName(l.tier)}</b><span className='hs-meta'>{meta}</span></span></div>
+        {g && me
+            ? <>
                 <ol className='c-rank'>
-                    {rest.map(e => <RankRow key={(e.rank ?? 0) + e.name} e={e} name={name(e)}/>)}
-                    {meOut && <><li className='c-rk-more' aria-hidden='true'>···</li><RankRow e={meOut} name={name(meOut)}/></>}
+                    {rows.map((e, i) => <Fragment key={e.rank + e.name}>
+                        {i === 3 && me.rank > 4 && <li className='c-rk-more' aria-hidden='true'>···</li>}
+                        <LeagueRow e={e} name={e.is_me ? 'Em · ' + (greetName(myName) || me.name) : e.name}/>
+                    </Fragment>)}
                 </ol>
-                {gap && <div className='c-gap'>Cách hạng 3: <b>{gap}</b> điểm</div>}
-            </>}
+                <StandingNote l={l} compact/>
+            </>
+            : <div className='lg-join'>
+                <p>Nộp 1 bài để vào giải tuần này. Top {TIERS[tierIndex(l.tier)].up || 0} nhóm {tierName(l.tier)} lên <b>{nextTierName(l.tier)}</b>.</p>
+                <Link to={hsPath.exams()} className={buttonClass({variant: 'primary', size: 'sm'})}>Làm đề</Link>
+            </div>}
     </section>;
 }
 
@@ -264,23 +257,28 @@ function TitleBlock({profile, web}: {profile?: MeProfile; web: boolean}) {
     </section>;
 }
 
-/** Student home (APP-student-home-vC): banner + streak → Môn đang luyện → Thử sức thêm → Bài làm gần đây; ≥1024px adds Top tuần + Danh hiệu on the right. */
+/** Student home (APP-student-home-vC): banner + streak → Môn đang luyện → Thử sức thêm → Bài làm gần đây; ≥1024px adds Giải tuần + Danh hiệu (phone: Giải tuần above Danh hiệu) on the right. */
 export default function StudentHome() {
     const web = useMediaQuery(DESKTOP);
     const name = useAuthStore(s => s.user?.name);
     const profile = useMeProfile();
+    const league = useLeague();
+    const navigate = useNavigate();
 
     const main = <div className='hs-page'>
         <Banner name={name} streak={profile.data?.streak}/>
         <SubjectSections chosen={profile.data?.exam_subjects ?? []}/>
         <RecentSection/>
+        {!web && <LeagueBlock q={league} myName={name}/>}
         {!web && <TitleBlock profile={profile.data} web={false}/>}
     </div>;
-    if (!web) return main;
+    const result = league.data && <LastWeekResult l={league.data} onView={() => navigate(hsPath.ranking)}/>;
+    if (!web) return <>{main}{result}</>;
     return <div className='c-layout'>
         {main}
+        {result}
         <aside className='c-side'><div className='c-side-in'>
-            <WeekTop myName={name}/>
+            <LeagueBlock q={league} myName={name}/>
             <TitleBlock profile={profile.data} web/>
         </div></aside>
     </div>;

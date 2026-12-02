@@ -85,7 +85,6 @@
 /* ===== chuyển động (CSS thuần) ===== */
 @keyframes rise{from{transform:translateY(10px)}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes grow{from{transform:scaleY(.15)}}
 @keyframes pop{from{transform:translate(-50%,8px) scale(.85)}}
 .rise{animation:rise .5s ease-out backwards;animation-delay:calc(var(--i,0) * 70ms)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
@@ -133,17 +132,6 @@
 .c-rec-info{display:flex;align-items:center;gap:10px;min-width:0}
 .c-rec-info b{display:block;font-size:14.5px;line-height:1.25}
 .c-rec-info .hs-meta{display:block}
-.c-podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;align-items:end;padding-top:6px}
-.c-pod{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
-.c-pod-name{font-size:12.5px;line-height:1.2;font-weight:600}
-.c-pod b{font-family:var(--vt-font-hand);font-size:20px;line-height:1}
-.c-pod i{display:block;width:100%;border:2px solid var(--vt-ink);border-bottom:0;border-radius:10px 10px 0 0;transform-origin:bottom;animation:grow .7s ease-out}
-.c-pod--1 i{height:84px;background:var(--vt-medal-1-bg)}
-.c-pod--2 i{height:58px;background:var(--vt-medal-2-bg)}
-.c-pod--3 i{height:40px;background:var(--vt-medal-3-bg)}
-.c-pod--1 .vt-medal{animation:bob 2.2s ease-in-out infinite}
-.c-gap{display:flex;align-items:baseline;gap:4px;padding:0 10px;font-size:13.5px;color:var(--vt-muted)}
-.c-gap b{font-family:var(--vt-font-hand);font-size:18px;color:var(--vt-ink)}
 /* ----- huy hiệu điểm mới (kiểu K2: số đậm + thanh mảnh) ----- */
 .c-combos{display:flex;gap:10px;flex-wrap:wrap;margin:2px 4px 12px}
 .c-combo{display:inline-flex;flex-direction:column;gap:1px;box-sizing:border-box;min-height:44px;padding:5px 14px;background:var(--vt-card);border:2px solid var(--vt-ink);border-radius:var(--vt-r-card-md);box-shadow:2px 3px 0 var(--vt-ink);font-family:inherit;color:var(--vt-ink);cursor:pointer;text-align:left;transition:transform .15s ease,box-shadow .15s ease}
@@ -241,13 +229,11 @@
 .c-rank{list-style:none;margin:0;padding:6px 0 0;border-top:1.5px dashed var(--vt-line-soft);display:flex;flex-direction:column;gap:2px}
 .c-rk-row{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;font-size:13.5px}
 .c-rk{width:20px;text-align:center;font-weight:700;color:var(--vt-muted);font-variant-numeric:tabular-nums}
-.c-rk-row .vt-avatar{width:28px;height:28px;font-size:11px}
 .c-rk-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-rk-row b{font-variant-numeric:tabular-nums}
 .c-rk-more{text-align:center;color:var(--vt-muted);line-height:1;letter-spacing:.2em}
 .c-rk-row--me{background:var(--vt-action);border-radius:var(--vt-r-chip);font-weight:700}
 .c-rk-row--me .c-rk{color:var(--vt-ink)}
-.c-rk-row--none{background:var(--vt-track);font-weight:600}
 @media (max-width:599.98px){.c-grid,.c-layout .c-grid{grid-template-columns:minmax(0,1fr);gap:10px}}
 /* Vòng 9c — bỏ "/10", số to hơn */
 .bd-n{font-size:18px}

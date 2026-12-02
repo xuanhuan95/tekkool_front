@@ -2,7 +2,7 @@
  * SPT-135 · pure rules of the student home (no React): greeting, weekly streak strip, score ring level,
  * per-subject stats, which subjects are "đang luyện" vs "thử sức thêm", and the geometry of the dotted chain.
  */
-import {formatDecimal, score10} from '../../lib/format';
+import {score10} from '../../lib/format';
 import type {Streak, SubjectSummary} from '../../types/student';
 import type {Submission} from '../../types/submission';
 import {subjectKey, sortSubjects} from '../hs/subjects';
@@ -128,11 +128,4 @@ export function chainGeometry(n: number, openCount: number) {
         left: (x(i) / W * 100).toFixed(2) + '%', top: i % 2 === 0 ? 0 : 48,
     }));
     return {viewBox: `0 0 ${W} 168`, nodes, open: seg(0, openCount - 1), soon: seg(Math.max(openCount - 1, 0), n - 1)};
-}
-
-/** "Cách hạng 3: 39 điểm" — points still missing to the 3rd place; null when already on the podium or no data. */
-export function gapToThird(third: number | null | undefined, mine: number | null | undefined, myRank: number | null | undefined): string | null {
-    if (third == null || mine == null || myRank == null || myRank <= 3) return null;
-    const g = Math.max(third - mine, 0);
-    return Number.isInteger(g) ? String(g) : formatDecimal(g, 1);
 }

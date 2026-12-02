@@ -2,7 +2,7 @@ import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack
 
 import Api from '../services/api';
 import type {ExamSummary, Folder} from '../types/exam';
-import type {Board, ExamMeta, MeProfile, SubjectSummary} from '../types/student';
+import type {ExamMeta, MeProfile, SubjectSummary} from '../types/student';
 
 /** 403/404/400 are answers, not flakes — retry only network/5xx once. */
 export function retryFlaky(count: number, e: unknown): boolean {
@@ -63,26 +63,6 @@ export function useExamMeta(examId: string | undefined) {
 
 // One hook for `exam/my_submissions` (home, title badge, history) — defined with the other submission queries.
 export {useMySubmissions} from './submissions';
-
-export type BoardKind = 'week' | 'achievements';
-
-export function boardUrl(kind: BoardKind, folder?: string | null, limit?: number): string {
-    const q = new URLSearchParams();
-    if (folder) q.set('folder', folder);
-    if (limit) q.set('limit', String(limit));
-    const s = q.toString();
-    return 'ranking/' + kind + (s ? '?' + s : '');
-}
-
-export function useBoard(kind: BoardKind, folder?: string | null, limit?: number, enabled = true) {
-    return useQuery({
-        queryKey: ['ranking', kind, folder || '', limit || 0],
-        queryFn: () => Api.get<Board>(boardUrl(kind, folder, limit)),
-        enabled,
-        retry: retryFlaky,
-        placeholderData: keepPreviousData,
-    });
-}
 
 export const PROFILE_KEY = ['me', 'profile'] as const;
 
