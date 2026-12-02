@@ -96,7 +96,7 @@ Viền: `2px solid #1c1917`. Không dùng bo đều (trừ hình tròn và viên
 - Điểm thang 10, dấu phẩy thập phân kiểu Việt (7,75). Tiền: "99.000đ".
 - Gói mẫu (giá là ví dụ, do Admin cấu hình): "Gói 5 lượt", "Gói 10 lượt", "Gói 30 lượt".
 - Thanh toán qua **SePay** (chuyển khoản/QR). Luồng: chọn gói → xác nhận đơn → chuyển sang trang SePay → quay lại màn "Đang xác nhận thanh toán" (hệ thống tự kiểm tra) → thành công (cộng lượt) / thất bại.
-- Xếp hạng (chốt): **Bảng tuần** (mặc định) = 10 điểm mỗi đề hoàn thành + điểm bài thang 10, mỗi đề chỉ tính lần tốt nhất; **Bảng thành tích** = điểm cao nhất theo đề/môn, mọi lúc; học sinh bật/tắt **ẩn tên khỏi bảng xếp hạng**.
+- Xếp hạng (chốt): **Giải tuần theo bậc** (SPT-146, xem `design/business-rules.md`): điểm tuần = 10 điểm mỗi đề hoàn thành + điểm bài thang 10, mỗi đề chỉ tính lần tốt nhất, mọi môn chung; nhóm ≤30 bạn cùng bậc, lên/xuống bậc khi hết tuần. Không còn bảng thành tích; học sinh bật/tắt **ẩn tên khỏi bảng xếp hạng**.
 - Đăng nhập: chỉ email + mật khẩu (**không có Google/Facebook**). Có "Quên mật khẩu?".
 - Tên người mẫu khác: Trần Gia Bảo, Nguyễn Hà My, Lê Quốc Huy, Phạm Thu Trang, Đỗ Minh Khoa, Vũ Ngọc Anh.
 

@@ -53,7 +53,7 @@ describe('StudentHome (phone)', () => {
         expect(screen.getAllByText('84 phút').length).toBe(2);
         expect(screen.getByText('Toán — Đề thi thử SPT số 2')).toBeInTheDocument();
         expect(screen.getByText('Còn 3 bài nữa trong tháng này để lên Học sinh chăm.')).toBeInTheDocument();
-        expect(screen.queryByText('Top tuần này')).toBeNull();   // phone: no weekly top
+        expect(screen.queryByText('Top tuần này')).toBeNull();   // the old school-wide top is gone
     });
 
     it('new student: zero streak, plain "Vào thi" cards, empty recent block', async () => {
@@ -81,5 +81,39 @@ describe('StudentHome (phone)', () => {
         expect(await screen.findByText(/Không tải được danh sách môn/, {}, {timeout: 4000})).toBeInTheDocument();
         expect(await screen.findByText(/Không tải được bài làm gần đây/, {}, {timeout: 4000})).toBeInTheDocument();
         expect(screen.getAllByRole('button', {name: /thử lại/i}).length).toBeGreaterThanOrEqual(2);
+    });
+});
+
+describe('StudentHome "Giải tuần" (SPT-146)', () => {
+    const entry = (rank: number, name: string, o: object = {}) =>
+        ({rank, name, is_me: false, points: 200 - rank * 10, exams: 5, score_sum: 20, zone: rank <= 5 ? 'up' : null, ...o});
+    const l = (o: object = {}) => ({tier: 'butpha', tier_index: 2, week_start: '2026-11-23', week_end: '2099-01-03T23:59:59+07:00',
+        last_week: null, group: {id: 'g', size: 30, promote_count: 5, demote_count: 5, entries: [
+            entry(1, 'Đinh Gia Hân'), entry(2, 'Ngô Tuấn Kiệt'), entry(3, 'Vũ Ngọc Mai'), entry(4, 'Bùi Đức Anh', {is_me: true})]},
+        me: {...entry(4, 'Bùi Đức Anh', {is_me: true}), gap_to_promote: null, gap_to_safe: null, lead_over_next_zone: 10}, ...o});
+
+    it('tier, top 3 of my group, my row outside the top and the zone note', async () => {
+        setup({'ranking/league': l()});
+        const block = await screen.findByRole('region', {name: 'Giải tuần của em'});
+        expect(block).toHaveTextContent('Bậc Bứt phá');
+        expect(block).toHaveTextContent('Nhóm 30 bạn · em hạng 4');
+        expect(block).toHaveTextContent('Đinh Gia Hân');
+        expect(block).toHaveTextContent('Em · Minh Anh');
+        expect(block).toHaveTextContent('Vùng lên bậc · giữ tới Chủ nhật là lên Tinh anh');
+        expect(screen.getByRole('link', {name: 'Xem bảng'})).toHaveAttribute('href', '/ranking');
+    });
+
+    it('not in a group: invitation with the tier rule instead of rows', async () => {
+        setup({'ranking/league': l({tier: 'chamchi', group: null, me: null})});
+        const block = await screen.findByRole('region', {name: 'Giải tuần của em'});
+        expect(block).toHaveTextContent('Nộp 1 bài để vào giải tuần này. Top 7 nhóm Chăm chỉ lên Bứt phá.');
+        expect(block.querySelector('ol')).toBeNull();
+    });
+
+    it('top tier, not in a group: no "Top 0 … lên ." sentence', async () => {
+        setup({'ranking/league': l({tier: 'thukhoa', group: null, me: null})});
+        const block = await screen.findByRole('region', {name: 'Giải tuần của em'});
+        expect(block).toHaveTextContent('Thủ khoa là bậc cao nhất, giữ bậc bằng cách tránh 5 bạn cuối.');
+        expect(block).not.toHaveTextContent('Top 0');
     });
 });

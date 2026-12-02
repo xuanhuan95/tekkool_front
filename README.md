@@ -2,7 +2,7 @@
 
 Web thi thử kỳ thi **SPT – Đánh giá năng lực ĐH Sư phạm Hà Nội**. Ba vai trò:
 
-- **Học sinh:** đăng ký / đăng nhập, xem đề theo môn, mua gói lượt (SePay), làm bài cả đề trên một trang, xem kết quả, xem lại bài, lịch sử, xếp hạng tuần / thành tích, danh hiệu, tài khoản.
+- **Học sinh:** đăng ký / đăng nhập, xem đề theo môn, mua gói lượt (SePay), làm bài cả đề trên một trang, xem kết quả, xem lại bài, lịch sử, giải tuần theo bậc (xếp hạng), danh hiệu, tài khoản.
 - **Giáo viên:** soạn đề (editor, import .docx, rút từ ngân hàng), chấm tự luận — **giao diện cũ (Semantic UI)**, reskin ở sprint sau.
 - **Admin:** giáo viên, người dùng, gói & giá, doanh thu, giao dịch & đối soát (`/manage/*`).
 
