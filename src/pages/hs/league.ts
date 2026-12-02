@@ -53,9 +53,9 @@ export function zoneSummary(l: League): string {
     return parts.join(' · ');
 }
 
-/** Strip subtitle when there is no group yet. */
+/** Strip subtitle when there is no group yet; null `last_week` (new student or no result) → no subtitle. */
 export function lastWeekLine(lw: LastWeek | null): string {
-    if (!lw) return 'Tuần trước em không thi, giữ bậc';
+    if (!lw) return '';
     if (!lw.seen) return 'Tuần mới bắt đầu';
     return 'Tuần trước: ' + {up: 'lên bậc', stay: 'giữ bậc', down: 'xuống bậc'}[lw.result];
 }

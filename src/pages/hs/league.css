@@ -49,8 +49,8 @@
 .r-how-body li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start}
 .r-how-body li>b:first-child{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1.5px solid var(--vt-ink);border-radius:999px;background:var(--vt-card);font-family:var(--vt-font-hand);font-size:16px}
 .r-how-body li span b{display:block}
-.r-eg{padding:8px 10px;border-radius:10px;background:var(--vt-sun-soft);color:var(--vt-sun-ink);font-size:13.5px}
-.r-how-body .hs-meta{font-size:13px}
+.r-eg{margin:0;line-height:inherit;padding:8px 10px;border-radius:10px;background:var(--vt-sun-soft);color:var(--vt-sun-ink);font-size:13.5px}
+.r-how-body .hs-meta{font-size:13px;line-height:1.45}
 @media (max-width:599.98px){
   .r-page{gap:14px}
   .r-me.vt-card{padding:12px 14px;gap:10px}
@@ -160,7 +160,6 @@
 @media (min-width:1024px){.r-row--me{bottom:0}}
 
 /* home: "Giải tuần" block */
-.lg.vt-card{gap:10px}
 .lg-tier{display:flex;align-items:center;gap:10px}
 .lg-tier .t-ico{width:40px;height:40px;margin:0;flex:none}
 .lg-tier .t-ico svg{width:20px;height:20px}
@@ -173,4 +172,5 @@
 .lg .t-state{font-size:13px;padding:6px 9px}
 .lg .t-state svg{width:14px;height:14px}
 .lg-join{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}
+.lg-join p{margin:0;line-height:inherit}
 .lg-join .vt-btn{align-self:flex-start;min-height:44px}

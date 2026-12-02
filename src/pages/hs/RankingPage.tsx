@@ -7,7 +7,8 @@ import {Clock, GroupList, HowCard, JoinCard, LastWeekResult, MeCard, TierStrip} 
 export default function RankingPage() {
     const q = useLeague();
     // Lần đầu: cả vùng nội dung là khối tải; các lần sau giữ dữ liệu cũ (Refreshable mờ đi).
-    if (q.isPending) return <Loading/>;
+    if (q.isPending) return <div className='hs-page r-page'><div className='t-head'><PageHead title='Bảng xếp hạng'/></div>
+        <Loading variant='inline' text='Đang tải nhóm của em…'/></div>;
     if (!q.data) return <div className='hs-page'><PageHead title='Bảng xếp hạng'/>
         <LoadError error={q.error} onRetry={() => q.refetch()} what='bảng xếp hạng'/></div>;
     const l = q.data;

@@ -237,8 +237,10 @@ function LeagueBlock({q, myName}: {q: ReturnType<typeof useLeague>; myName?: str
                 <StandingNote l={l} compact/>
             </>
             : <div className='lg-join'>
-                <p>Nộp 1 bài để vào giải tuần này. Top {TIERS[tierIndex(l.tier)].up || 0} nhóm {tierName(l.tier)} lên <b>{nextTierName(l.tier)}</b>.</p>
-                <Link to={hsPath.exams()} className={buttonClass({variant: 'primary', size: 'sm'})}>Làm đề</Link>
+                <p>Nộp 1 bài để vào giải tuần này. {TIERS[tierIndex(l.tier)].up
+                    ? <>Top {TIERS[tierIndex(l.tier)].up} nhóm {tierName(l.tier)} lên <b>{nextTierName(l.tier)}</b>.</>
+                    : <>{tierName(l.tier)} là bậc cao nhất, giữ bậc bằng cách tránh {TIERS[tierIndex(l.tier)].down} bạn cuối.</>}</p>
+                <Link to={hsPath.exams()} className={buttonClass({variant: 'primary'})}>Làm đề</Link>
             </div>}
     </section>;
 }

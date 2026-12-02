@@ -75,7 +75,7 @@ export function TierStrip({l}: {l: League}) {
     const cur = tierIndex(l.tier);
     return <section className='vt-card t-strip' aria-label='Bậc giải đấu'>
         <div className='t-strip-h'><h2>Bậc {tierName(l.tier)}</h2>
-            <span className='hs-meta'>{l.group ? zoneSummary(l) : lastWeekLine(l.last_week)}</span></div>
+            {(l.group ? zoneSummary(l) : lastWeekLine(l.last_week)) && <span className='hs-meta'>{l.group ? zoneSummary(l) : lastWeekLine(l.last_week)}</span>}</div>
         <ol className='t-steps'>
             {TIERS.map((t, i) => <li key={t.key} className={'t-step' + (i === cur ? ' is-cur' : i > cur ? ' is-future' : '')}
                                      aria-current={i === cur ? 'step' : undefined}>

@@ -41,6 +41,8 @@ export interface LoadingProps {
      *  inline: a block inside an already visible page (no min-height, 24px padding). */
     variant?: 'page' | 'boot' | 'inline';
     className?: string;
+    /** Câu thay cho "Đang tải…" khi màn nói rõ đang tải gì (SPT-146: "Đang tải nhóm của em…"). */
+    text?: string;
 }
 
 /**
@@ -48,12 +50,12 @@ export interface LoadingProps {
  * per-screen skeletons. Shown only after 300ms; the text never changes.
  * prefers-reduced-motion is handled in CSS (still picture).
  */
-export default function Loading({variant = 'page', className}: LoadingProps) {
+export default function Loading({variant = 'page', className, text = 'Đang tải…'}: LoadingProps) {
     const shown = useAfter(LOADING_DELAY_MS);
     const block = <div className={cx('ld', variant === 'page' && 'ld--page', variant === 'inline' && 'ld--inline', className)} role='status' aria-live='polite'>
         {shown && <>
             <div className='ld-art' aria-hidden='true'>{INK}{PEN}</div>
-            <p className='ld-text'>Đang tải…</p>
+            <p className='ld-text'>{text}</p>
         </>}
     </div>;
     if (variant !== 'boot') return block;

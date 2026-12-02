@@ -57,7 +57,7 @@ describe('league logic', () => {
         expect(resultText(lw()).title).toBe('Em lên bậc Bứt phá!');
         expect(resultText(lw({result: 'stay', to_tier: 'chamchi', rank: 15})).tip).toBe('Tuần này top 7 nhóm Chăm chỉ sẽ lên Bứt phá — em cần vào top 7.');
         expect(resultText(lw({result: 'down', to_tier: 'tapsu', rank: 28})).line).toBe('Hạng 28/30 nhóm Chăm chỉ — trong 5 bạn cuối.');
-        expect(lastWeekLine(null)).toBe('Tuần trước em không thi, giữ bậc');
+        expect(lastWeekLine(null)).toBe('');
         expect(lastWeekLine(lw({seen: true, result: 'stay'}))).toBe('Tuần trước: giữ bậc');
     });
 });
@@ -128,6 +128,14 @@ describe('RankingPage (SPT-146)', () => {
         await screen.findByRole('heading', {name: 'Bậc Bứt phá'});
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(post).not.toHaveBeenCalled();
+    });
+
+    it('loading: title and "Đang tải nhóm của em…", no strip yet', async () => {
+        get.mockImplementation(() => new Promise(() => {}));
+        renderAt('/ranking', [['/ranking', <RankingPage/>]]);
+        expect(screen.getByRole('heading', {name: 'Bảng xếp hạng'})).toBeInTheDocument();
+        expect(await screen.findByText('Đang tải nhóm của em…')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Bậc giải đấu')).toBeNull();
     });
 
     it('API error: message with a retry, no blank screen', async () => {

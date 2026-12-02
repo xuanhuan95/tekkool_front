@@ -109,4 +109,11 @@ describe('StudentHome "Giải tuần" (SPT-146)', () => {
         expect(block).toHaveTextContent('Nộp 1 bài để vào giải tuần này. Top 7 nhóm Chăm chỉ lên Bứt phá.');
         expect(block.querySelector('ol')).toBeNull();
     });
+
+    it('top tier, not in a group: no "Top 0 … lên ." sentence', async () => {
+        setup({'ranking/league': l({tier: 'thukhoa', group: null, me: null})});
+        const block = await screen.findByRole('region', {name: 'Giải tuần của em'});
+        expect(block).toHaveTextContent('Thủ khoa là bậc cao nhất, giữ bậc bằng cách tránh 5 bạn cuối.');
+        expect(block).not.toHaveTextContent('Top 0');
+    });
 });
