@@ -11,10 +11,17 @@ export type FileRow = {
     blocks?: number;
     cluster?: boolean;
     shared?: number;
+    /** What the BE found in this file (`issues` of the preview): errors / warnings. Both 0 = really fine. */
+    severe?: number;
+    light?: number;
 };
 
-const TONE = {queued: 'draft', reading: 'draft', ok: 'ok', error: 'err'} as const;
-const LABEL = {queued: 'Chờ đọc', reading: 'Đang đọc', ok: 'Ổn', error: 'Lỗi'} as const;
+const TONE = {queued: 'draft', reading: 'draft', ok: 'ok', warn: 'sun', error: 'err'} as const;
+const LABEL = {queued: 'Chờ đọc', reading: 'Đang đọc', ok: 'Ổn', warn: 'Cảnh báo', error: 'Lỗi'} as const;
+
+/** A read file is only «Ổn» when the BE found nothing: errors → Lỗi, warnings only → Cảnh báo. */
+export const fileLevel = (r: Pick<FileRow, 'status' | 'severe' | 'light'>): 'queued' | 'reading' | 'ok' | 'warn' | 'error' =>
+    r.status !== 'ok' ? r.status : r.severe ? 'error' : r.light ? 'warn' : 'ok';
 
 /** Shown for a failed row: bold title + what to do (BE messages are already turned into Vietnamese by `importErrorText`). */
 export const problemTitle = (p: string) =>
@@ -34,25 +41,27 @@ type Props = {
 
 /** IV2 (BF-05): one line per file, so a bad file never hides the good ones. */
 export default function ImportFiles({rows, onRemove, onRetry, onReplace, onGuide, paperTarget, onGoPaper, blockBank}: Props) {
-    const count = (s: FileRow['status']) => rows.filter(r => r.status === s).length;
+    const count = (s: ReturnType<typeof fileLevel>) => rows.filter(r => fileLevel(r) === s).length;
     return <Card className='vt-imp-files' aria-label='Danh sách file'>
         <div className='vt-imp-files-head'>
             <h2 className='v4-h2'>{rows.length} file đã chọn</h2>
             <span className='vt-imp-files-count'>
                 {count('ok') > 0 && <Badge tone='ok'>{count('ok')} ổn</Badge>}
+                {count('warn') > 0 && <Badge tone='sun'>{count('warn')} cảnh báo</Badge>}
                 {count('reading') + count('queued') > 0 && <Badge tone='draft'>{count('reading') + count('queued')} đang đọc</Badge>}
                 {count('error') > 0 && <Badge tone='err'>{count('error')} {blockBank && rows.some(r => r.shared) ? 'không nhập được vào ngân hàng này' : 'lỗi'}</Badge>}
             </span>
         </div>
         <ul className='vt-imp-filelist'>
-            {rows.map(r => <li key={r.key} className={'vt-imp-file vt-imp-file--' + r.status}>
+            {rows.map(r => {const lv = fileLevel(r); return <li key={r.key} className={'vt-imp-file vt-imp-file--' + r.status}>
                 <span className='vt-imp-file-icon' aria-hidden='true'>
-                    {r.status === 'ok' ? <icons.IconCheckCircle size={22} color='var(--vt-ok-ink)'/>
-                        : r.status === 'error' ? <icons.IconXCircle size={22}/> : <span className='vt-imp-file-spin'/>}
+                    {lv === 'ok' ? <icons.IconCheckCircle size={22} color='var(--vt-ok-ink)'/>
+                        : lv === 'warn' ? <icons.IconWarn size={22}/>
+                        : lv === 'error' ? <icons.IconXCircle size={22}/> : <span className='vt-imp-file-spin'/>}
                 </span>
                 <div className='vt-imp-file-main'>
                     <b>{r.file.name}</b>
-                    {r.status === 'ok' && <span>{r.exams} đề · {blockBank && r.blocks !== undefined ? `${r.blocks} khối${r.cluster ? '' : ' đọc được'}` : `${r.questions} câu đọc được`}
+                    {r.status === 'ok' && <span>{lv !== 'ok' && <b>{r.severe ? `${r.severe} lỗi` : ''}{r.severe && r.light ? ' · ' : ''}{r.light ? `${r.light} cảnh báo` : ''}. </b>}{r.exams} đề · {blockBank && r.blocks !== undefined ? `${r.blocks} khối${r.cluster ? '' : ' đọc được'}` : `${r.questions} câu đọc được`}
                         {r.cluster && <>. Phần IV · Câu chùm: <b>máy chấm</b>, 0,5 điểm mỗi ý.</>}
                         {r.skipped > 0 && <> · bỏ {r.skipped} đề đã có ở file khác</>}
                         {!!r.shared && <> · bỏ {r.shared} đề có khối “Cho biết”</>}</span>}
@@ -78,8 +87,8 @@ export default function ImportFiles({rows, onRemove, onRetry, onReplace, onGuide
                             </>}
                         </span></>}
                 </div>
-                <Badge tone={TONE[r.status]}>{LABEL[r.status]}</Badge>
-            </li>)}
+                <Badge tone={TONE[lv]}>{LABEL[lv]}</Badge>
+            </li>;})}
         </ul>
         <p className='v4-muted'>File lỗi không chặn các file khác. Bỏ file lỗi hoặc sửa rồi thêm lại sau.</p>
     </Card>;

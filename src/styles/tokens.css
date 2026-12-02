@@ -105,8 +105,8 @@
     --vt-paper-dots-size: 20px 20px;
 
     /* Type. Patrick Hand: always weight 700, never under 18px, never for question/answer/table text. */
-    --vt-font: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-    --vt-font-hand: 'Patrick Hand', 'Comic Sans MS', cursive;
+    --vt-font: 'Vec', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --vt-font-hand: 'Vec', 'Patrick Hand', 'Comic Sans MS', cursive;
 
     /* "Hand-drawn" uneven radii (never an even radius, except circles / 999px pills) */
     --vt-r-card-lg: 22px 16px 24px 14px / 14px 24px 16px 22px;
