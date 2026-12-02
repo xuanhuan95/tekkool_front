@@ -19,7 +19,7 @@ import {errorText, formatDecimal} from '../../lib/format';
 import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import {
     plain as plainText, applyPasted, badTrueFalse, countQuestions, examIssues, fileProblem, importErrorText, isBadTrueFalse, isChoice,
-    hasSharedInfo, isClusterQuestion, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit,
+    hasSharedInfo, isClusterQuestion, withoutRepeats, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit,
     sourceNumbering, saveBlocker, setPassage, setType, splitOptions, toUnits, withShownCounts, TRUE_FALSE_STATEMENTS,
     type DuplicateInfo, type ImportIssue, type ImportQuestion, type ImportedExam, type PastedAnswers, type QuestionUnit, type Stash,
 } from './importRules';
@@ -127,8 +127,8 @@ function UnitCard({unit, no, edit, showPassage, duplicates, issues, stash}: Unit
                 <DuplicateChip info={dup}/>
             </div>
             <span className='vt-imp-q-acts'>
-                <IconButton variant='outline' label={'Sửa câu ' + no} icon={<icons.IconEdit size={18}/>} onClick={() => setEditing(true)}/>
-                <IconButton variant='outline' className='vt-iconbtn--danger' label={'Xoá câu ' + no} tipEnd icon={<icons.IconTrash size={18}/>} onClick={() => setConfirmRemove(true)}/>
+                <IconButton variant='ghost' label={'Sửa câu ' + no} icon={<icons.IconEdit size={18}/>} onClick={() => setEditing(true)}/>
+                <IconButton variant='ghost' className='vt-iconbtn--danger' label={'Xoá câu ' + no} tipEnd icon={<icons.IconTrash size={18}/>} onClick={() => setConfirmRemove(true)}/>
             </span>
             <ConfirmDialog open={confirmRemove} tone='danger' title={'Xoá câu ' + no + '?'} cancelLabel='Giữ lại' confirmLabel='Xoá câu'
                            message='Câu bị xoá khỏi bản nhập này. Muốn lấy lại thì chọn file Word và nhập lại.'
@@ -348,7 +348,7 @@ export default function ImportExam() {
     const [otherBank, setOtherBank] = useState<Record<string, {id: string; name: string}>>({});
     const [saveErrors, setSaveErrors] = useState<{id: string; name: string; file: string; message: string}[]>([]);
     // Saved screen (step 3): what went in.
-    const [done, setDone] = useState<{blocks: number; total: number; since: string; items: {id: string; name: string; blocks: number}[]} | null>(null);
+    const [done, setDone] = useState<{blocks: number; added: number; total: number; since: string; items: {id: string; name: string; blocks: number}[]} | null>(null);
     const [srcOpen, setSrcOpen] = useState(false);   // phone: the original fills the screen
     // Desktop: the exam list can fold into a thin rail so the exam and the original get the width (remembered).
     const [listOpen, setListOpen] = useState(() => { try { return localStorage.getItem('spt.import.list') !== 'closed'; } catch { return true; } });
@@ -418,6 +418,8 @@ export default function ImportExam() {
                 patchRow(key, {status: 'error', shared: sharedOut.length, problem: 'shared_info'});
                 return;
             }
+            // the counts say what the preview will show: per exam, a repeated line once
+            const shownIn = fresh.flatMap(e => withoutRepeats(examIssues(res.issues || [], e.id)));
             fresh.forEach(e => { known.add(e.id); fileOf.current[e.id] = file; });
             // Tick ALL by default: untick a few beats re-picking 20.
             setPicked(p => ({...p, ...Object.fromEntries(fresh.map(e => [e.id, true]))}));
@@ -428,8 +430,7 @@ export default function ImportExam() {
                 questions: fresh.reduce((n, e) => n + countQuestions(e), 0),
                 blocks: fresh.reduce((n, e) => n + blocksOf(e).length, 0),
                 cluster: fresh.some(e => e.sections.some(s => s.questions.some(isClusterQuestion))),
-                severe: (res.issues || []).filter(isSevere).length,
-                light: (res.issues || []).filter(i => i.level === 'warning').length});
+                severe: shownIn.filter(isSevere).length, light: shownIn.filter(i => !isSevere(i)).length});
         } catch (e) {
             if (mounted.current) patchRow(key, {status: 'error', problem: importErrorText(errorText(e, 'không rõ nguyên nhân'))});
         }
@@ -477,11 +478,18 @@ export default function ImportExam() {
     // Browser Back: with a read file, one extra history entry sits on top ("armed"). Back pops it → ask; "Ở lại" pushes it again.
     // ponytail: no router blocker (BrowserRouter has none). Links leave with `replace` while armed, so no stray entry is left behind.
     const armed = useRef(false);
+    const viewerEntry = useRef(false);
+    const openSource = () => { if (dirty) { history.pushState(history.state, '', location.href); viewerEntry.current = true; } setSrcOpen(true); };
+    const closeSource = () => { setSrcOpen(false); if (viewerEntry.current && dirty) history.back(); else viewerEntry.current = false; };
     const goTo = (to: string, state?: unknown) => navigate(to, {replace: armed.current, state});
     useEffect(() => {
         if (!dirty) return;
         if (!armed.current) { history.pushState(history.state, '', location.href); armed.current = true; }
-        const back = () => { armed.current = false; setLeaveTo('back'); };
+        // Phone: the original viewer has its own history entry, so Back closes it instead of asking to leave.
+        const back = () => {
+            if (viewerEntry.current) { viewerEntry.current = false; setSrcOpen(false); return; }
+            armed.current = false; setLeaveTo('back');
+        };
         window.addEventListener('popstate', back);
         const bye = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
         const click = (e: MouseEvent) => {
@@ -548,7 +556,11 @@ export default function ImportExam() {
     const reviewDups = () => {
         const first = dialog?.[0]?.exam.id;
         setDialog(null); setReview(true);
-        if (first) { setOpenId(first); setTimeout(() => (document.querySelector('.v4-dup') || document.querySelector('.v4-exam'))?.scrollIntoView?.({behavior: 'smooth', block: 'center'}), 50); }
+        if (first) { setOpenId(first); setTimeout(() => {
+            const mark = document.querySelector('.v4-dup');
+            // a whole exam is suspected (no block marked): show it from its top, not its middle
+            (mark || document.querySelector('.v4-exam'))?.scrollIntoView?.({behavior: 'smooth', block: mark ? 'center' : 'start'});
+        }, 50); }
     };
 
     const failedAt = (source: ImportedExam, err: unknown) =>
@@ -619,7 +631,7 @@ export default function ImportExam() {
                     .map(e => ({id: e.id, name: e.name, blocks: blocksOf(withoutBlocks(e, dropOf(e)) || e).length}));
                 notify.success(`Đã nhập ${items.length} đề vào ngân hàng`);
                 // An exam saved again under the same block ids overwrites them: what the bank really gained is its own before/after.
-                setDone({blocks: Math.max(0, total - (startTotal.current ?? 0)), total, since: sinceRef.current, items});
+                setDone({blocks: items.reduce((n, x) => n + x.blocks, 0), added: Math.max(0, total - (startTotal.current ?? 0)), total, since: sinceRef.current, items});
                 window.scrollTo({top: 0});
             }
         } catch (err) {
@@ -675,7 +687,7 @@ export default function ImportExam() {
             severe: mine.filter(isSevere).length, light: mine.filter(i => !isSevere(i)).length + badTrueFalse(e), missing: missingKeys(e), lack: mine.flatMap(i => i.missing || []),
             dupBlocks: review ? bankDups.filter(d => d.exam === e.id && !dropDup[d.exam + d.block]).length : 0,
             sameInImport: review ? impDups.filter(d => d.exam === e.id && !dropDup[d.exam + d.block]).length : 0,
-            state: state[e.id], note: otherBank[e.id] ? 'other-bank' : ex?.same_bank ? 'exists' : undefined};
+            state: state[e.id] === 'pending' && saving ? undefined : state[e.id], note: otherBank[e.id] ? 'other-bank' : ex?.same_bank ? 'exists' : undefined};
     };
     const rows = exams.map(rowOf);
     const openRow = openExam ? rows.find(r => r.exam.id === openExam.id) : undefined;
@@ -688,8 +700,7 @@ export default function ImportExam() {
             lines: [...saveErrors, ...chosen.filter(e => state[e.id] === 'pending' && !saveErrors.some(f => f.id === e.id))
                 .map(e => ({id: e.id, name: e.name, file: fileOf.current[e.id]?.name || '', message: 'dừng sau lỗi trên.'}))]}) : [];
     // "Không đọc được Câu 9: Phần I còn 15/16" already says what "Phần I: đề ghi 16, đọc được 15" and "sau câu 8 là câu 10" say: show it once.
-    const lacking = openIssues.filter(i => i.missing?.length).map(i => /Phần [IVX]+\b/.exec(i.message)?.[0]).filter(Boolean) as string[];
-    const shown = openIssues.filter(i => i.missing?.length || !['COUNT_MISMATCH', 'NUMBER_GAP'].includes(i.code) || !lacking.some(part => new RegExp(part + '\\b').test(i.message)));
+    const shown = withoutRepeats(openIssues);
     const notes: Note[] = [
         ...saveLines,
         ...[...shown.filter(isSevere), ...shown.filter(i => !isSevere(i))].map(issueNote),
@@ -711,7 +722,7 @@ export default function ImportExam() {
                 <div>
                     <Link to={bankId ? '/question-bank/' + bankId : '/'} className='vt-imp-link'>← {bankId ? bankLabel : 'Môn & đề'}</Link>
                     <PageTitle>{bankId ? 'Nhập đề vào ngân hàng' : 'Nhập đề từ file Word'}</PageTitle>
-                    <MetaChips items={[!showPreview && context, paperBank ? <Badge tone='title'>Nguyên đề</Badge> : bankId && <Badge tone='title'>Theo khối</Badge>]}/>
+                    <MetaChips items={[(!showPreview || !!done) && context, paperBank ? <Badge tone='title'>Nguyên đề</Badge> : bankId && <Badge tone='title'>Theo khối</Badge>]}/>
                 </div>
             </div>
             <ol className='vt-imp-steps' aria-label='Các bước'>
@@ -751,7 +762,8 @@ export default function ImportExam() {
         {done && bankId && <div className='v4-done'>
             <Card className='v4-done-main' role='status'>
                 <h2><icons.IconCheckCircle size={22} color='var(--vt-ok-ink)'/>Đã nhập {done.items.length} đề vào ngân hàng</h2>
-                <p><b>{bankInfo?.name}</b> có thêm {done.blocks} khối, giờ có {done.total} khối.</p>
+                <p><b>{bankInfo?.name}</b> {done.added === done.blocks ? `có thêm ${done.blocks} khối, giờ có ${done.total} khối.`
+                    : `đã lưu ${done.blocks} khối (khối đã có được ghi đè), giờ có ${done.total} khối.`}</p>
                 <div className='v4-acts'>
                     <Button variant='primary' onClick={() => goTo('/question-bank/' + bankId, {imported: {exams: done.items.length, blocks: done.blocks, since: done.since,
                         files: Array.from(new Set(done.items.map(x => fileOf.current[x.id]?.name).filter(Boolean))) as string[]}})}>Xem ngân hàng</Button>
@@ -786,7 +798,7 @@ export default function ImportExam() {
                 </div>
                 <div className='v4-pick-row v4-pick-row--acts'>
                     <RowMark r={openRow}/>
-                    <Button variant='secondary' size='sm' onClick={() => setSrcOpen(true)}><icons.IconDoc size={18}/> Bản gốc</Button>
+                    <Button variant='secondary' size='sm' onClick={openSource}><icons.IconDoc size={18}/> Bản gốc</Button>
                     <button type='button' className='vt-rv-add' disabled={busy} onClick={pickFile}><span aria-hidden='true'>+</span> <span>Thêm file</span></button>
                 </div>
             </Card></div>}
@@ -819,7 +831,7 @@ export default function ImportExam() {
                     <Card className='v4-pdf-card'><SourceView pdf={pdf} fileName={fileOf.current[openExam.id]?.name}/></Card>
                 </div>}
             </div>
-            {openExam && !desktop && srcOpen && <SourceView full pdf={pdf} fileName={fileOf.current[openExam.id]?.name} onClose={() => setSrcOpen(false)}/>}
+            {openExam && !desktop && srcOpen && <SourceView full pdf={pdf} fileName={fileOf.current[openExam.id]?.name} onClose={closeSource}/>}
 
             <Card className={cx('vt-imp-bar', bankId && 'vt-imp-bar--bank')} role='region' aria-label='Nhập đề'>
                 {bankId
@@ -844,7 +856,7 @@ export default function ImportExam() {
                     : !bankId && !folderId
                         ? <>Chọn môn học để tạo đề. Muốn lưu vào ngân hàng thì vào <Link to='/question-bank'>Ngân hàng câu hỏi</Link> chọn một ngân hàng rồi bấm “Nhập đề”.</>
                     : paperBank ? 'Nguyên đề: mỗi lượt học sinh rút nguyên 1 đề, giữ thứ tự câu.'
-                    : bankId ? `${chosen.length} đề sẽ nhập · hệ thống tự kiểm trùng khi bạn bấm nhập` : ''}
+                    : bankId ? <><b>{chosen.length} đề</b> sẽ nhập · hệ thống tự kiểm trùng khi bấm nhập</> : ''}
                 </span>
             </Card>
 
@@ -852,7 +864,7 @@ export default function ImportExam() {
         </>}
 
         <ConfirmDialog open={leaveTo !== null} tone='danger' title='Rời trang này?' cancelLabel='Ở lại' confirmLabel='Rời đi'
-                       message='Đề đã đọc, các chỗ đã sửa và các cảnh báo đã xác nhận sẽ mất. Muốn làm tiếp thì phải chọn file và nhập lại.'
+                       message='Đề đã đọc và các chỗ đã sửa sẽ mất. Muốn làm tiếp thì phải chọn file và nhập lại.'
                        onCancel={() => { if (leaveTo === 'back' && !armed.current) { history.pushState(history.state, '', location.href); armed.current = true; } setLeaveTo(null); }}
                        onConfirm={() => {
                            const to = leaveTo; setLeaveTo(null); setExams([]);

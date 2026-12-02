@@ -818,14 +818,14 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
         expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Vẫn nhập'}));
     });
 
-    it('the saved screen says what the bank really gained (same block ids are overwritten, not added)', async () => {
+    it('the saved screen adds up like its rows; blocks that were overwritten are said so (not counted as new)', async () => {
         vi.spyOn(Api, 'get').mockImplementation(async (url: string) =>
             url === 'question_bank/list' ? [{id: 'B1', name: 'NH Toán 12', subject: 'Toán', blocks: 20, items: 20}] : []);
         mockPost({'question_bank/save': () => ({saved: 2, stats: {total: 21}})});
         renderScreen();
         await loadFile(TWO_BLOCKS());
         fireEvent.click(saveButton());
-        expect(await screen.findByText(/có thêm 1 khối, giờ có 21 khối/)).toBeTruthy();
+        expect(await screen.findByText(/đã lưu 2 khối \(khối đã có được ghi đè\), giờ có 21 khối/)).toBeTruthy();
     });
 
     it('the dialog names the source exam with a link and "nhập dd/mm từ file" when the BE sends it', async () => {

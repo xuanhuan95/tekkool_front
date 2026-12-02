@@ -289,6 +289,12 @@ export const issueKey = (i: ImportIssue) => [i.exam_id, i.code, i.section_index,
 export const examIssues = (issues: ImportIssue[], examId: string, renumbered = false) =>
     issues.filter(i => i.exam_id === examId && SHOWN(i) && !(renumbered && RENUMBERED.has(i.code)));
 
+/** "Không đọc được Câu 9: Phần I còn 15/16" already says what COUNT_MISMATCH / NUMBER_GAP of the same Phần say: shown once (preview, file list). */
+export function withoutRepeats(list: ImportIssue[]) {
+    const lacking = list.filter(i => i.missing?.length).map(i => /Phần [IVX]+\b/.exec(i.message)?.[0]).filter(Boolean) as string[];
+    return list.filter(i => i.missing?.length || !['COUNT_MISMATCH', 'NUMBER_GAP'].includes(i.code) || !lacking.some(part => new RegExp(part + '\\b').test(i.message)));
+}
+
 /** The one line shown under the exam name: a "missing question" warning is cut at its first sentence, the rest of the message stays in the tooltip. */
 export const issueLine = (i: ImportIssue) => i.missing?.length ? /^.*?\.(?=\s|$)/.exec(i.message)?.[0] || i.message : i.message;
 

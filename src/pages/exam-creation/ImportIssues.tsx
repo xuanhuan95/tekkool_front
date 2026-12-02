@@ -45,13 +45,13 @@ export function SummaryBar({exam, issues, cut, plain}: {exam: ImportedExam; issu
         const known = parts.some(p => typeof p.declared === 'number');
         const short = known && typeof declared === 'number' && read < declared;
         const count = (n: number, need: number | undefined, lacking: number[] = []) => typeof need !== 'number' ? n : <>
-            {n}/{need} {n === need ? <span className='ok'>đủ</span> : n < need
-                ? <span className='err'>· thiếu {lacking.length ? lacking.map(x => 'Câu ' + x).join(', ') : formatDecimal(need - n)}</span>
+            {n < need ? <b>{n}/{need}</b> : <>{n}/{need}</>} {n === need ? <span className='ok'>đủ</span> : n < need
+                ? <>· thiếu {lacking.length ? lacking.map(x => 'Câu ' + x).join(', ') : formatDecimal(need - n)}</>
                 : <span className='sun'>· thừa {formatDecimal(n - need)}</span>}</>;
         return <section className='vt-imp-sum' aria-label='Tóm tắt theo phần'>
             <div className='vt-imp-sum-scroll'>
                 <table className='vt-imp-sum-table vt-imp-sum-table--cut'>
-                    <thead><tr><th>Phần</th>{cut && <th>{known ? 'Dạng' : 'Khối sẽ cắt'}</th>}<th>{known ? 'Câu đọc được / cần' : 'Số câu'}</th><th>Điểm</th></tr></thead>
+                    <thead><tr><th>Phần</th>{cut && <th>{known ? 'Dạng' : 'Khối sẽ cắt'}</th>}<th>{known && cut ? 'Câu đọc được / cần' : 'Số câu'}</th><th>Điểm</th></tr></thead>
                     <tbody>{parts.map((p, pi) => <tr key={p.name + p.kind} className={cx(typeof p.declared === 'number' && p.read < p.declared && 'bad')}>
                         <th scope='row'>{p.name}</th>{cut && <td>{known ? p.kind : cut.part(pi)}</td>}<td>{count(p.read, p.declared ?? undefined, lack(p.name))}</td>
                         <td>{p.score === undefined ? '—' : formatDecimal(p.score)}</td>

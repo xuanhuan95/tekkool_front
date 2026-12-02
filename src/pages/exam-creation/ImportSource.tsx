@@ -53,14 +53,14 @@ export default function SourceView({pdf, fileName, full, onClose}: Props) {
 
     const bar = ready && <div className='v4-src-bar'>
         <div className='v4-src-grp'>
-            <IconButton variant='outline' label='Trang trước' icon={<span aria-hidden='true'>‹</span>} disabled={page <= 1} onClick={() => setPage(page - 1)}/>
+            <IconButton variant='ghost' label='Trang trước' icon={<span aria-hidden='true'>‹</span>} disabled={page <= 1} onClick={() => setPage(page - 1)}/>
             <span aria-live='polite'>Trang <b>{page}</b>{total > 0 && `/${total}`}</span>
-            <IconButton variant='outline' label='Trang sau' icon={<span aria-hidden='true'>›</span>} disabled={total > 0 && page >= total} onClick={() => setPage(page + 1)}/>
+            <IconButton variant='ghost' label='Trang sau' icon={<span aria-hidden='true'>›</span>} disabled={total > 0 && page >= total} onClick={() => setPage(page + 1)}/>
         </div>
         <div className='v4-src-grp'>
-            <IconButton variant='outline' label='Thu nhỏ' icon={<span aria-hidden='true'>−</span>} disabled={at <= 0} onClick={() => setZoom(ZOOMS[at - 1])}/>
+            <IconButton variant='ghost' label='Thu nhỏ' icon={<span aria-hidden='true'>−</span>} disabled={at <= 0} onClick={() => setZoom(ZOOMS[at - 1])}/>
             <button type='button' className='v4-src-zoom' aria-label='Vừa bề ngang' onClick={() => setZoom(100)}>{full ? 'Vừa màn' : zoom + '%'}</button>
-            <IconButton variant='outline' label='Phóng to' icon={<span aria-hidden='true'>+</span>} disabled={at >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[at + 1])}/>
+            <IconButton variant='ghost' label='Phóng to' icon={<span aria-hidden='true'>+</span>} disabled={at >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[at + 1])}/>
         </div>
     </div>;
 
@@ -81,6 +81,7 @@ export default function SourceView({pdf, fileName, full, onClose}: Props) {
                         <p>Vẫn xem và sửa được đề đã đọc.</p>
                     </div>}
         </div>
+        {full && <p className='v4-src-hint'>Chụm hai ngón hoặc bấm + để phóng to; xoay ngang điện thoại để đọc rộng hơn.</p>}
         {full && bar}
     </div>;
 }
