@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {MemoryRouter, useLocation} from 'react-router-dom';
+import {MemoryRouter, useLocation, useNavigate} from 'react-router-dom';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import AppStatus from './AppStatus';
@@ -122,5 +122,19 @@ describe('<AppStatus>', () => {
         await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
         expect(await screen.findByText('Đã có phiên bản mới')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Tải lại'})).toBeInTheDocument();
+    });
+
+    it('✕ rồi đổi trang: thẻ vẫn ẩn, không gọi thêm version.json', async () => {
+        const f = fake({'/version.json': reply({version: 'server-newer'})});
+        vi.stubGlobal('fetch', f);
+        const Go = () => { const nav = useNavigate(); return <button onClick={() => nav('/exams')}>đi</button>; };
+        render(<MemoryRouter initialEntries={['/']}><AppStatus><Go/></AppStatus></MemoryRouter>);
+        await screen.findByText('Đã có phiên bản mới');
+        fireEvent.click(screen.getByRole('button', {name: 'Ẩn thông báo'}));
+        const calls = f.mock.calls.length;
+        fireEvent.click(screen.getByText('đi'));
+        await new Promise(r => setTimeout(r, 20));
+        expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
+        expect(f.mock.calls.length).toBe(calls);
     });
 });

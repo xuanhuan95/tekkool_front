@@ -51,8 +51,8 @@ export function MaintenanceScreen({message, inExam: exam, onRetry}: {message: st
     </div>;
 }
 
-/** Height of the fixed bars at the bottom of the screen (bottom nav, import save bar) so the card sits above them. */
-const FIXED_BARS = '.vt-bottomnav, .vt-imp-bar';
+/** Height of the fixed bars at the bottom of the screen (bottom nav, import save bar, ranking "me" row) so the card sits above them. */
+const FIXED_BARS = '.vt-bottomnav, .vt-imp-bar, .r-row--me';
 const dockHeight = () => {
     let dock = 0;
     document.querySelectorAll(FIXED_BARS).forEach(el => {
@@ -84,8 +84,8 @@ export function NewVersionBar({onDismiss}: {onDismiss: () => void}) {
             <svg width='18' height='18' strokeWidth='2.4' {...svg}><path d='M20 12a8 8 0 1 1-2.5-5.8'/><path d='M20 4v5h-5'/></svg>
         </span>
         <span className='vt-nv-text'>Đã có phiên bản mới</span>
-        <IconButton label='Ẩn thông báo' icon={<icons.IconClose size={18}/>} tipEnd onClick={onDismiss}/>
         <Button variant='primary' onClick={() => window.location.reload()}>Tải lại</Button>
+        <IconButton label='Ẩn thông báo' icon={<icons.IconClose size={18}/>} tipEnd onClick={onDismiss}/>
     </div>;
 }
 
@@ -97,6 +97,9 @@ export function NewVersionBar({onDismiss}: {onDismiss: () => void}) {
 export default function AppStatus({children}: {children: ReactNode}) {
     const {pathname} = useLocation();
     const navigate = useNavigate();
+    // Keep the latest navigate without making `check` (and its effect) re-run on every route change.
+    const navigateRef = useRef(navigate);
+    navigateRef.current = navigate;
     const pausedExam = useRef<string | null>(null);
     const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
     const [stale, setStale] = useState(false);
@@ -110,12 +113,12 @@ export default function AppStatus({children}: {children: ReactNode}) {
         if (!m && pausedExam.current) {
             const id = pausedExam.current;
             pausedExam.current = null;
-            navigate('/exams/' + id, {replace: true});
+            navigateRef.current('/exams/' + id, {replace: true});
         }
         setMaintenance(m);
         setChecked(true);
         if (isNewVersion(v)) { setStale(true); setDismissed(false); }
-    }, [navigate]);
+    }, []);
 
     useEffect(() => {
         check();
