@@ -418,10 +418,6 @@ h3.vt-imp-section { margin-top: 4px; }
 .vt-bk-alert--sun > svg, .vt-bk-alert--info > svg { stroke: var(--vt-ink); }
 .v4-duplist .vt-imp-link, .v4-dup-head .vt-imp-link { min-height: 0; display: inline; line-height: inherit; }
 .v4-col .vt-bk-alert { margin-bottom: 12px; }
-/* Many suspects (20 exams): the list scrolls, "Xem lại" / "Vẫn nhập" stay at the bottom of the box. */
-.vt-modal.v4-dupdlg { overflow: hidden; }
-.v4-dupdlg .vt-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.v4-dupdlg .vt-modal-head, .v4-dupdlg .vt-modal-footer { flex: 0 0 auto; }
 /* Wide: file name and the page/zoom buttons share one row (artboard preview-1280); in a narrower column the buttons take their own row. */
 @media (min-width: 1280px) {
     .v4-src:not(.v4-src--full) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

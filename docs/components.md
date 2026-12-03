@@ -45,7 +45,7 @@ Nguyên tắc: component **không tự gọi API, không đọc store** — nh�
 | Component | Props chính | Ghi chú |
 |---|---|---|
 | `Table`, `Column` | `columns` (`key`, `header`, `render`, `align`, `emphasis`, **`sticky`**), `rows`, `rowKey`, `caption` (bắt buộc), `minWidth`, `isHighlighted`, `empty`, **`toolbar`**, **`bare`** | Bảng rộng cuộn ngang trong thẻ, có bóng mép báo còn cột. `sticky` ghim cột (Thao tác) bên phải — tự bỏ ghim nếu cột rộng hơn 45% khung. `toolbar` = tiêu đề/bộ lọc trong thẻ; `bare` khi màn đã tự bọc thẻ (`<Card flush className='vt-table-card'>`). |
-| `Modal` | `open`, `onClose` (bỏ = không đóng được), `title`, `footer`, `size` sm · md · **lg (760px, SPT-148)**, `placement` center · sheet, `showClose`, `initialFocus` | Khoá focus trong hộp, Esc đóng, khoá cuộn trang |
+| `Modal` | `open`, `onClose` (bỏ = không đóng được), `title`, `footer`, `size` sm · md · **lg (760px, SPT-148)**, `placement` center · sheet, `showClose`, `initialFocus` | Khoá focus trong hộp, Esc đóng, khoá cuộn trang. **SPT-153:** hộp cao tối đa bằng màn trừ lề; tiêu đề + ✕ cố định trên, `footer` cố định dưới, chỉ `.vt-modal-body` cuộn (cả center, sheet, mobileSheet). Popover danh sách đề HS (`.x-pop`): tiêu đề cố định, chỉ danh sách cuộn |
 | `ConfirmDialog` | `open`, `title`, `message`, `confirmLabel`, `cancelLabel`, `tone` danger, `loading`, `onConfirm`, `onCancel` | Focus vào nút an toàn (huỷ) |
 | `notify.success / .error`, `ToastCard` | `(title, description?, action?)`; `action = {label, to}` thêm nút liên kết trong toast ("Xem đề", hiện 8 giây) | Toast design D trên `<Toaster position='bottom-right'/>` của react-hot-toast (góc dưới để không che thanh menu editor) |
 | `EmptyState` | `title`, `description`, `icon`, `action`, `bare` | Trạng thái rỗng |
