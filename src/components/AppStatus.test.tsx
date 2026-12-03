@@ -1,4 +1,4 @@
-import {render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter, useLocation} from 'react-router-dom';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
@@ -92,7 +92,7 @@ describe('<AppStatus>', () => {
         expect(Child).not.toHaveBeenCalled();
     });
 
-    it('không bảo trì: hiện app, không dải', async () => {
+    it('không bảo trì: hiện app, không thẻ', async () => {
         vi.stubGlobal('fetch', fake({}));
         mount('/');
         expect(await screen.findByText('nội dung app')).toBeInTheDocument();
@@ -100,7 +100,7 @@ describe('<AppStatus>', () => {
         expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
     });
 
-    it('phiên bản khác: hiện dải ở màn thường, không hiện trong phòng thi', async () => {
+    it('phiên bản khác: hiện thẻ ở màn thường, không hiện trong phòng thi', async () => {
         const f = fake({'/version.json': reply({version: 'server-newer'})});
         vi.stubGlobal('fetch', f);
         const a = mount('/');
@@ -110,5 +110,17 @@ describe('<AppStatus>', () => {
         await waitFor(() => expect(f).toHaveBeenCalled());
         await new Promise(r => setTimeout(r, 20));
         expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
+    });
+
+    it('✕ ẩn thẻ; lần kiểm sau (quay lại tab) vẫn hiện lại nếu chưa tải lại', async () => {
+        const f = fake({'/version.json': reply({version: 'server-newer'})});
+        vi.stubGlobal('fetch', f);
+        mount('/');
+        expect(await screen.findByText('Đã có phiên bản mới')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Ẩn thông báo'}));
+        expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
+        await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+        expect(await screen.findByText('Đã có phiên bản mới')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Tải lại'})).toBeInTheDocument();
     });
 });
