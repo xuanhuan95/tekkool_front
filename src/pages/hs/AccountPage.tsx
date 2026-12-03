@@ -63,16 +63,17 @@ function ExamSubjectsCard({saved, autoEdit}: {saved: string[]; autoEdit: boolean
     const subjects = useSubjects();
     const save = useUpdateExamSubjects();
     const [editing, setEditing] = useState(autoEdit);
-    const [draft, setDraft] = useState<string[]>([]);
+    const [picked, setPicked] = useState<string[] | null>(null); // null = chưa chạm → theo môn đã lưu
     const [err, setErr] = useState<string>();
     const ref = useRef<HTMLElement>(null);
     const list = subjects.data ?? [];
     // ids BE still lists (a subject Admin hid later is simply not shown)
     const mine = sortSubjects(list.filter(x => saved.includes(x.id)));
+    const draft = picked ?? mine.map(x => x.id);
 
     useEffect(() => { if (autoEdit) ref.current?.scrollIntoView?.({block: 'start'}); }, [autoEdit]);
-    const open = () => { setDraft(mine.map(x => x.id)); setErr(undefined); setEditing(true); };
-    const close = () => { setEditing(false); setErr(undefined); };
+    const open = () => { setPicked(null); setErr(undefined); setEditing(true); };
+    const close = () => { setPicked(null); setEditing(false); setErr(undefined); };
     const submit = () => {
         if (save.isPending || !pickStatus(draft.length).ok) return;
         setErr(undefined);
@@ -91,7 +92,7 @@ function ExamSubjectsCard({saved, autoEdit}: {saved: string[]; autoEdit: boolean
     else if (editing) body = <>
         <div className='hs-col2'><h2 className='hs-h2' id='mon-em-thi'>Môn em thi</h2></div>
         {err && <p role='alert' className='vt-field-error'>{err}</p>}
-        <SubjectPicker subjects={list} selected={draft} onChange={ids => { setDraft(ids); setErr(undefined); }} gridClass='mon-edit-grid' eachLabel={false}>
+        <SubjectPicker subjects={list} selected={draft} onChange={ids => { setPicked(ids); setErr(undefined); }} gridClass='mon-edit-grid' eachLabel={false}>
             <div className='ch-bar'>
                 <span className='sp'/>
                 <a href='#mon-em-thi' className='vt-link' onClick={e => { e.preventDefault(); if (!save.isPending) close(); }}>Huỷ</a>

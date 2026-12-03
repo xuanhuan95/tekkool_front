@@ -92,6 +92,21 @@ describe('AccountPage', () => {
         expect(screen.getByRole('button', {name: 'Lưu'})).toBeInTheDocument();
     });
 
+    it('exam subjects: entering via #mon-em-thi preselects saved subjects, even when profile arrives late', async () => {
+        const routes = routeApi({
+            'payment/wallet': {bought: 10, used: 3, remaining: 7},
+            'folder/subjects': ['a', 'b', 'c', 'd'].map(id => ({id, name: 'Môn ' + id, exams: 1, done: 0})),
+        });
+        get.mockImplementation((url: string) => url === 'me/profile'
+            ? new Promise(r => setTimeout(() => r({...profile, exam_subjects: ['a', 'b', 'c']}), 50))
+            : routes(url));
+        post.mockResolvedValue({});
+        renderAt('/me#mon-em-thi', [['/me', <AccountPage/>]]);
+        fireEvent.click(await screen.findByRole('button', {name: 'Lưu'}));
+        await waitFor(() => expect(post).toHaveBeenCalledWith(expect.any(String), expect.anything()));
+        expect(JSON.stringify(post.mock.calls[0][1])).toContain('"a","b","c"');
+    });
+
     it('change password: wrong current password lands on that field', async () => {
         post.mockRejectedValue({code: 400, error: 'Mat khau hien tai khong dung'});
         renderAt('/me', [['/me', <AccountPage/>]]);
