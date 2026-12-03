@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 
 import {Badge, cx} from '../../components/ui';
 import {formatDecimal} from '../../lib/format';
-import {answerCounts, isSevere, issueKey, issueLine, partRows, toUnits} from './importRules';
+import {answerCounts, examScore, isSevere, issueKey, issueLine, partRows, toUnits} from './importRules';
 import type {ImportIssue, ImportedExam} from './importRules';
 
 /** The words carry the level; colour only repeats it (design: Lỗi / Lưu ý). */
@@ -35,7 +35,7 @@ export function SummaryBar({exam, issues, cut, plain}: {exam: ImportedExam; issu
     const declared = exam.stats?.declared_questions
         ?? (parts.length && parts.every(p => typeof p.declared === 'number') ? parts.reduce((n, p) => n + (p.declared as number), 0) : undefined);
     const {done, total} = answerCounts(exam);
-    const score = exam.stats?.total_score;
+    const score = examScore(exam);
     const severe = issues.filter(isSevere).length;
     const state = (a: number, b: number, noun = '') => a === b ? <span className='ok'>đủ</span> : <span className='sun'>{a < b ? `thiếu ${formatDecimal(b - a)}` : `thừa ${formatDecimal(a - b)}`} {noun}</span>;
     const warn = (e: number, l: number) => e + l === 0 ? 'không có' : [e && `${e} nặng`, l && `${l} nhẹ`].filter(Boolean).join(' · ');

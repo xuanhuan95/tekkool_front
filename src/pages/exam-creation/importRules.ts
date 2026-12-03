@@ -160,6 +160,12 @@ const liveScore = (s: ImportSection): number | undefined => {
     return all.every(v => v !== undefined && v !== null && String(v) !== '' && !isNaN(Number(v))) ? Math.round(all.reduce((t: number, v) => t + Number(v), 0) * 10000) / 10000 : undefined;
 };
 
+/** "Cả đề" points from the same source as the Phần rows; some question without `max_score` = the BE's `total_score` stands. */
+export const examScore = (exam: ImportedExam): number | undefined => {
+    const each = exam.sections.map(liveScore);
+    return each.every(v => v !== undefined) ? Math.round(each.reduce((t: number, v) => t + (v as number), 0) * 10000) / 10000 : exam.stats?.total_score ?? undefined;
+};
+
 /** One row per Phần for the summary table: kinds and answers counted on screen, what the file declares from `stats.sections`. */
 export function partRows(exam: ImportedExam, issues: ImportIssue[]): PartRow[] {
     return exam.sections.map((s, i) => {
