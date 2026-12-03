@@ -62,12 +62,6 @@ export function doingLabel(e: ExamSummary): string {
     return 'Đang làm dở · ' + p.answered + '/' + p.total + ' câu' + (p.remaining_sec != null ? ' · ' + minutesLeft(p.remaining_sec) : '');
 }
 
-/** "7 môn, 1 môn có đề" */
-export function moreSummary(more: SubjectSummary[]): string {
-    const open = more.filter(s => s.exams > 0).length;
-    return more.length + ' môn, ' + (open ? open + ' môn có đề' : 'đều sắp có');
-}
-
 /** Turns left after a restart; unknown wallet → null (the dialog then does not quote numbers). */
 export function turnsAfter(remaining: number | undefined): number | null {
     return remaining == null ? null : Math.max(0, remaining - 1);

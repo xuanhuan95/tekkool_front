@@ -68,7 +68,6 @@ export function SubjectPicker({subjects, selected, onChange, gridClass = 'g3', e
                 const locked = st.full && !on;
                 return <button key={s.id} type='button' className={'ch-t ' + sjClass(s.name)} aria-pressed={on}
                                aria-disabled={locked ? true : undefined} onClick={() => !locked && onChange(toggleSubject(selected, s.id))}>
-                    {s.exams === 0 && <span className='soon'>Sắp có</span>}
                     <span className='ck'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='3'
                                               strokeLinecap='round' strokeLinejoin='round' aria-hidden='true' focusable='false'>
                         <path d='M5 12l5 5 9-10'/></svg></span>

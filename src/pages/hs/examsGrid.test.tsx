@@ -38,7 +38,7 @@ beforeEach(() => { get.mockReset(); post.mockReset(); });
 afterEach(() => vi.restoreAllMocks());
 
 describe('ExamsPage v3 (SPT-145)', () => {
-    it('one card per exam subject: open attempt first, "Sắp có" last, other subjects folded', async () => {
+    it('one card per exam subject: open attempt first, "Sắp có" last, other subjects listed in Môn khác', async () => {
         api();
         renderAt('/exams', routes());
         const cards = await screen.findAllByRole('article');
@@ -54,7 +54,9 @@ describe('ExamsPage v3 (SPT-145)', () => {
         expect(p.getByRole('link', {name: /^Làm lại Vật lý/})).toHaveAttribute('href', '/exams/p1?mon=p');
         expect(p.getByRole('link', {name: 'Xem kết quả'})).toHaveAttribute('href', '/result/subp');
         expect(p.queryByRole('button', {name: /đề của môn/})).toBeNull();           // 1 đề: không có link "N đề ›"
-        expect(screen.getByText(/2 môn, 1 môn có đề|1 môn, 1 môn có đề/)).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Môn khác'})).toBeInTheDocument();   // luôn hiện, không thu/mở
+        expect(document.querySelector('details.x-others')).toBeNull();
+        expect(screen.queryByText(/môn có đề|đều sắp có/)).toBeNull();
     });
 
     it('"Làm lại" asks first: N/M câu, −1 lượt, turns left; cancel does not call BE', async () => {
@@ -150,11 +152,11 @@ describe('ExamsPage v3 (SPT-145)', () => {
         expect(screen.getAllByRole('article').map(c => c.getAttribute('aria-label'))).toEqual(['Môn Toán', 'Môn Vật lý', 'Môn Hóa học']);
     });
 
-    it('folded subject via ?mon=: details open, its card is there', async () => {
+    it('subject outside the grid via ?mon=: its card sits in Môn khác', async () => {
         api({'exam/browse?folders=t,p,h': {t: toan, p: ly, h: [{id: 'h1', name: 'Đề Hóa 1', duration: 60}]}});
         renderAt('/exams?mon=h', routes());
         const card = await screen.findByRole('article', {name: 'Môn Hóa học'});
-        expect(card.closest('details')).toHaveAttribute('open');
+        expect(card.closest('.x-others')).not.toBeNull();
     });
 
     it('`?mon=` scrolls + flashes even when me/profile answers after the exams', async () => {
