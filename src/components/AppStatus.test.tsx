@@ -131,10 +131,10 @@ describe('<AppStatus>', () => {
         render(<MemoryRouter initialEntries={['/']}><AppStatus><Go/></AppStatus></MemoryRouter>);
         await screen.findByText('Đã có phiên bản mới');
         fireEvent.click(screen.getByRole('button', {name: 'Ẩn thông báo'}));
-        const calls = f.mock.calls.length;
+        const calls = (f as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
         fireEvent.click(screen.getByText('đi'));
         await new Promise(r => setTimeout(r, 20));
         expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
-        expect(f.mock.calls.length).toBe(calls);
+        expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls);
     });
 });

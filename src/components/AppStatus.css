@@ -22,5 +22,5 @@
     .vt-nv { left: auto; right: 24px; bottom: calc(16px + var(--vt-dock, 0px)); width: max-content; max-width: 400px;
         display: grid; grid-template-columns: 32px minmax(0, 1fr) 44px; gap: 6px 10px; padding: 6px 12px 12px; }
     .vt-nv .vt-btn { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
-    .vt-nv .vt-iconbtn { }
+    .vt-nv .vt-iconbtn { grid-column: 3; grid-row: 1; }
 }
