@@ -1000,3 +1000,70 @@ describe('ImportExam: chọn đề trong danh sách', () => {
         expect(key('E1')).toBe('E1QA');
     });
 });
+
+describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () => {
+    const num = (q: any, no: number) => ({...q, source_no: no});
+    const lack = (n: number[], left: number) => issue({code: 'COUNT_BELOW_STRUCTURE', level: 'error', missing: n,
+        message: `Không đọc được ${n.map(x => 'Câu ' + x).join(', ')}: Phần I còn ${left}/${left + n.length} câu. Đề 1: thiếu.`});
+    const countMismatch = issue({code: 'COUNT_MISMATCH', message: 'Phần I: đề ghi 3 câu, đọc được 2 câu'});
+    const GAP = examOf(num(mc('Q1', 'Q1A'), 1), num(mc('Q3', 'Q3A'), 3));
+
+    it('Huỷ changes nothing: the line, the warning and the count stay', async () => {
+        mockPost();
+        renderScreen();
+        await loadFile(GAP, [lack([2], 2)]);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        expect(screen.getByRole('dialog').textContent).toContain('Thêm Câu 2');
+        cancelEdit();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.querySelectorAll('.vt-imp-missing')).toHaveLength(1);
+        expect(screen.getAllByText(/Không đọc được Câu 2/).length).toBeGreaterThan(0);
+        expect(screen.getByText(/^2 câu · 2 khối$/)).toBeTruthy();
+    });
+
+    it('Lưu câu puts it at number 2: the gap line and the warning are gone, the count is 3, a missing key blocks the bank save', async () => {
+        const sent = mockPost();
+        renderScreen();
+        await loadFile(GAP, [lack([2], 2), countMismatch]);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        expect((screen.getByLabelText('Loại câu') as HTMLSelectElement).value).toBe('MultipleChoice');
+        saveEdit();
+        expect(document.querySelector('.vt-imp-missing')).toBeNull();
+        expect(screen.queryByText(/Không đọc được Câu 2/)).toBeNull();
+        expect(screen.queryByText(/đề ghi 3 câu/)).toBeNull();
+        expect(screen.getByText(/^3 câu · 3 khối$/)).toBeTruthy();
+        expect(['Câu 1', 'Câu 2', 'Câu 3'].map(t => screen.getAllByText(t, {selector: 'b'}).length)).toEqual([1, 1, 1]);
+        // same check as a read question: no correct answer → cannot be saved into the bank
+        expect(screen.getAllByText(/Chưa có đáp án đúng/).length).toBeGreaterThan(0);
+        expect(saveButton().disabled).toBe(true);
+        expect(sent).toHaveLength(0);
+    });
+
+    it('with the answer picked it is saved into the bank between its neighbours, in order', async () => {
+        const sent = mockPost();
+        renderScreen();
+        await loadFile(GAP, [lack([2], 2)]);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        pickRadio(0);
+        saveEdit();
+        expect(saveButton().disabled).toBe(false);
+        fireEvent.click(saveButton());
+        await screen.findByText('Đã nhập 1 đề vào ngân hàng');
+        const ids = JSON.stringify(sent[0]);
+        const [a, b, c] = [ids.indexOf('Q1'), ids.indexOf('Q3'), ids.search(/Q_/)];
+        expect(c).toBeGreaterThan(a);
+        expect(c).toBeLessThan(b);
+    });
+
+    it('several missing: one button per line; adding one leaves the other, and the warning names only that one', async () => {
+        mockPost();
+        renderScreen();
+        await loadFile(examOf(num(mc('Q1', 'Q1A'), 1), num(mc('Q4', 'Q4A'), 4)), [lack([2, 3], 2)]);
+        expect(screen.getAllByRole('button', {name: /^Thêm Câu \d$/}).map(b => b.textContent)).toEqual(['Thêm Câu 2', 'Thêm Câu 3']);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 3'}));
+        saveEdit();
+        expect(screen.getAllByRole('button', {name: /^Thêm Câu \d$/}).map(b => b.textContent)).toEqual(['Thêm Câu 2']);
+        expect(screen.getAllByText(/Không đọc được Câu 2: Phần I còn 3\/4 câu/).length).toBeGreaterThan(0);
+        expect(screen.queryByText(/Câu 2, Câu 3/)).toBeNull();
+    });
+});

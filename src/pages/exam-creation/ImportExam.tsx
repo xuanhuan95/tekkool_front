@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useRef, useState} from 'react';
+import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
 import type {MutableRefObject} from 'react';
 import type {ChangeEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
@@ -15,14 +15,16 @@ import PaperImportResult, {type PaperResult, type PaperSaveReply} from '../quest
 import {useBankStandard} from '../question-bank/PaperStructure';
 import '../question-bank/paper-bank.css';
 import Api from '../../services/api';
+import {uuid} from '../../tools';
 import {errorText, formatDecimal} from '../../lib/format';
 import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import {
     plain as plainText, applyPasted, badTrueFalse, countQuestions, examIssues, fileProblem, importErrorText, isBadTrueFalse, isChoice,
-    hasSharedInfo, isClusterQuestion, withoutRepeats, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit,
+    hasSharedInfo, isClusterQuestion, withoutRepeats, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit, insertUnit, withoutFilled,
     sourceNumbering, saveBlocker, setPassage, setType, splitOptions, toUnits, withShownCounts, TRUE_FALSE_STATEMENTS,
     type DuplicateInfo, type ImportIssue, type ImportQuestion, type ImportedExam, type PastedAnswers, type QuestionUnit, type Stash,
 } from './importRules';
+import Default from './Default';
 import {withDefaultScores} from './examRules';
 import {issueLabel} from './guideContent';
 import {GuideModal} from './ImportGuide';
@@ -194,6 +196,24 @@ function UnitCard({unit, no, edit, showPassage, duplicates, issues, stash}: Unit
     </div>;
 }
 
+/** SPT-154: "Thêm Câu n" on a "Thiếu Câu n" line — the "Sửa câu" dialog, empty, of the kind the Phần is made of; Lưu puts it in place of the gap. */
+function AddMissing({no, like, onAdd}: {no: number; like: ImportQuestion; onAdd: (next: ImportQuestion[]) => void}) {
+    const [open, setOpen] = useState(false);
+    const [type, setType] = useState(isChoice(like) ? 'MultipleChoice' : QUESTION_TYPES.some(t => t.value === like.type) ? like.type : 'MultipleChoice');
+    const unit = useMemo<QuestionUnit>(() => {
+        const made = type === 'TrueFalse' ? Default.trueFalseGroup('', '') : [Default.question(type, '', '')];
+        // a pick-one question starts with the 4 empty answers A–D (artboard add-question)
+        const data = (q: {data: Record<string, any>}) => type === 'MultipleChoice' ? {...q.data, answers: ['A', 'B', 'C', 'D'].map(() => ({id: uuid(), value: ''}))} : q.data;
+        return {id: made[0].id, questions: made.map(q => ({id: q.id, type: q.type, data: data(q)}))};
+    }, [type, open]);
+    return <>
+        <Button variant='secondary' size='sm' className='vt-imp-missing-add' icon={<icons.IconPlus/>} onClick={() => setOpen(true)}>Thêm Câu {no}</Button>
+        {open && <ImportQuestionModal key={type} unit={unit} no={no} title={'Thêm Câu ' + no}
+            onSave={next => { setOpen(false); onAdd(next.map(q => ({...q, source_no: no}))); }} onClose={() => setOpen(false)}
+            header={<div className='vt-imp-edit-head'><Select label='Loại câu' value={type} onChange={ev => setType(ev.target.value)} options={QUESTION_TYPES}/></div>}/>}
+    </>;
+}
+
 type BodyProps = {
     exam: ImportedExam; edit: Edit; duplicates: Record<string, DuplicateInfo>;
     /** After "Xem lại": the suspected blocks of this exam (key = first unit id of the block) with the ticks "Không nhập khối này". */
@@ -237,7 +257,8 @@ function ExamBody({exam, edit, duplicates, dups, issues, renumbered, onRenumber,
                 const mine = issues.filter(x => x.question_id && u.questions.some(q => q.id === x.question_id));
                 return <div key={u.id} className='vt-imp-col'>
                     {gaps.filter(g => g.beforeId === u.id).map(g => <div key={g.no} className='vt-imp-missing'>
-                        <Badge tone='err'>Thiếu</Badge> <b>Câu {g.no}</b> có trong file Word nhưng hệ thống không đọc được.
+                        <Badge tone='err'>Thiếu</Badge><span><b>Câu {g.no}</b> có trong file Word nhưng hệ thống không đọc được.</span>
+                        <AddMissing no={g.no} like={u.questions[0]} onAdd={next => edit(e => insertUnit(e, u.id, next))}/>
                     </div>)}
                     <UnitCard unit={u} no={++no} edit={edit} showPassage={showPassage} duplicates={duplicates}
                               issues={mine} stash={stash}/>
@@ -368,7 +389,7 @@ export default function ImportExam() {
 
     // A warning about a question the teacher deleted is gone with it (it would still gate saving otherwise).
     const alive = new Set(exams.flatMap(e => e.sections.flatMap(s => s.questions.map(q => q.id))));
-    const issues = allIssues.filter(i => !i.question_id || alive.has(i.question_id));
+    const issues = withoutFilled(allIssues, exams).filter(i => !i.question_id || alive.has(i.question_id));
     const chosen = exams.filter(e => picked[e.id]);
     // Q15: imported exams are saved as Nháp even with errors — only the bank path (?bank=) keeps its block on missing keys.
     const problems = saveBlocker(chosen);

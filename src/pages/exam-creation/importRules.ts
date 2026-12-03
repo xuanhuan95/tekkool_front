@@ -317,6 +317,39 @@ export function missingNumbers(exam: ImportedExam): Array<{beforeId: string; no:
     return out;
 }
 
+/** SPT-154 "Thêm Câu n": the unit goes in front of the unit `beforeId` (the one that follows the gap), in the same Phần. */
+export const insertUnit = (exam: ImportedExam, beforeId: string, next: ImportQuestion[]): ImportedExam => ({
+    ...exam,
+    sections: exam.sections.map(s => {
+        const at = s.questions.findIndex(q => q.id === beforeId);
+        return at < 0 ? s : {...s, questions: [...s.questions.slice(0, at), ...next, ...s.questions.slice(at)]};
+    }),
+});
+
+/**
+ * SPT-154: after the teacher adds "Câu n", the BE warnings "Không đọc được Câu n" (and the count / number-jump ones of that Phần) are stale.
+ * Numbers now present as `source_no` leave `missing` (the first sentence follows the new count); a Phần with none left loses its count warnings too.
+ */
+export function withoutFilled(issues: ImportIssue[], exams: ImportedExam[]): ImportIssue[] {
+    const done = new Set<string>();
+    const partOf = (i: ImportIssue) => /Phần [IVX]+\b/.exec(i.message)?.[0];
+    const sectionOf = (i: ImportIssue) => {
+        const e = exams.find(x => x.id === i.exam_id), part = partOf(i);
+        return e && part ? e.sections.find(s => new RegExp('^' + part + '\\b').test(plain(s.name))) : undefined;
+    };
+    const out = issues.flatMap(i => {
+        const sec = i.missing?.length ? sectionOf(i) : undefined;
+        if (!sec) return [i];
+        const left = i.missing!.filter(n => !sec.questions.some(q => q.source_no === n));
+        if (left.length === i.missing!.length) return [i];
+        if (!left.length) { done.add(i.exam_id + '|' + partOf(i)); return []; }
+        const message = i.message.replace(/^Không đọc được [^:]*: (Phần [IVX]+) còn (\d+)\/(\d+)/,
+            (_, part, n, total) => `Không đọc được ${left.map(x => 'Câu ' + x).join(', ')}: ${part} còn ${+n + i.missing!.length - left.length}/${total}`);
+        return [{...i, missing: left, message}];
+    });
+    return out.filter(i => i.missing?.length || !['COUNT_MISMATCH', 'NUMBER_GAP'].includes(i.code) || !done.has(i.exam_id + '|' + partOf(i)));
+}
+
 /** Answered / answerable questions, counted live so "Dán đáp án" and picking an answer move the tile. */
 export const answerCounts = (exam: ImportedExam) => countAnswers(exam.sections.flatMap(s => s.questions));
 
