@@ -1131,12 +1131,12 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         const exam: any = examOf(score(num(mc('Q1', 'Q1A'), 1), 0.25), score(num(mc('Q3', 'Q3A'), 3), 0.25));
         exam.stats = {read_questions: 2, sections: [{label: 'Phần I', declared_questions: 3, declared_score: 0.75, read_questions: 2, read_score: 0.5}]};
         await loadFile(exam, [lack([2], 2)]);
-        expect(screen.getByText('Phần I', {selector: 'th span'}).closest('tr')!.querySelectorAll('td')[3].textContent).toContain('0,5');
+        expect(screen.getByText('Phần I', {selector: 'th span'}).closest('tr')!.querySelectorAll('td')[3].textContent).toMatch(/^0,5 \//);
         fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
         fillEditors();
         pickRadio(0);
         saveEdit();
-        expect(screen.getByText('Phần I', {selector: 'th span'}).closest('tr')!.querySelectorAll('td')[3].textContent).toContain('0,75');
+        expect(screen.getByText('Phần I', {selector: 'th span'}).closest('tr')!.querySelectorAll('td')[3].textContent).toMatch(/^0,75 \//);
     });
 
     it('N1: a question lost at the start or at the end of a Phần also gets its line and button (numbers from the BE warning)', async () => {
