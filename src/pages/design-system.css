@@ -35,13 +35,13 @@
 
 /* ---- Forced states (mirror of the real rules) ---- */
 [data-demo-state=hover] .ui.primary.button { background-color: var(--tk-primary-dark); }
-[data-demo-state=focus] .ui.primary.button { outline: 2px solid var(--tk-primary-dark); outline-offset: 2px; }
+[data-demo-state=focus] .ui.primary.button { outline: var(--vt-focus-ring); outline-offset: 3px; }
 [data-demo-state=hover] .tk-btn { background: var(--tk-primary-dark); }
 [data-demo-state=hover] .tk-chip { border-color: var(--tk-primary); color: var(--tk-primary); }
 [data-demo-state=hover] .tk-icon-btn { background: var(--tk-primary-soft); border-color: var(--tk-line); color: var(--tk-primary); }
 [data-demo-state=hover] .tk-exam { border-color: var(--tk-primary); box-shadow: var(--tk-shadow); transform: translateX(3px); }
 [data-demo-state=hover] .tk-cfb-type { border-color: var(--block-color); box-shadow: var(--tk-shadow-lift); transform: translateY(-2px); }
 [data-demo-state=hover] .tk-qnav-cell { border-color: var(--tk-primary); }
-[data-demo-state=focus] :is(.tk-btn, .tk-chip, .tk-icon-btn, .tk-exam) { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
-[data-demo-state=focus] .tk-qnav-cell { outline: 2px solid var(--tk-primary); outline-offset: 1px; }
-[data-demo-state=focus] .tk-field input { border-color: var(--tk-primary); box-shadow: 0 0 0 3px rgba(47, 111, 228, .18); }
+[data-demo-state=focus] :is(.tk-btn, .tk-chip, .tk-icon-btn, .tk-exam) { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
+[data-demo-state=focus] .tk-qnav-cell { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
+[data-demo-state=focus] .tk-field input { box-shadow: var(--vt-focus-thick); }

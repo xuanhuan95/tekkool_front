@@ -71,6 +71,21 @@ const dockHeight = () => {
     return Math.max(0, Math.round(dock));
 };
 
+/** Cho `scroll-padding` của trang biết thanh cố định ở đáy cao bao nhiêu (focus bàn phím không bị thanh che). Dùng ở trang có thanh riêng. */
+export function useDockScrollPadding(active: boolean) {
+    useEffect(() => {
+        if (!active) return;
+        const root = document.documentElement;
+        const apply = () => root.style.setProperty('--vt-dock', dockHeight() + 'px');
+        apply();
+        const bars = document.querySelectorAll(FIXED_BARS);
+        const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply);
+        bars.forEach(b => ro?.observe(b));
+        window.addEventListener('resize', apply);
+        return () => { ro?.disconnect(); window.removeEventListener('resize', apply); root.style.removeProperty('--vt-dock'); };
+    }, [active]);
+}
+
 /**
  * Thẻ "Đã có phiên bản mới" (APP-new-version-banner): dính màn hình, không đẩy nội dung, không tự tải lại.
  * `--vt-dock` = chiều cao thanh cố định ở đáy (đo lại khi đổi cỡ màn hình / đổi trang); thẻ nằm trên thanh đó.

@@ -10,6 +10,7 @@ import {Badge, Button, Card, ConfirmDialog, ErrorState, IconButton, MetaChips, M
 import {uploadImages} from './imageUpload';
 import type {ImageCache} from './imageUpload';
 import {useFolders} from '../../queries/exams';
+import {useDockScrollPadding} from '../../components/AppStatus';
 import {bankKeys, useBanks} from '../../queries/questionBank';
 import PaperImportResult, {type PaperResult, type PaperSaveReply} from '../question-bank/PaperImportResult';
 import {useBankStandard} from '../question-bank/PaperStructure';
@@ -673,6 +674,7 @@ export default function ImportExam() {
         : folderId ? <>Tạo trong môn <b>{folder?.name || '…'}</b></> : null;
 
     const showPreview = previewing && exams.length > 0;
+    useDockScrollPadding(files.length > 0 || showPreview);
     const openExam = exams.find(e => e.id === openId) || exams[0];
     const openIssues = openExam ? examIssues(issues, openExam.id, renumbered[openExam.id]) : [];
     const subjectOptions = (folders || []).filter(f => !f.parent && !f.hidden).map(f => ({value: f.id, label: f.name}));

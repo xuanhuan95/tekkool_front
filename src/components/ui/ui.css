@@ -56,9 +56,17 @@ a.vt-card, a.vt-card:hover, a.vt-card:focus { color: var(--vt-ink); }
    3. thick border (`--vt-focus-thick`, rule 2): inputs, selects, textareas; the editor frame. */
 :focus-visible { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
 a:not([class]):focus-visible, a.vt-link:focus-visible { border-radius: 3px; }
-:is(.vt-table-scroll, .vt-draw-scroll) :focus-visible { outline-offset: -2px; }
-.vt-btn--primary:focus-visible { outline-offset: 3px; }
+:is(.vt-table-scroll, .vt-draw-scroll) :focus-visible,
+:is(.vt-table-scroll, .vt-draw-scroll):focus-visible,
+.r-how summary:focus-visible, .vt-rv-sol > summary:focus-visible, .tt-math-tab:focus-visible,
+a.c-rec-row:focus-visible, .vt-qgrid-cells .vt-qcell:focus-visible, .vt-password-eye:focus-visible { outline-offset: -2px; }
+.vt-btn--primary:focus-visible, .ui.primary.button:focus-visible { outline-offset: 3px; }
 summary:focus-visible { border-radius: 6px; }
+.vt-password-eye:focus-visible { border-radius: var(--vt-r-btn); }
+/* Old Semantic UI: `.ui.button { outline: 0 }` and the hidden radio would otherwise win over the rule above. */
+.ui.button:focus-visible { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
+.ui.primary.button:focus-visible { outline-offset: 3px; }
+.ui.checkbox input:focus-visible ~ label::before { outline: var(--vt-focus-ring); outline-offset: 2px; }
 /* Sticky bars (bottom nav, import bar, "Lên đầu") must not hide the focused element (WCAG 2.4.11). */
 html { scroll-padding-block: 72px calc(80px + var(--vt-dock, 0px)); }
 

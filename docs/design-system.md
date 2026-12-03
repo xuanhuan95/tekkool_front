@@ -130,6 +130,6 @@ Viền: `2px solid #1c1917`. Không dùng bo đều (trừ hình tròn và viên
   1. **Vòng ngoài** (mặc định, kể cả màn Semantic UI cũ): theo bo góc, không chiếm chỗ. Nút primary `outline-offset: 3px`; link chữ bo 3px.
   2. **Vòng trong** (`outline-offset: -2px`): phần tử sát mép hộp cắt tràn (dòng trong card flush như `.hs-setting`, vùng cuộn `.vt-table-scroll`/`.vt-draw-scroll`, nút thanh công cụ `.tt-btn`).
   3. **Dày viền** (`--vt-focus-thick`, không outline): ô nhập, select, textarea; ô soạn thảo đặt ở khung ngoài (`.tt-editor:has(.ProseMirror-focused)`, `.vt-essay-box:focus-within`), `.ProseMirror { outline: none }`.
-  - Nút icon không còn lớp chồng `--vt-focus` (đã xoá token). Thanh dính che phần tử: `html { scroll-padding-block }` có `--vt-dock`. Màn mới: không tự đặt `outline` trên `:focus-visible`, chỉ đổi `outline-offset` khi cần vòng trong.
+  - Nút icon không còn lớp chồng `--vt-focus` (đã xoá token). Thanh dính che phần tử: `html { scroll-padding-block }` có `--vt-dock`. Trang có thanh cố định riêng (nhập đề) gọi `useDockScrollPadding`. Vòng trong cũng áp cho phần tử sát hộp cắt (`summary` trong `.r-how`/`.vt-rv-sol`, `.tt-math-tab`, `a.c-rec-row`, ô lưới `.vt-qcell`, vùng cuộn); `.ui.button`/radio Semantic có rule riêng ở `ui.css`. Màn mới: không tự đặt `outline` trên `:focus-visible`, chỉ đổi `outline-offset` khi cần vòng trong.
 - Xem lại bài: nhãn "Bạn chọn"/"Đáp án đúng" chuyển thành chữ chỉ dành cho trình đọc màn hình (màu đã nói đủ trên màn).
 - Chưa có (BE chưa trả): số sao trong header/Tài khoản, tiến độ danh hiệu theo sao.
