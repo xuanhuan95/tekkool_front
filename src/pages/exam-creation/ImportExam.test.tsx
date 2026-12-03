@@ -1124,7 +1124,6 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         expect(sent[0].sections[0].questions.map((x: any) => x.data.max_score)).toEqual([0.25, 0.25, 0.25]);
     });
     const score = (q: any, v: number) => { q.data.max_score = v; return q; };
-    const sumRow = (name: string) => screen.getByText(name, {selector: 'th'}).closest('tr')!.querySelectorAll('td')[3].textContent;
 
     it('C1: the summary adds the points of a hand-typed question (from the questions on screen, not the BE read_score)', async () => {
         mockPost();
