@@ -3,7 +3,6 @@ import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 
 import OutOfTurnsModal from '../../components/OutOfTurnsModal';
 import {ConfirmDialog, EmptyState, Loading, Modal, Refreshable, buttonClass, notify} from '../../components/ui';
-import {IconChevronDown} from '../../components/ui/icons';
 import {errorText} from '../../lib/format';
 import {useMeProfile, useRestartExam, useSubjects, useSubjectsExams} from '../../queries/student';
 import {useWallet} from '../../queries/wallet';
@@ -11,7 +10,7 @@ import {useMediaQuery, DESKTOP} from '../useMediaQuery';
 import {ExamRows, MiniSubject, SoonCard, SubjectCard} from './ExamCards';
 import type {RestartTarget} from './ExamCards';
 import {LoadError, PageHead, hsPath} from './common';
-import {moreSummary, orderCards, splitGrid, turnsAfter} from './examGrid';
+import {orderCards, splitGrid, turnsAfter} from './examGrid';
 import './exams.css';
 
 const FLASH_MS = 1000;
@@ -132,12 +131,12 @@ export default function ExamsPage() {
         <Refreshable>
             <ul className='x-grid' aria-label={split.unset ? 'Môn có đề' : 'Môn em thi'}>{cards.map(card)}</ul>
         </Refreshable>
-        {split.more.length > 0 && <details className='x-others' open={!!guest || undefined}>
-            <summary>Môn khác <span className='hs-meta'>· {moreSummary(split.more)}</span><IconChevronDown/></summary>
+        {split.more.length > 0 && <section className='x-others'>
+            <h2 className='x-others-h'>Môn khác</h2>
             {guest && <ul className='x-grid' aria-label={'Môn ' + guest.name}>{card(guest)}</ul>}
             <ul className='x-mini'>{split.more.filter(s => s !== guest).map(s => <li key={s.id}><MiniSubject subject={s}/></li>)}</ul>
             <p className='hs-meta'>Muốn môn nào nằm ở lưới trên? Thêm vào Môn em thi trong <Link className='vt-link' to={hsPath.me + '#mon-em-thi'}>Hồ sơ</Link>.</p>
-        </details>}
+        </section>}
         <Modal open={!!listSubject && !desktop} mobileSheet onClose={() => setList(null)}
                title={listSubject ? listSubject.name + ' · ' + byId![listSubject.id].length + ' đề' : ''}>{rows}</Modal>
         <RestartDialog target={target} turns={turns} onClose={() => setTarget(null)}/>

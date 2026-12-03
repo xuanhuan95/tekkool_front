@@ -2,7 +2,7 @@ import {describe, it, expect} from 'vitest';
 
 import type {ExamSummary} from '../../types/exam';
 import type {SubjectSummary} from '../../types/student';
-import {doingLabel, examFacts, mainExam, moreSummary, orderCards, splitGrid, subjectBest, turnsAfter} from './examGrid';
+import {doingLabel, examFacts, mainExam, orderCards, splitGrid, subjectBest, turnsAfter} from './examGrid';
 
 const sj = (id: string, name: string, exams: number): SubjectSummary => ({id, name, exams, done: 0, last: null});
 const ex = (id: string, extra: Partial<ExamSummary> = {}): ExamSummary => ({id, name: id, duration: 90, ...extra});
@@ -47,8 +47,6 @@ describe('cards', () => {
         expect(examFacts(ex('a'))).toEqual(['90 phút']);
         expect(doingLabel(ex('a', {in_progress: doing}))).toBe('Đang làm dở · 6/22 câu · còn 52 phút');
         expect(doingLabel(ex('a', {in_progress: {...doing, remaining_sec: null}}))).toBe('Đang làm dở · 6/22 câu');
-        expect(moreSummary([sj('h', 'Hóa học', 1), sj('s', 'Sinh học', 0)])).toBe('2 môn, 1 môn có đề');
-        expect(moreSummary([sj('s', 'Sinh học', 0), sj('d', 'Địa lý', 0)])).toBe('2 môn, đều sắp có');
         expect(turnsAfter(6)).toBe(5);
         expect(turnsAfter(0)).toBe(0);
         expect(turnsAfter(undefined)).toBeNull();

@@ -15,7 +15,7 @@ describe('Register step 2', () => {
         }));
     });
 
-    it('a subject with exams: 0 carries the "Sắp có" tag, one with exams does not', async () => {
+    it('no "Sắp có" tag on the subject tiles (SPT-151)', async () => {
         renderAt('/register', [['/register', <Register/>]]);
         fireEvent.change(screen.getByLabelText('Họ và tên'), {target: {value: 'Minh Anh'}});
         fireEvent.change(screen.getByLabelText('Email'), {target: {value: 'a@b.vn'}});
@@ -23,7 +23,8 @@ describe('Register step 2', () => {
         fireEvent.change(screen.getByLabelText('Nhập lại mật khẩu'), {target: {value: '12345678'}});
         fireEvent.click(screen.getByRole('checkbox'));
         fireEvent.click(screen.getByRole('button', {name: /Tiếp tục/}));
-        expect(await screen.findAllByText('Sắp có')).toHaveLength(1);
+        expect(await screen.findByText('Hoặc chọn từng môn')).toBeInTheDocument();
+        expect(screen.queryByText('Sắp có')).toBeNull();
         expect(screen.getByText('Hoặc chọn từng môn')).toBeInTheDocument();
     });
 });

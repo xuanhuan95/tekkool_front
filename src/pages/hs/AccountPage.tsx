@@ -108,7 +108,7 @@ function ExamSubjectsCard({saved, autoEdit}: {saved: string[]; autoEdit: boolean
         {head(<a href='#mon-em-thi' className='vt-link' onClick={e => { e.preventDefault(); open(); }}>Sửa</a>)}
         <div className='mon-chips'>
             {mine.map(x => <span key={x.id} className={'mon-chip ' + sjClass(x.name)}>
-                <SubjectIcon name={x.name} small/>{x.name}{x.exams === 0 && <em>Sắp có</em>}
+                <SubjectIcon name={x.name} small/>{x.name}
             </span>)}
         </div>
     </>;
