@@ -197,7 +197,7 @@ function UnitCard({unit, no, edit, showPassage, duplicates, issues, stash}: Unit
 }
 
 /** SPT-154: "Thêm Câu n" on a "Thiếu Câu n" line — the "Sửa câu" dialog, empty, of the kind the Phần is made of; Lưu puts it in place of the gap. */
-function AddMissing({no, like, onAdd}: {no: number; like: ImportQuestion; onAdd: (next: ImportQuestion[]) => void}) {
+function AddMissing({no, sourceNo, like, onAdd}: {no: number; sourceNo: number; like: ImportQuestion; onAdd: (next: ImportQuestion[]) => void}) {
     const [open, setOpen] = useState(false);
     const [type, setType] = useState(isChoice(like) ? 'MultipleChoice' : QUESTION_TYPES.some(t => t.value === like.type) ? like.type : 'MultipleChoice');
     const unit = useMemo<QuestionUnit>(() => {
@@ -211,7 +211,7 @@ function AddMissing({no, like, onAdd}: {no: number; like: ImportQuestion; onAdd:
     return <>
         <Button variant='secondary' size='sm' className='vt-imp-missing-add' icon={<icons.IconPlus/>} onClick={() => setOpen(true)}>Thêm Câu {no}</Button>
         {open && <ImportQuestionModal key={type} unit={unit} no={no} title={'Thêm Câu ' + no} check={emptyReason}
-            onSave={next => { setOpen(false); onAdd(next.map(q => ({...q, source_no: no}))); }} onClose={() => setOpen(false)}
+            onSave={next => { setOpen(false); onAdd(next.map(q => ({...q, source_no: sourceNo}))); }} onClose={() => setOpen(false)}
             header={<div className='vt-imp-edit-head'><Select label='Loại câu' value={type} onChange={ev => setType(ev.target.value)} options={QUESTION_TYPES}/></div>}/>}
     </>;
 }
@@ -236,10 +236,22 @@ function ExamBody({exam, edit, duplicates, dups, issues, renumbered, onRenumber,
     const stash = useRef<Stash>({});
     const numbered = numberedUnits(exam);
     const parts = partRows(exam, issues);
-    const gaps = renumbered ? [] : missingNumbers(exam);
+    const gaps = renumbered ? [] : missingNumbers(exam, issues);
     const after = numbered.length;
 
     let no = 0;
+    // B4/N2: the line and its dialog carry the number the card will have (running over the whole exam, like the cards), not the number in the Word file
+    const missingLine = (g: ReturnType<typeof missingNumbers>[number]) => {
+        const shown = ++no, like = likeOf(g.sectionId, g.beforeId);
+        return <div key={g.sectionId + g.no} className='vt-imp-missing'>
+            <Badge tone='err'>Thiếu</Badge><span><b>Câu {shown}</b> có trong file Word nhưng hệ thống không đọc được.</span>
+            {like && <AddMissing no={shown} sourceNo={g.no} like={like} onAdd={next => edit(e => insertUnit(e, g.beforeId, next, g.sectionId))}/>}
+        </div>;
+    };
+    const likeOf = (sectionId: string, beforeId: string | null) => {
+        const qs = exam.sections.find(s => s.id === sectionId)!.questions, at = beforeId ? qs.findIndex(q => q.id === beforeId) : qs.length;
+        return qs[at] || qs[at - 1];
+    };
     return <div className='vt-imp-body'>
         <SummaryBar exam={exam} issues={issues} cut={cut} plain={plain}/>
         <div className='vt-imp-tools'>
@@ -258,12 +270,8 @@ function ExamBody({exam, edit, duplicates, dups, issues, renumbered, onRenumber,
                     || !u.questions[0].data.passageId;
                 const mine = issues.filter(x => x.question_id && u.questions.some(q => q.id === x.question_id));
                 const lacking = gaps.filter(g => g.beforeId === u.id);
-                no += lacking.length;   // B4: the card after "Thiếu Câu 9" is Câu 10
                 return <div key={u.id} className='vt-imp-col'>
-                    {lacking.map(g => <div key={g.no} className='vt-imp-missing'>
-                        <Badge tone='err'>Thiếu</Badge><span><b>Câu {g.no}</b> có trong file Word nhưng hệ thống không đọc được.</span>
-                        <AddMissing no={g.no} like={u.questions[0]} onAdd={next => edit(e => insertUnit(e, u.id, next))}/>
-                    </div>)}
+                    {lacking.map(missingLine)}
                     <UnitCard unit={u} no={++no} edit={edit} showPassage={showPassage} duplicates={duplicates}
                               issues={mine} stash={stash}/>
                 </div>;
@@ -283,6 +291,7 @@ function ExamBody({exam, edit, duplicates, dups, issues, renumbered, onRenumber,
                         </div>
                         : <Fragment key={g[0].id}>{g.map(card)}</Fragment>;
                 })}
+                {gaps.filter(g => g.beforeId === null && g.sectionId === s.id).map(missingLine)}
             </div>;
         })}
         <PasteAnswers exam={exam} open={pasting} onClose={() => setPasting(false)}

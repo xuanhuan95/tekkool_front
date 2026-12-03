@@ -122,7 +122,7 @@ describe('SPT-93: coded warnings', () => {
 
     it('finds the numbers the file has but the reader skipped (per section: the file restarts at Câu 1)', () => {
         const e = exam(num('a', 1), num('b', 2), num('c', 4), num('d', 5));
-        expect(missingNumbers(e)).toEqual([{beforeId: 'c', no: 3}]);
+        expect(missingNumbers(e)).toEqual([{beforeId: 'c', sectionId: 'S', no: 3}]);
         const two = {id: 'E', name: 'Đề', sections: [
             {id: 'S1', name: 'I', questions: [num('a', 1), num('b', 2)]}, {id: 'S2', name: 'II', questions: [num('c', 1)]}]};
         expect(missingNumbers(two)).toEqual([]);

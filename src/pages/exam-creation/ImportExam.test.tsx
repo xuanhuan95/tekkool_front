@@ -1123,4 +1123,49 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         await screen.findByText('Đã nhập 1 đề vào ngân hàng');
         expect(sent[0].sections[0].questions.map((x: any) => x.data.max_score)).toEqual([0.25, 0.25, 0.25]);
     });
+    const score = (q: any, v: number) => { q.data.max_score = v; return q; };
+    const sumRow = (name: string) => screen.getByText(name, {selector: 'th'}).closest('tr')!.querySelectorAll('td')[3].textContent;
+
+    it('C1: the summary adds the points of a hand-typed question (from the questions on screen, not the BE read_score)', async () => {
+        mockPost();
+        renderScreen('/import-exam?folder=F1');
+        const exam: any = examOf(score(num(mc('Q1', 'Q1A'), 1), 0.25), score(num(mc('Q3', 'Q3A'), 3), 0.25));
+        exam.stats = {read_questions: 2, sections: [{label: 'Phần I', declared_questions: 3, declared_score: 0.75, read_questions: 2, read_score: 0.5}]};
+        await loadFile(exam, [lack([2], 2)]);
+        expect(screen.getByText('Phần I', {selector: 'th span'}).closest('tr')!.querySelectorAll('td')[3].textContent).toContain('0,5');
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        fillEditors();
+        pickRadio(0);
+        saveEdit();
+        expect(screen.getByText('Phần I', {selector: 'th span'}).closest('tr')!.querySelectorAll('td')[3].textContent).toContain('0,75');
+    });
+
+    it('N1: a question lost at the start or at the end of a Phần also gets its line and button (numbers from the BE warning)', async () => {
+        mockPost();
+        renderScreen();
+        await loadFile(examOf(num(mc('Q2', 'Q2A'), 2), num(mc('Q3', 'Q3A'), 3)), [lack([1, 4], 2)]);
+        expect(screen.getByRole('button', {name: 'Thêm Câu 1'})).toBeTruthy();
+        expect(screen.getByRole('button', {name: 'Thêm Câu 4'})).toBeTruthy();
+        const cols = Array.from(document.querySelectorAll('.vt-imp-col b')).map(b => b.textContent).filter(t => /^Câu \d$/.test(t || ''));
+        expect(cols).toEqual(['Câu 1', 'Câu 2', 'Câu 3', 'Câu 4']);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 4'}));
+        fillEditors();
+        pickRadio(0);
+        saveEdit();
+        expect(screen.queryByRole('button', {name: 'Thêm Câu 4'})).toBeNull();
+        expect(screen.getByRole('button', {name: 'Thêm Câu 1'})).toBeTruthy();
+    });
+
+    it('N2: in an exam numbered per Phần, the line, the dialog title and the cards share the running number of the cards', async () => {
+        mockPost();
+        renderScreen();
+        const exam: any = examOf(num(mc('Q1', 'Q1A'), 1), num(mc('Q2', 'Q2A'), 2));
+        exam.sections.push({id: 'S2', name: 'Phần II', question_type: 'MultipleChoice', questions: [num(mc('Q3', 'Q3A'), 1), num(mc('Q5', 'Q5A'), 3)]});
+        await loadFile(exam, [issue({code: 'COUNT_BELOW_STRUCTURE', missing: [2], message: 'Không đọc được Câu 2: Phần II còn 2/3 câu. Đề 1: thiếu.'})]);
+        // Phần II: 3 cards before... the gap is the 4th card of the exam, the next card the 5th
+        const bs = Array.from(document.querySelectorAll('.vt-imp-col b')).map(b => b.textContent).filter(t => /^Câu \d$/.test(t || ''));
+        expect(bs).toEqual(['Câu 1', 'Câu 2', 'Câu 3', 'Câu 4', 'Câu 5']);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 4'}));
+        expect(screen.getByRole('dialog').textContent).toContain('Thêm Câu 4');
+    });
 });

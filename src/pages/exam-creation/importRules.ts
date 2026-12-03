@@ -154,6 +154,12 @@ const readOf = (exam: ImportedExam, i: number) => {
     return st && typeof st.read_questions === 'number' && st.shown !== undefined ? Math.max(0, st.read_questions - (st.shown - units)) : units;
 };
 
+/** SPT-154 C1: points of a Phần as it is NOW (hand-typed questions and deletions included); undefined = some question has no `max_score`, then the BE's `read_score` stands. */
+const liveScore = (s: ImportSection): number | undefined => {
+    const all = s.questions.map(q => q.data.max_score);
+    return all.every(v => v !== undefined && v !== null && String(v) !== '' && !isNaN(Number(v))) ? Math.round(all.reduce((t: number, v) => t + Number(v), 0) * 10000) / 10000 : undefined;
+};
+
 /** One row per Phần for the summary table: kinds and answers counted on screen, what the file declares from `stats.sections`. */
 export function partRows(exam: ImportedExam, issues: ImportIssue[]): PartRow[] {
     return exam.sections.map((s, i) => {
@@ -161,7 +167,7 @@ export function partRows(exam: ImportedExam, issues: ImportIssue[]): PartRow[] {
         return {
             name: plain(s.name).replace(/\s*\(.*$/, ''), kind: [...new Set(s.questions.map(kindOf))].join(' / ') || '—',
             read: readOf(exam, i), ...countAnswers(s.questions),
-            ...(exam.stats?.sections?.[i] && {declared: exam.stats.sections[i].declared_questions, score: exam.stats.sections[i].read_score, declaredScore: exam.stats.sections[i].declared_score}),
+            ...(exam.stats?.sections?.[i] && {declared: exam.stats.sections[i].declared_questions, score: liveScore(s) ?? exam.stats.sections[i].read_score, declaredScore: exam.stats.sections[i].declared_score}),
             severe: mine.filter(isSevere).length, light: mine.filter(x => !isSevere(x)).length,
         };
     });
@@ -298,30 +304,46 @@ export function withoutRepeats(list: ImportIssue[]) {
 /** The one line shown under the exam name: a "missing question" warning is cut at its first sentence, the rest of the message stays in the tooltip. */
 export const issueLine = (i: ImportIssue) => i.missing?.length ? /^.*?\.(?=\s|$)/.exec(i.message)?.[0] || i.message : i.message;
 
+/** The Phần a "Không đọc được Câu n: Phần I còn…" warning is about, found by the Phần name in its message. */
+const partOf = (i: ImportIssue) => /Phần [IVX]+\b/.exec(i.message)?.[0];
+const sectionOfIssue = (exam: ImportedExam, i: ImportIssue) => {
+    const part = partOf(i);
+    return part ? exam.sections.find(s => new RegExp('^' + part + '\\b').test(plain(s.name))) : undefined;
+};
+
 /**
  * Numbers printed in the Word file that the reader skipped, as [id of the question that follows, missing number] — "Thiếu Câu 6".
  * Compared inside one section only: the file restarts at "Câu 1" in every Phần.
  */
-export function missingNumbers(exam: ImportedExam): Array<{beforeId: string; no: number}> {
-    const out: Array<{beforeId: string; no: number}> = [];
-    for (const s of exam.sections) {
+export function missingNumbers(exam: ImportedExam, issues: ImportIssue[] = []): Array<{beforeId: string | null; sectionId: string; no: number}> {
+    const out: Array<{beforeId: string | null; sectionId: string; no: number}> = [];
+    exam.sections.forEach(s => {
+        const units = toUnits(s.questions), nos = new Set<number>();
         let prev: number | undefined;
-        for (const u of toUnits(s.questions)) {
+        for (const u of units) {
             const no = u.questions[0].source_no;
             if (no === undefined) { prev = undefined; continue; }
             // a gap this long is a numbering error in the file, not 40 lost questions
-            if (prev !== undefined && no > prev + 1 && no - prev <= 10) for (let n = prev + 1; n < no; n++) out.push({beforeId: u.id, no: n});
+            if (prev !== undefined && no > prev + 1 && no - prev <= 10) for (let n = prev + 1; n < no; n++) nos.add(n);
             prev = no;
         }
-    }
+        // N1: the BE also names numbers lost at the start or the end of a Phần (no neighbour to compare with)
+        for (const i of issues) if (i.missing?.length && sectionOfIssue(exam, i) === s) i.missing.forEach(n => nos.add(n));
+        for (const n of nos) {
+            if (units.some(u => u.questions[0].source_no === n)) continue;
+            const next = units.find(u => (u.questions[0].source_no ?? 0) > n);
+            out.push({beforeId: next ? next.id : null, sectionId: s.id, no: n});
+        }
+    });
     return out;
 }
 
 /** SPT-154 "Thêm Câu n": the unit goes in front of the unit `beforeId` (the one that follows the gap), in the same Phần. */
-export const insertUnit = (exam: ImportedExam, beforeId: string, next: ImportQuestion[]): ImportedExam => ({
+export const insertUnit = (exam: ImportedExam, beforeId: string | null, next: ImportQuestion[], sectionId?: string): ImportedExam => ({
     ...exam,
     sections: exam.sections.map(s => {
-        const at = s.questions.findIndex(q => q.id === beforeId);
+        // beforeId null = the gap is at the end of the Phần `sectionId`
+        const at = beforeId === null ? (s.id === sectionId ? s.questions.length : -1) : s.questions.findIndex(q => q.id === beforeId);
         return at < 0 ? s : {...s, questions: [...s.questions.slice(0, at), ...next, ...s.questions.slice(at)]};
     }),
 });
@@ -350,11 +372,7 @@ export function scoreLike(like: ImportQuestion, type: string): number | undefine
  */
 export function withoutFilled(issues: ImportIssue[], exams: ImportedExam[]): ImportIssue[] {
     const done = new Set<string>();
-    const partOf = (i: ImportIssue) => /Phần [IVX]+\b/.exec(i.message)?.[0];
-    const sectionOf = (i: ImportIssue) => {
-        const e = exams.find(x => x.id === i.exam_id), part = partOf(i);
-        return e && part ? e.sections.find(s => new RegExp('^' + part + '\\b').test(plain(s.name))) : undefined;
-    };
+    const sectionOf = (i: ImportIssue) => { const e = exams.find(x => x.id === i.exam_id); return e && sectionOfIssue(e, i); };
     const out = issues.flatMap(i => {
         const sec = i.missing?.length ? sectionOf(i) : undefined;
         if (!sec) return [i];
