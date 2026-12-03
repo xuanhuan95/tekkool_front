@@ -40,7 +40,6 @@
 .mk-cluster { position: absolute; transform: translate(-50%, -50%); padding: 0; border: 2px solid var(--vt-ink); cursor: pointer;
     display: inline-flex; font: 700 14px var(--vt-font); color: var(--vt-ink); }
 .mk-cluster::before { content: ''; position: absolute; inset: -8px; }
-.mk-dot:focus-visible, .mk-cluster:focus-visible, .mk-thumb:focus-visible, .mk-bar:focus-visible, .mk-row-main:focus-visible { outline: none; box-shadow: var(--vt-focus); }
 
 .mk-hint, .mk-notebar { margin: 0; font-size: 13px; color: var(--vt-muted); }
 .mk-notebar { padding: 8px 12px; border: 2px solid var(--vt-sun); border-radius: var(--vt-r-chip); background: var(--vt-sun-soft); color: var(--vt-ink); font-size: 14px; overflow-wrap: anywhere; }

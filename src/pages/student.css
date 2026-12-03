@@ -124,11 +124,6 @@
 
 .tk-wallet:hover { background: var(--tk-line); color: var(--tk-primary); }
 
-.tk-wallet:focus-visible {
-    outline: 2px solid var(--tk-primary);
-    outline-offset: 2px;
-}
-
 .tk-wallet > i.icon { margin: 0 !important; }
 
 /* Round 44px button: meets the minimum touch target, not a bare icon. */
@@ -151,11 +146,6 @@
     background: var(--tk-primary-soft);
     border-color: var(--tk-line);
     color: var(--tk-primary);
-}
-
-.tk-icon-btn:focus-visible {
-    outline: 2px solid var(--tk-primary);
-    outline-offset: 2px;
 }
 
 .tk-icon-btn > i.icon { margin: 0 !important; }
@@ -190,7 +180,6 @@
 }
 
 .tk-user-btn:hover { background: var(--tk-primary-soft); border-color: var(--tk-primary); }
-.tk-user-btn:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 .tk-user-name {
     color: var(--tk-ink);
@@ -243,7 +232,6 @@
 }
 
 .tk-menu-item:hover { background: var(--tk-primary-soft); }
-.tk-menu-item:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: -2px; }
 .tk-menu-item > i.icon { color: var(--tk-muted); margin: 0 !important; width: 18px; }
 .tk-menu-item.danger { color: var(--tk-danger) !important; }
 .tk-menu-item.danger > i.icon { color: var(--tk-danger); }
@@ -279,7 +267,6 @@
     transform: translateY(-3px);
 }
 
-.tk-subject:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 /* Color strip at the top of the card: one hue per subject, recognizable before reading the text. */
 .tk-subject-top {
@@ -329,7 +316,6 @@
 }
 
 .tk-back:hover { background: var(--tk-primary-soft); color: var(--tk-primary-dark); }
-.tk-back:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 .tk-folder-row {
     display: flex;
@@ -356,7 +342,6 @@
 }
 
 .tk-chip:hover { border-color: var(--tk-primary); color: var(--tk-primary); }
-.tk-chip:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 .tk-chip.active {
     background: var(--tk-primary);
@@ -388,7 +373,6 @@
     transform: translateX(3px);
 }
 
-.tk-exam:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 .tk-exam-icon {
     align-items: center;
@@ -524,7 +508,6 @@
 
 .tk-btn:hover:not(:disabled) { background: var(--tk-primary-dark); }
 .tk-btn:disabled { cursor: not-allowed; opacity: .55; }
-.tk-btn:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 .tk-note {
     border-radius: 9px;

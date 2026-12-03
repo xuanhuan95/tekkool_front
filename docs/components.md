@@ -139,7 +139,7 @@ Cách các component này được nối với API: [lam-bai.md](lam-bai.md).
 ## Quy tắc UI chung (SPT-91)
 
 Rà soát và kết quả: `ra-soat-quy-tac-ui.md`. Điểm cần nhớ khi viết màn mới:
-- Ô nhập focus chỉ dày viền (inset 1,5px); không `outline`, không halo. Luật chung ở cuối `ui.css` cũng ép cả Semantic `Input`/`Form`.
+- Focus theo quy chuẩn DS-Focus (3 kiểu, token `--vt-focus-*`, xem `design-system.md`): ô nhập chỉ dày viền, còn lại vòng ngoài 2px; không tự đặt `outline` ở màn mới.
 - `formatScore` bỏ số 0 thừa, tối đa 2 chữ số, dấu phẩy: 8,5 · 10 · 7,75. Không in số JS thô.
 - Thanh công cụ Editor (`.tt-btn`) 44×44. `QuestionBlock` (tự luận) không còn thanh công cụ tự chế: truyền `editor`.
 - Xoá câu/phần trong trình soạn đề phải qua `ConfirmDialog` (focus vào "Giữ lại").

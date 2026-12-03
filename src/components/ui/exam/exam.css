@@ -267,7 +267,7 @@
     background: var(--vt-card);
     display: flex; flex-direction: column; overflow: hidden;
 }
-.vt-essay-box:focus-within { box-shadow: inset 0 0 0 1.5px var(--vt-ink); }
+.vt-essay-box:focus-within { box-shadow: var(--vt-focus-thick); }
 .vt-essay-text {
     flex-grow: 1;
     font-family: var(--vt-font); font-size: 15px; line-height: 1.6; color: var(--vt-ink);

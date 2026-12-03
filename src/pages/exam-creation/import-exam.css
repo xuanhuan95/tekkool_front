@@ -226,7 +226,7 @@ button.vt-imp-link { background: none; border: 0; padding: 0; font: inherit; fon
 .vt-imp-choice-dot { width: 20px; height: 20px; border-radius: 999px; border: 2px solid var(--vt-ink); box-sizing: border-box; background: #fff; flex-shrink: 0; margin-top: 2px; }
 .vt-imp-choice.on .vt-imp-choice-dot { background: var(--vt-ink); }
 .vt-imp-choice b, .vt-imp-choice .vt-imp-hint { display: block; }
-.vt-imp-choice input:focus-visible + .vt-imp-choice-dot { box-shadow: var(--vt-focus); }
+.vt-imp-choice input:focus-visible + .vt-imp-choice-dot { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
 
 /* IV2 §5 Đang đọc file, §6 Lỗi tải file */
 .vt-imp-reading { display: flex; flex-direction: column; gap: 10px; }
