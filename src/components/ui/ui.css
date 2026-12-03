@@ -392,7 +392,7 @@ textarea.vt-input { line-height: 1.5; padding: 10px 12px; resize: vertical; min-
 .vt-modal-title { margin: 0; font-family: var(--vt-font-hand); font-weight: 700; font-size: 26px; line-height: 1.1; }
 .vt-modal-body { font-size: 14px; line-height: 1.5; color: var(--vt-muted);
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    margin: -3px; padding: 3px; /* room for focus rings, which overflow would clip */ }
+    margin: -5px; padding: 5px; /* 5px = focus ring (3px outline + 2px offset), which overflow would clip */ }
 .vt-modal-body p { margin: 0; }
 .vt-modal-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .vt-modal-head { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }

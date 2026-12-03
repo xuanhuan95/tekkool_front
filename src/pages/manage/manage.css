@@ -88,7 +88,7 @@
 .pk-modal .vt-modal-footer { border-top: 2px dashed var(--vt-line-option); padding-top: 12px; align-items: center; }
 @media (max-width: 640px) {
     .pk-mbody { grid-template-columns: 1fr; gap: 16px; }
-    .pk-modal .vt-modal-footer { flex-wrap: nowrap; gap: 8px; }
+    .pk-modal .vt-modal-footer { margin: 6px -22px -20px; padding: 12px 22px 16px; flex-wrap: nowrap; gap: 8px; }
     .pk-modal .vt-modal-footer .vt-btn { white-space: nowrap; }
 }
 /* Cột thao tác của danh sách gói: hai nút icon Sửa / Xoá. */
