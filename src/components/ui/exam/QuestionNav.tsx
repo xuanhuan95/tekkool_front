@@ -49,7 +49,9 @@ export function QuestionNumberStrip({questions, current, onJump, onOpenAll, clas
     }, [current]);
 
     return <nav aria-label='Đi tới câu' className={cx('vt-strip', className)}>
-        <div ref={row} className='vt-strip-cells'>
+        {/* Keyboard focus: scroll the cell fully clear of the strip edge and the "Tất cả câu" button (scroll-padding). */}
+        <div ref={row} className='vt-strip-cells'
+             onFocus={e => e.target.matches(':focus-visible') && e.target.scrollIntoView({block: 'nearest', inline: 'nearest'})}>
             {questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump}/>)}
         </div>
         {onOpenAll && <Button variant='secondary' className='vt-strip-all' icon={<IconGrid/>}

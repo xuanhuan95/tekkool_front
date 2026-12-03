@@ -58,8 +58,10 @@ a.vt-card, a.vt-card:hover, a.vt-card:focus { color: var(--vt-ink); }
 a:not([class]):focus-visible, a.vt-link:focus-visible { border-radius: 3px; }
 :is(.vt-table-scroll, .vt-draw-scroll) :focus-visible,
 :is(.vt-table-scroll, .vt-draw-scroll):focus-visible,
-.r-how summary:focus-visible, .vt-rv-sol > summary:focus-visible, .tt-math-tab:focus-visible,
-a.c-rec-row:focus-visible, .vt-qgrid-cells .vt-qcell:focus-visible, .vt-password-eye:focus-visible { outline-offset: -2px; }
+.r-how summary:focus-visible, .vt-rv-sol > summary:focus-visible,
+a.c-rec-row:focus-visible, .vt-password-eye:focus-visible { outline-offset: -2px; }
+/* Already has a 2–2.5px ink border: ring sits inside it, otherwise it paints over the border and looks unfocused. */
+.tt-math-tab:focus-visible, .vt-qcell:focus-visible { outline-offset: -5px; }
 .vt-btn--primary:focus-visible, .ui.primary.button:focus-visible { outline-offset: 3px; }
 summary:focus-visible { border-radius: 6px; }
 .vt-password-eye:focus-visible { border-radius: var(--vt-r-btn); }

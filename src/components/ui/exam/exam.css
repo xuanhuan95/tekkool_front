@@ -70,7 +70,7 @@
     overflow-x: auto;
     scrollbar-width: none;
     padding: 4px 4px;           /* room for the 44px hit areas and the focus ring */
-    scroll-padding-inline: 4px 12px; /* the focused cell stays clear of the "Tất cả câu" button */
+    scroll-padding-inline: 8px 16px; /* the focused cell and its ring stay clear of the edge and the "Tất cả câu" button */
     margin: -4px -4px;
     scroll-behavior: smooth;
 }
