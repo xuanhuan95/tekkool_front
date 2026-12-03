@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen} from '@testing-library/react';
 
 import MultipleChoice from './MultipleChoice';
 import ErrorIdentify from './ErrorIdentify';
@@ -141,5 +141,22 @@ describe('editorType: insert check box or underline (the easiest difference to l
 
         expect(area.querySelector('span.check-item')).toBeTruthy();
         expect(area.textContent).not.toMatch(/_____/);
+    });
+});
+
+// SPT-154 B2: the debounced onChange of an answer box must not drag the caret to the new-answer box.
+describe('MultipleChoice: caret stays while editing an existing answer', () => {
+    it('editing an answer does not focus the new-answer editor; Enter does', () => {
+        const {q} = renderQuestion(MultipleChoice, {answers: [{id: 'a', value: 'x'}, {id: 'b', value: 'y'}]});
+        const boxes = Array.from(document.querySelectorAll<any>('.ProseMirror'));
+        const mine = boxes[boxes.length - 3];   // answer A (question box first, then A, B, new)
+        const fresh = boxes[boxes.length - 1];
+        mine.focus();
+        vi.useFakeTimers();
+        act(() => { mine.editor.commands.insertContent('z'); });
+        act(() => { vi.advanceTimersByTime(600); });
+        vi.useRealTimers();
+        expect(document.activeElement).not.toBe(fresh);
+        expect(q.data.answers[0].value).toContain('z');
     });
 });

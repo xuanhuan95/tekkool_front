@@ -105,8 +105,6 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
 
         setNestedValue(data, `answers[id=${answerId}].value`, value);
         this.setQuestionData(data);
-
-        this.focusNewInput();
     };
 
     resetAnswerInput = () => {

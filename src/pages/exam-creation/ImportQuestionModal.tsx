@@ -13,6 +13,10 @@ import type {ImportQuestion, QuestionUnit} from './importRules';
 type Props = {
     unit: QuestionUnit;
     no: number;
+    /** Dialog title; default "Sửa câu n". */
+    title?: string;
+    /** Why Lưu câu cannot go through yet (null = ok); shown in the dialog instead of saving. */
+    check?: (questions: ImportQuestion[]) => string | null;
     /** Above the editor: the type picker and its "tách A–D" button (they change the exam at once, then this dialog is rebuilt). */
     header?: ReactNode;
     onSave: (questions: ImportQuestion[]) => void;
@@ -23,9 +27,10 @@ type Props = {
  * "Sửa câu": the editor's own question components (MultipleChoice, FillBlank, TrueFalseBlock …) on a COPY of the question.
  * They mutate `question.data` in place and say "re-render" through `setSectionState`; nothing reaches the exam until Lưu.
  */
-export default function ImportQuestionModal({unit, no, header, onSave, onClose}: Props) {
+export default function ImportQuestionModal({unit, no, title, check, header, onSave, onClose}: Props) {
     const [draft] = useState<ImportQuestion[]>(() => JSON.parse(JSON.stringify(unit.questions)));
     const uploading = useUploadStore(s => s.pending > 0);
+    const [problem, setProblem] = useState<string | null>(null);
     const [, bump] = useReducer((n: number) => n + 1, 0);
     // The editor components only read `section.questions` (by id) and write back into it.
     const section = useMemo(() => ({id: '', exam: '', name: '', question_type: '', questions: draft}), [draft]);
@@ -36,12 +41,13 @@ export default function ImportQuestionModal({unit, no, header, onSave, onClose}:
     const setPassage = (html: string) => { draft.forEach(q => { q.data.passage = html; }); bump(); };
     const patch = (id: string, data: Record<string, unknown>) => { Object.assign(draft.find(q => q.id === id)!.data, data); bump(); };
 
-    return <Modal open onClose={onClose} title={'Sửa câu ' + no} size='md' className='vt-imp-edit' showClose
+    return <Modal open onClose={onClose} title={title || 'Sửa câu ' + no} size='md' className='vt-imp-edit' showClose
                   footer={<>
                       <Button variant='secondary' onClick={onClose}>Huỷ</Button>
-                      <Button variant='primary' disabled={uploading} onClick={() => onSave(draft)}>Lưu câu</Button>
+                      <Button variant='primary' disabled={uploading} onClick={() => { const why = check?.(draft) ?? null; setProblem(why); if (!why) onSave(draft); }}>Lưu câu</Button>
                   </>}>
         {header}
+        {problem && <div role='alert' className='ui warning message'>{problem}</div>}
         {first.type === 'TrueFalse'
             ? <TrueFalseBlock unit={draft as never} onPatch={patch} onPassage={setPassage}
                               onAddStatement={() => { draft.push({id: uuid(), type: 'TrueFalse', data: {passage: first.data.passage || '', passageId}}); bump(); }}/>
