@@ -1,11 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {notify} from '../../components/ui';
 import Api from '../../services/api';
 import ImportExam from './ImportExam';
+import {emptyReason, scoreLike} from './importRules';
 
 // This screen is the only door for getting exams into the system. Guarded here:
 // the save blockers (Q12/Q13), failures that must be said out loud (duplicate check, save),
@@ -1002,6 +1003,15 @@ describe('ImportExam: chọn đề trong danh sách', () => {
 });
 
 describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () => {
+    // type into every editor of the open dialog (question, then the answers) and let the 500 ms debounce run
+    const fillEditors = () => {
+        vi.useFakeTimers();
+        document.querySelectorAll<any>('.vt-imp-edit .ProseMirror').forEach((el, i) => {
+            act(() => { el.editor.commands.insertContent('nội dung ' + i); });
+        });
+        act(() => { vi.advanceTimersByTime(600); });
+        vi.useRealTimers();
+    };
     const num = (q: any, no: number) => ({...q, source_no: no});
     const lack = (n: number[], left: number) => issue({code: 'COUNT_BELOW_STRUCTURE', level: 'error', missing: n,
         message: `Không đọc được ${n.map(x => 'Câu ' + x).join(', ')}: Phần I còn ${left}/${left + n.length} câu. Đề 1: thiếu.`});
@@ -1027,6 +1037,7 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         await loadFile(GAP, [lack([2], 2), countMismatch]);
         fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
         expect((screen.getByLabelText('Loại câu') as HTMLSelectElement).value).toBe('MultipleChoice');
+        fillEditors();
         saveEdit();
         expect(document.querySelector('.vt-imp-missing')).toBeNull();
         expect(screen.queryByText(/Không đọc được Câu 2/)).toBeNull();
@@ -1044,6 +1055,7 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         renderScreen();
         await loadFile(GAP, [lack([2], 2)]);
         fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        fillEditors();
         pickRadio(0);
         saveEdit();
         expect(saveButton().disabled).toBe(false);
@@ -1061,9 +1073,54 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         await loadFile(examOf(num(mc('Q1', 'Q1A'), 1), num(mc('Q4', 'Q4A'), 4)), [lack([2, 3], 2)]);
         expect(screen.getAllByRole('button', {name: /^Thêm Câu \d$/}).map(b => b.textContent)).toEqual(['Thêm Câu 2', 'Thêm Câu 3']);
         fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 3'}));
+        fillEditors();
         saveEdit();
         expect(screen.getAllByRole('button', {name: /^Thêm Câu \d$/}).map(b => b.textContent)).toEqual(['Thêm Câu 2']);
         expect(screen.getAllByText(/Không đọc được Câu 2: Phần I còn 3\/4 câu/).length).toBeGreaterThan(0);
         expect(screen.queryByText(/Câu 2, Câu 3/)).toBeNull();
+    });
+
+    it('B3: Lưu câu on an empty question is stopped with a message; an empty answer too', async () => {
+        mockPost();
+        renderScreen();
+        await loadFile(GAP, [lack([2], 2)]);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        saveEdit();
+        expect(screen.getByRole('alert').textContent).toContain('Chưa có nội dung câu hỏi');
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(document.querySelectorAll('.vt-imp-missing')).toHaveLength(1);
+        expect(emptyReason([{id: 'x', type: 'MultipleChoice', data: {question: '<p>Q</p>', answers: [{id: 'a', value: '<p></p>'}]}}])).toContain('đáp án');
+        expect(emptyReason([{id: 'x', type: 'MultipleChoice', data: {question: '<p>Q</p>', answers: [{id: 'a', value: '1'}]}}])).toBeNull();
+    });
+
+    it('B4: the card right after "Thiếu Câu 2" is Câu 3, and with two gaps it follows both', async () => {
+        mockPost();
+        renderScreen();
+        await loadFile(examOf(num(mc('Q1', 'Q1A'), 1), num(mc('Q4', 'Q4A'), 4)), [lack([2, 3], 2)]);
+        const bs = Array.from(document.querySelectorAll('.vt-imp-col b')).map(b => b.textContent).filter(t => /^Câu \d$/.test(t || ''));
+        expect(bs).toEqual(['Câu 1', 'Câu 2', 'Câu 3', 'Câu 4']);
+    });
+
+    it('B1: the added question takes the score of its Phần; TrueFalse is 4 × the ý score', () => {
+        const q = (type: string, max_score: unknown) => ({id: 'a', type, data: {max_score}}) as any;
+        expect(scoreLike(q('MultipleChoice', 0.25), 'MultipleChoice')).toBe(0.25);
+        expect(scoreLike(q('MultipleChoice', 0.25), 'FreeAnswer')).toBe(0.25);
+        expect(scoreLike(q('TrueFalse', 0.25), 'TrueFalse')).toBe(0.25);
+        expect(scoreLike(q('TrueFalse', 0.25), 'MultipleChoice')).toBe(1);
+        expect(scoreLike(q('MultipleChoice', undefined), 'MultipleChoice')).toBeUndefined();
+    });
+
+    it('B1: Lưu câu keeps max_score in the payload of the bank save', async () => {
+        const sent = mockPost();
+        renderScreen();
+        const withScore = (id: string, no: number) => { const x = num(mc(id, id + 'A'), no); x.data.max_score = 0.25; return x; };
+        await loadFile(examOf(withScore('Q1', 1), withScore('Q3', 3)), [lack([2], 2)]);
+        fireEvent.click(screen.getByRole('button', {name: 'Thêm Câu 2'}));
+        fillEditors();
+        pickRadio(0);
+        saveEdit();
+        fireEvent.click(saveButton());
+        await screen.findByText('Đã nhập 1 đề vào ngân hàng');
+        expect(sent[0].sections[0].questions.map((x: any) => x.data.max_score)).toEqual([0.25, 0.25, 0.25]);
     });
 });

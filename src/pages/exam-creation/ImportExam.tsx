@@ -20,7 +20,7 @@ import {errorText, formatDecimal} from '../../lib/format';
 import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import {
     plain as plainText, applyPasted, badTrueFalse, countQuestions, examIssues, fileProblem, importErrorText, isBadTrueFalse, isChoice,
-    hasSharedInfo, isClusterQuestion, withoutRepeats, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit, insertUnit, withoutFilled,
+    hasSharedInfo, isClusterQuestion, withoutRepeats, isMissingKey, isSevere, issueKey, missingKeys, missingNumbers, missingTfStatements, numberedUnits, partRows, patchData, patchQuestion, removeQuestions, replaceUnit, insertUnit, withoutFilled, emptyReason, scoreLike,
     sourceNumbering, saveBlocker, setPassage, setType, splitOptions, toUnits, withShownCounts, TRUE_FALSE_STATEMENTS,
     type DuplicateInfo, type ImportIssue, type ImportQuestion, type ImportedExam, type PastedAnswers, type QuestionUnit, type Stash,
 } from './importRules';
@@ -203,12 +203,14 @@ function AddMissing({no, like, onAdd}: {no: number; like: ImportQuestion; onAdd:
     const unit = useMemo<QuestionUnit>(() => {
         const made = type === 'TrueFalse' ? Default.trueFalseGroup('', '') : [Default.question(type, '', '')];
         // a pick-one question starts with the 4 empty answers A–D (artboard add-question)
-        const data = (q: {data: Record<string, any>}) => type === 'MultipleChoice' ? {...q.data, answers: ['A', 'B', 'C', 'D'].map(() => ({id: uuid(), value: ''}))} : q.data;
+        const score = scoreLike(like, type);   // B1: worth what the other questions of its Phần are
+        const data = (q: {data: Record<string, any>}) => ({...q.data, ...(score && {max_score: score}),
+            ...(type === 'MultipleChoice' && {answers: ['A', 'B', 'C', 'D'].map(() => ({id: uuid(), value: ''}))})});
         return {id: made[0].id, questions: made.map(q => ({id: q.id, type: q.type, data: data(q)}))};
-    }, [type, open]);
+    }, [type, open, like]);
     return <>
         <Button variant='secondary' size='sm' className='vt-imp-missing-add' icon={<icons.IconPlus/>} onClick={() => setOpen(true)}>Thêm Câu {no}</Button>
-        {open && <ImportQuestionModal key={type} unit={unit} no={no} title={'Thêm Câu ' + no}
+        {open && <ImportQuestionModal key={type} unit={unit} no={no} title={'Thêm Câu ' + no} check={emptyReason}
             onSave={next => { setOpen(false); onAdd(next.map(q => ({...q, source_no: no}))); }} onClose={() => setOpen(false)}
             header={<div className='vt-imp-edit-head'><Select label='Loại câu' value={type} onChange={ev => setType(ev.target.value)} options={QUESTION_TYPES}/></div>}/>}
     </>;
@@ -255,8 +257,10 @@ function ExamBody({exam, edit, duplicates, dups, issues, renumbered, onRenumber,
                 const showPassage = !prev || prev.questions[0].data.passageId !== u.questions[0].data.passageId
                     || !u.questions[0].data.passageId;
                 const mine = issues.filter(x => x.question_id && u.questions.some(q => q.id === x.question_id));
+                const lacking = gaps.filter(g => g.beforeId === u.id);
+                no += lacking.length;   // B4: the card after "Thiếu Câu 9" is Câu 10
                 return <div key={u.id} className='vt-imp-col'>
-                    {gaps.filter(g => g.beforeId === u.id).map(g => <div key={g.no} className='vt-imp-missing'>
+                    {lacking.map(g => <div key={g.no} className='vt-imp-missing'>
                         <Badge tone='err'>Thiếu</Badge><span><b>Câu {g.no}</b> có trong file Word nhưng hệ thống không đọc được.</span>
                         <AddMissing no={g.no} like={u.questions[0]} onAdd={next => edit(e => insertUnit(e, u.id, next))}/>
                     </div>)}

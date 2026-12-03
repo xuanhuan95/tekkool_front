@@ -326,6 +326,24 @@ export const insertUnit = (exam: ImportedExam, beforeId: string, next: ImportQue
     }),
 });
 
+/** SPT-154 B3: why a hand-typed question cannot be saved yet (null = fine): no question text, or an answer box left empty. */
+export function emptyReason(draft: ImportQuestion[]): string | null {
+    const has = (html?: string) => !!plain(html) || /<img/i.test(html || '');
+    for (const q of draft) {
+        if (!isClusterQuestion(q) && !has(q.data.question)) return 'Chưa có nội dung câu hỏi.';
+        if (isChoice(q) && (q.data.answers || []).some((a: {value?: string}) => !has(a.value))) return 'Còn đáp án để trống — điền hoặc xoá đáp án đó.';
+    }
+    return null;
+}
+
+/** SPT-154 B1: a hand-typed question is worth what the others of its Phần are: `like` is one of them (a TrueFalse group = 4 × its ý). */
+export function scoreLike(like: ImportQuestion, type: string): number | undefined {
+    const one = Number(like.data.max_score);
+    if (!like.data.max_score || !(one > 0)) return undefined;
+    const whole = like.type === 'TrueFalse' ? one * TRUE_FALSE_STATEMENTS : one;
+    return type === 'TrueFalse' ? whole / TRUE_FALSE_STATEMENTS : whole;
+}
+
 /**
  * SPT-154: after the teacher adds "Câu n", the BE warnings "Không đọc được Câu n" (and the count / number-jump ones of that Phần) are stale.
  * Numbers now present as `source_no` leave `missing` (the first sentence follows the new count); a Phần with none left loses its count warnings too.

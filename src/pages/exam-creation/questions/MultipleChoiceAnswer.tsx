@@ -40,8 +40,6 @@ export default class MultipleChoiceAnswer extends React.Component<Props> {
 
         if (value) updateAnswer(answerId, value);
         else removeAnswer(answerId);
-
-        this.props.focusNewInput();
     };
 
     handleEnter = ({keyCode}: {keyCode: number}) => {
@@ -51,6 +49,8 @@ export default class MultipleChoiceAnswer extends React.Component<Props> {
             this.me.current.medium.setContent(value);
 
             this.updateAnswer();
+            // only Enter moves on to the new-answer box; the debounced onChange must never steal the caret (SPT-154 B2)
+            this.props.focusNewInput();
         }
     };
 
