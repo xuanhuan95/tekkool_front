@@ -2,7 +2,7 @@ import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter, useLocation, useNavigate} from 'react-router-dom';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import AppStatus from './AppStatus';
+import AppStatus, {NewVersionBar} from './AppStatus';
 import {fetchMaintenance, fetchServerVersion, isNewVersion, reloadOnceOnPreloadError} from '../lib/appStatus';
 
 const reply = (body: unknown, ok = true) => ({ok, json: async () => body}) as Response;
@@ -136,5 +136,29 @@ describe('<AppStatus>', () => {
         await new Promise(r => setTimeout(r, 20));
         expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
         expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls);
+    });
+});
+
+describe('<NewVersionBar> --vt-dock với thanh sticky', () => {
+    afterEach(() => { document.body.innerHTML = ''; });
+    // jsdom không có layout: giả lập vị trí, bottom và chiều cao của dòng sticky.
+    const mountRow = (rectBottom: number) => {
+        const row = document.createElement('div');
+        row.className = 'r-row--me';
+        row.style.position = 'sticky'; row.style.bottom = '76px';
+        row.getClientRects = () => [{}] as unknown as DOMRectList;
+        row.getBoundingClientRect = () => ({top: rectBottom - 52, bottom: rectBottom, height: 52}) as DOMRect;
+        document.body.appendChild(row);
+    };
+    const dock = () => (screen.getByRole('status') as HTMLElement).style.getPropertyValue('--vt-dock');
+
+    it('đang dính đáy → bottom + chiều cao; cuộn khỏi đáy → 0; đo lại khi cuộn', async () => {
+        mountRow(window.innerHeight - 76);
+        render(<NewVersionBar onDismiss={() => {}}/>);
+        expect(dock()).toBe('128px');
+        document.querySelector<HTMLElement>('.r-row--me')!.getBoundingClientRect =
+            () => ({top: 100, bottom: 152, height: 52}) as DOMRect;
+        await act(async () => { fireEvent.scroll(window); await new Promise(r => requestAnimationFrame(() => r(null))); });
+        expect(dock()).toBe('0px');
     });
 });

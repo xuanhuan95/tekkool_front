@@ -51,13 +51,21 @@ export function MaintenanceScreen({message, inExam: exam, onRetry}: {message: st
     </div>;
 }
 
-/** Height of the fixed bars at the bottom of the screen (bottom nav, import save bar, ranking "me" row) so the card sits above them. */
+/**
+ * Height of the bars at the bottom of the screen (bottom nav, import save bar, ranking "me" row) so the card sits above them.
+ * Fixed bar: from its top to the viewport bottom. Sticky bar: only while it is stuck to the bottom (then `bottom` + its height).
+ */
 const FIXED_BARS = '.vt-bottomnav, .vt-imp-bar, .r-row--me';
 const dockHeight = () => {
     let dock = 0;
     document.querySelectorAll(FIXED_BARS).forEach(el => {
-        if (getComputedStyle(el).position === 'fixed' && el.getClientRects().length) {
-            dock = Math.max(dock, window.innerHeight - el.getBoundingClientRect().top);
+        if (!el.getClientRects().length) return;
+        const {position, bottom} = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        if (position === 'fixed') dock = Math.max(dock, window.innerHeight - rect.top);
+        else if (position === 'sticky') {
+            const offset = parseFloat(bottom) || 0;
+            if (rect.bottom >= window.innerHeight - offset - 1) dock = Math.max(dock, offset + rect.height);
         }
     });
     return Math.max(0, Math.round(dock));
@@ -74,10 +82,17 @@ export function NewVersionBar({onDismiss}: {onDismiss: () => void}) {
         if (!el) return;
         const apply = () => el.style.setProperty('--vt-dock', dockHeight() + 'px');
         apply();
+        // Sticky bars start/stop sticking while scrolling: re-measure at most once per frame.
+        let frame = 0;
+        const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; apply(); }); };
+        window.addEventListener('scroll', onScroll, {passive: true});
         const watch = new MutationObserver(apply);
         watch.observe(document.body, {childList: true, subtree: true});
         window.addEventListener('resize', apply);
-        return () => { watch.disconnect(); window.removeEventListener('resize', apply); };
+        return () => {
+            watch.disconnect(); window.removeEventListener('resize', apply);
+            window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame);
+        };
     }, []);
     return <div className='vt-nv' role='status' ref={ref}>
         <span className='vt-nv-icon'>
