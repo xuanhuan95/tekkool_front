@@ -377,7 +377,7 @@ textarea.vt-input { line-height: 1.5; padding: 10px 12px; resize: vertical; min-
     width: 100%;
     max-width: 440px;
     max-height: calc(100dvh - 40px);
-    overflow-y: auto;
+    overflow: hidden; /* only .vt-modal-body scrolls; head and footer stay put */
     background: var(--vt-card);
     color: var(--vt-ink);
     font-family: var(--vt-font);
@@ -390,10 +390,12 @@ textarea.vt-input { line-height: 1.5; padding: 10px 12px; resize: vertical; min-
 .vt-modal--md { max-width: 560px; }
 .vt-modal--lg { max-width: 760px; }
 .vt-modal-title { margin: 0; font-family: var(--vt-font-hand); font-weight: 700; font-size: 26px; line-height: 1.1; }
-.vt-modal-body { font-size: 14px; line-height: 1.5; color: var(--vt-muted); }
+.vt-modal-body { font-size: 14px; line-height: 1.5; color: var(--vt-muted);
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    margin: -5px; padding: 5px; /* 5px = focus ring (3px outline + 2px offset), which overflow would clip */ }
 .vt-modal-body p { margin: 0; }
-.vt-modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-.vt-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.vt-modal-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.vt-modal-head { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .vt-overlay--sheet { align-items: flex-end; padding: 0; }
 .vt-overlay--sheet .vt-modal {
     max-width: 640px;

@@ -3,7 +3,7 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import {useState} from 'react';
 
 import Button from './Button';
-import {ConfirmDialog} from './Modal';
+import Modal, {ConfirmDialog} from './Modal';
 import {PasswordField, TextField} from './Field';
 import {SegmentedControl, Tabs} from './Tabs';
 import ProgressBar from './ProgressBar';
@@ -118,6 +118,18 @@ describe('ConfirmDialog', () => {
         fireEvent.click(opener);
         fireEvent.click(screen.getByRole('button', {name: 'Huỷ'}));
         expect(opener).toHaveFocus();
+    });
+});
+
+describe('Modal with long content', () => {
+    it('title, ✕ and footer sit outside the scrolling body (.vt-modal-body, overflow checked in the browser run)', () => {
+        render(<Modal open onClose={() => {}} title='Sửa câu' showClose footer={<button>Lưu</button>}>
+            {Array.from({length: 80}, (_, i) => <p key={i}>Dòng {i}</p>)}
+        </Modal>);
+        const body = document.querySelector('.vt-modal-body')!;
+        expect(body).toHaveTextContent('Dòng 79');
+        for (const el of [screen.getByRole('heading', {name: 'Sửa câu'}), screen.getByRole('button', {name: 'Đóng'}), screen.getByRole('button', {name: 'Lưu'})])
+            expect(body.contains(el)).toBe(false);
     });
 });
 
