@@ -1,8 +1,8 @@
-import {render, screen, waitFor} from '@testing-library/react';
-import {MemoryRouter, useLocation} from 'react-router-dom';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {MemoryRouter, useLocation, useNavigate} from 'react-router-dom';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import AppStatus from './AppStatus';
+import AppStatus, {NewVersionBar} from './AppStatus';
 import {fetchMaintenance, fetchServerVersion, isNewVersion, reloadOnceOnPreloadError} from '../lib/appStatus';
 
 const reply = (body: unknown, ok = true) => ({ok, json: async () => body}) as Response;
@@ -92,7 +92,7 @@ describe('<AppStatus>', () => {
         expect(Child).not.toHaveBeenCalled();
     });
 
-    it('không bảo trì: hiện app, không dải', async () => {
+    it('không bảo trì: hiện app, không thẻ', async () => {
         vi.stubGlobal('fetch', fake({}));
         mount('/');
         expect(await screen.findByText('nội dung app')).toBeInTheDocument();
@@ -100,7 +100,7 @@ describe('<AppStatus>', () => {
         expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
     });
 
-    it('phiên bản khác: hiện dải ở màn thường, không hiện trong phòng thi', async () => {
+    it('phiên bản khác: hiện thẻ ở màn thường, không hiện trong phòng thi', async () => {
         const f = fake({'/version.json': reply({version: 'server-newer'})});
         vi.stubGlobal('fetch', f);
         const a = mount('/');
@@ -110,5 +110,55 @@ describe('<AppStatus>', () => {
         await waitFor(() => expect(f).toHaveBeenCalled());
         await new Promise(r => setTimeout(r, 20));
         expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
+    });
+
+    it('✕ ẩn thẻ; lần kiểm sau (quay lại tab) vẫn hiện lại nếu chưa tải lại', async () => {
+        const f = fake({'/version.json': reply({version: 'server-newer'})});
+        vi.stubGlobal('fetch', f);
+        mount('/');
+        expect(await screen.findByText('Đã có phiên bản mới')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Ẩn thông báo'}));
+        expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
+        await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+        expect(await screen.findByText('Đã có phiên bản mới')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Tải lại'})).toBeInTheDocument();
+    });
+
+    it('✕ rồi đổi trang: thẻ vẫn ẩn, không gọi thêm version.json', async () => {
+        const f = fake({'/version.json': reply({version: 'server-newer'})});
+        vi.stubGlobal('fetch', f);
+        const Go = () => { const nav = useNavigate(); return <button onClick={() => nav('/exams')}>đi</button>; };
+        render(<MemoryRouter initialEntries={['/']}><AppStatus><Go/></AppStatus></MemoryRouter>);
+        await screen.findByText('Đã có phiên bản mới');
+        fireEvent.click(screen.getByRole('button', {name: 'Ẩn thông báo'}));
+        const calls = (f as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
+        fireEvent.click(screen.getByText('đi'));
+        await new Promise(r => setTimeout(r, 20));
+        expect(screen.queryByText('Đã có phiên bản mới')).toBeNull();
+        expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls);
+    });
+});
+
+describe('<NewVersionBar> --vt-dock với thanh sticky', () => {
+    afterEach(() => { document.body.innerHTML = ''; });
+    // jsdom không có layout: giả lập vị trí, bottom và chiều cao của dòng sticky.
+    const mountRow = (rectBottom: number) => {
+        const row = document.createElement('div');
+        row.className = 'r-row--me';
+        row.style.position = 'sticky'; row.style.bottom = '76px';
+        row.getClientRects = () => [{}] as unknown as DOMRectList;
+        row.getBoundingClientRect = () => ({top: rectBottom - 52, bottom: rectBottom, height: 52}) as DOMRect;
+        document.body.appendChild(row);
+    };
+    const dock = () => (screen.getByRole('status') as HTMLElement).style.getPropertyValue('--vt-dock');
+
+    it('đang dính đáy → bottom + chiều cao; cuộn khỏi đáy → 0; đo lại khi cuộn', async () => {
+        mountRow(window.innerHeight - 76);
+        render(<NewVersionBar onDismiss={() => {}}/>);
+        expect(dock()).toBe('128px');
+        document.querySelector<HTMLElement>('.r-row--me')!.getBoundingClientRect =
+            () => ({top: 100, bottom: 152, height: 52}) as DOMRect;
+        await act(async () => { fireEvent.scroll(window); await new Promise(r => requestAnimationFrame(() => r(null))); });
+        expect(dock()).toBe('0px');
     });
 });

@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 
 import {Loading} from './ui';
-import {Button, Card} from './ui';
+import {Button, Card, IconButton, icons} from './ui';
 import {POLL_MS, fetchMaintenance, fetchServerVersion, isNewVersion} from '../lib/appStatus';
 import type {Maintenance} from '../lib/appStatus';
 import '../pages/auth/auth.css';
@@ -51,28 +51,74 @@ export function MaintenanceScreen({message, inExam: exam, onRetry}: {message: st
     </div>;
 }
 
-/** Dải "Đã có phiên bản mới" (APP-new-version-banner): trên cùng, không tự tải lại. */
-export function NewVersionBar() {
-    return <div className='vt-nv' role='status'>
-        <span className='vt-nv-text'>
+/**
+ * Height of the bars at the bottom of the screen (bottom nav, import save bar, ranking "me" row) so the card sits above them.
+ * Fixed bar: from its top to the viewport bottom. Sticky bar: only while it is stuck to the bottom (then `bottom` + its height).
+ */
+const FIXED_BARS = '.vt-bottomnav, .vt-imp-bar, .r-row--me';
+const dockHeight = () => {
+    let dock = 0;
+    document.querySelectorAll(FIXED_BARS).forEach(el => {
+        if (!el.getClientRects().length) return;
+        const {position, bottom} = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        if (position === 'fixed') dock = Math.max(dock, window.innerHeight - rect.top);
+        else if (position === 'sticky') {
+            const offset = parseFloat(bottom) || 0;
+            if (rect.bottom >= window.innerHeight - offset - 1) dock = Math.max(dock, offset + rect.height);
+        }
+    });
+    return Math.max(0, Math.round(dock));
+};
+
+/**
+ * Thẻ "Đã có phiên bản mới" (APP-new-version-banner): dính màn hình, không đẩy nội dung, không tự tải lại.
+ * `--vt-dock` = chiều cao thanh cố định ở đáy (đo lại khi đổi cỡ màn hình / đổi trang); thẻ nằm trên thanh đó.
+ */
+export function NewVersionBar({onDismiss}: {onDismiss: () => void}) {
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const apply = () => el.style.setProperty('--vt-dock', dockHeight() + 'px');
+        apply();
+        // Sticky bars start/stop sticking while scrolling: re-measure at most once per frame.
+        let frame = 0;
+        const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; apply(); }); };
+        window.addEventListener('scroll', onScroll, {passive: true});
+        const watch = new MutationObserver(apply);
+        watch.observe(document.body, {childList: true, subtree: true});
+        window.addEventListener('resize', apply);
+        return () => {
+            watch.disconnect(); window.removeEventListener('resize', apply);
+            window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame);
+        };
+    }, []);
+    return <div className='vt-nv' role='status' ref={ref}>
+        <span className='vt-nv-icon'>
             <svg width='18' height='18' strokeWidth='2.4' {...svg}><path d='M20 12a8 8 0 1 1-2.5-5.8'/><path d='M20 4v5h-5'/></svg>
-            Đã có phiên bản mới
         </span>
-        <Button onClick={() => window.location.reload()}>Tải lại</Button>
+        <span className='vt-nv-text'>Đã có phiên bản mới</span>
+        <Button variant='primary' onClick={() => window.location.reload()}>Tải lại</Button>
+        <IconButton label='Ẩn thông báo' icon={<icons.IconClose size={18}/>} tipEnd onClick={onDismiss}/>
     </div>;
 }
 
 /**
  * Wraps the whole app. Every 60 s, and when the tab becomes visible again, reads /maintenance.json and
- * /version.json: maintenance on → maintenance screen instead of the app; build id changed → bar on top
- * (never during an exam; it appears after submitting because the result page is not `/do-exam/`).
+ * /version.json: maintenance on → maintenance screen instead of the app; build id changed → fixed card
+ * (✕ hides it only until the next check; never during an exam; it appears after submitting because the result page is not `/do-exam/`).
  */
 export default function AppStatus({children}: {children: ReactNode}) {
     const {pathname} = useLocation();
     const navigate = useNavigate();
+    // Keep the latest navigate without making `check` (and its effect) re-run on every route change.
+    const navigateRef = useRef(navigate);
+    navigateRef.current = navigate;
     const pausedExam = useRef<string | null>(null);
     const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
     const [stale, setStale] = useState(false);
+    const [dismissed, setDismissed] = useState(false);
     const [checked, setChecked] = useState(false);
 
     const check = useCallback(async () => {
@@ -82,12 +128,12 @@ export default function AppStatus({children}: {children: ReactNode}) {
         if (!m && pausedExam.current) {
             const id = pausedExam.current;
             pausedExam.current = null;
-            navigate('/exams/' + id, {replace: true});
+            navigateRef.current('/exams/' + id, {replace: true});
         }
         setMaintenance(m);
         setChecked(true);
-        if (isNewVersion(v)) setStale(true);
-    }, [navigate]);
+        if (isNewVersion(v)) { setStale(true); setDismissed(false); }
+    }, []);
 
     useEffect(() => {
         check();
@@ -104,7 +150,7 @@ export default function AppStatus({children}: {children: ReactNode}) {
     // an attempt during maintenance. Fetch errors/timeouts resolve to null, so this never hangs.
     if (!checked) return <Loading variant='boot'/>;
     return <>
-        {stale && !exam && <NewVersionBar/>}
+        {stale && !dismissed && !exam && <NewVersionBar onDismiss={() => setDismissed(true)}/>}
         {children}
     </>;
 }

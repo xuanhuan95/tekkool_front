@@ -15,6 +15,6 @@ Code: `src/lib/appStatus.ts` (logic thuần), `src/components/AppStatus.tsx` (+ 
 
 ## Phiên bản mới
 - `vite.config.js` sinh `dist/version.json` = `{"version": "<mã>"}` và nhúng cùng mã vào bundle (`__APP_VERSION__`). Mã: biến môi trường `APP_VERSION` → git sha → thời điểm build (Docker build không có `.git`, nên rơi về thời điểm build; vẫn khác nhau mỗi lần build).
-- Cùng nhịp 60 giây, so `/version.json` với `__APP_VERSION__`. Khác → dải "Đã có phiên bản mới" + nút "Tải lại" (không tự tải lại). Không hiện trong phòng thi; nộp xong sang trang kết quả thì hiện.
+- Cùng nhịp 60 giây, so `/version.json` với `__APP_VERSION__`. Khác → thẻ "Đã có phiên bản mới" + nút "Tải lại" (không tự tải lại). Thẻ `position: fixed` (luôn thấy khi cuộn, không đẩy nội dung): ≥1024px góc dưới phải, 2 dòng; <1024px sát đáy, lề 16px. Nằm trên thanh cố định ở đáy (`.vt-bottomnav`, `.vt-imp-bar`) nhờ biến `--vt-dock` do `NewVersionBar` đo; thêm thanh cố định mới ở đáy thì thêm selector vào `FIXED_BARS`. ✕ chỉ ẩn đến lần kiểm sau (60 giây / quay lại tab), chưa tải lại thì hiện lại. Không hiện trong phòng thi; nộp xong sang trang kết quả thì hiện.
 - `vite:preloadError` (chunk cũ đã bị xoá sau deploy): tự `location.reload()` **một lần** mỗi phiên tab, chặn lặp bằng `sessionStorage`. Storage bị chặn thì không tải lại.
 - Dev server không có `version.json` → không bao giờ hiện dải.
