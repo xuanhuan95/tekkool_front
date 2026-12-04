@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 
 import {Editor} from './Editor';
-import {SHORTCUTS, fromMathlive, inShortScript} from './MathDialog';
+import {SHORTCUTS, atScriptEnd, wordShortcuts} from './MathDialog';
 
 // MathLive needs a real browser (shadow DOM, layout): the dialog test drives a fake field instead.
 const insert = vi.fn();
@@ -154,35 +154,62 @@ describe('Hộp chèn bảng và hộp công thức (SPT-116 vòng sửa)', () =
     });
 });
 
-describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 2)', () => {
-    it('B2: dx / ee / ii của MathLive được đổi về d, e, i thường để KaTeX hiểu', async () => {
-        expect(fromMathlive('f\\left(x\\right)\\differentialD x')).toBe('f\\left(x\\right)\\mathrm{d}x');
-        expect(fromMathlive('\\exponentialE^{x}+\\imaginaryI')).toBe('e^{x}+i');
-        const onChange = vi.fn();
-        const {dlg} = await openMath(<Editor variant='student' onChange={onChange}/>);
-        await act(async () => { field.value = 'y=\\differentialD x'; (field as unknown as HTMLElement).dispatchEvent(new Event('input')); });
-        expect(within(dlg).queryByRole('alert')).toBeNull();
-        expect(insertBtn(dlg)).toBeEnabled();
-    });
+describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
+    const type = async (latex: string) => {
+        cleanup();
+        const {dlg} = await openMath(<Editor variant='student'/>);
+        await act(async () => { field.value = latex; (field as unknown as HTMLElement).dispatchEvent(new Event('input')); });
+        return dlg;
+    };
 
-    it('B3, N4: log, int, sum chỉ ra ký hiệu, không kèm ô trống hay chỉ số', async () => {
-        expect(SHORTCUTS).toEqual({log: '\\log', int: '\\int', sum: '\\sum'});
+    it('V2-d, V2-e: dx, dy, ee, ii, dt, jj không còn là shortcut (gõ ra chữ thường); lim, prod chỉ ra ký hiệu', async () => {
+        const base = {dx: {value: '\\differentialD x'}, ee: {value: '\\exponentialE'}, ii: {value: '\\imaginaryI'}, dy: 1, dt: 1, jj: 1, lim: '\\lim_{#?\\to#?}', prod: '\\prod_{#?}^{#?}', pi: '\\pi'};
+        expect(wordShortcuts(base)).toEqual({...SHORTCUTS, pi: '\\pi'});
+        expect(SHORTCUTS).toEqual({log: '\\log', int: '\\int', sum: '\\sum', lim: '\\lim', prod: '\\prod'});
         await openMath(<Editor variant='student'/>);
         expect(field.inlineShortcuts).toMatchObject(SHORTCUTS);
+        expect(field.inlineShortcuts).not.toHaveProperty('ee');
+        // what MathLive then writes for `dy/dx`, `x<=ee`, `lim_(x->0)` is valid for KaTeX: insert enabled, no error
+        for (const l of ['\\frac{dy}{dx}', 'x\\le ee', 'x\\to ii', '\\lim_{\\left(x\\to0\\right)}', '\\prod_1^{n}']) {
+            const dlg = await type(l);
+            expect(within(dlg).queryByRole('alert'), l).toBeNull();
+            expect(insertBtn(dlg), l).toBeEnabled();
+        }
     });
 
-    it('N3: toán tử gõ trong chỉ số / mũ một ký tự thì thoát ra ngoài trước', async () => {
-        expect(['x_1', 'x^{2}', 'a_n', '\\int_0^1', 'x_\\alpha'].every(inShortScript)).toBe(true);
-        expect(['x', 'x_{12}', 'x^2y', '\\frac{a}{b}'].some(inShortScript)).toBe(false);
+    // The caret's atom, as MathLive's tree gives it (recorded from the real field): a script branch is [first, c1, c2…].
+    const inScript = (branch: 'subscript' | 'superscript', chars: string[]) => {
+        const list = ['first', ...chars], parent = {branch: (b: string) => b === branch ? list : undefined};
+        return chars.map((value, i) => ({parentBranch: branch, isLastSibling: i === chars.length - 1, value, parent}));
+    };
+    const root = (value: string, last = true) => ({parentBranch: 'body', isLastSibling: last, value, parent: {branch: () => undefined}});
+    const atCaret = async (atom: unknown, key: string) => {
+        cleanup();
         await openMath(<Editor variant='student'/>);
-        const press = (key: string) => fireEvent.keyDown(field as unknown as HTMLElement, {key});
-        Object.assign(field, {value: 'x_1', position: 3, lastOffset: 4});
-        press('+');
-        expect(exec).toHaveBeenCalledWith('moveToNextChar');
+        Object.assign(field, {_mathfield: {model: {position: 3, at: () => atom}}});
         exec.mockClear();
-        press('a'); // a letter stays in the script
-        Object.assign(field, {value: 'x_{12}'}); press('+'); // two characters: stays
-        Object.assign(field, {value: 'x_1', position: 4}); press('+'); // already outside
-        expect(exec).not.toHaveBeenCalled();
+        fireEvent.keyDown(field as unknown as HTMLElement, {key});
+        return exec.mock.calls.some(c => c[0] === 'moveToNextChar');
+    };
+
+    it('N3 (V2-a): thoát chỉ số theo vị trí con trỏ, không theo cuối công thức', () => {
+        const x1 = inScript('subscript', ['1'])[0], sq = inScript('superscript', ['2'])[0];
+        expect([x1, sq].every(atScriptEnd)).toBe(true);
+        // `ab_1` rồi Home: con trỏ ở đầu công thức (atom "first" của thân), `+` không được nhảy
+        expect(atScriptEnd({parentBranch: 'body', isLastSibling: false, value: undefined, parent: {branch: () => undefined}})).toBe(false);
+        expect(atScriptEnd(root('b', false))).toBe(false);
+        expect(atScriptEnd(inScript('subscript', ['1', '2'])[1])).toBe(false); // x_{12}: hai ký tự
+        expect(atScriptEnd(inScript('subscript', ['1', '2'])[0])).toBe(false); // giữa chỉ số
+        expect(atScriptEnd(inScript('superscript', ['−'])[0])).toBe(false); // e^-
+        expect(atScriptEnd(undefined)).toBe(false);
+    });
+
+    it('N3 gõ phím: `ab_1` Home `+` ở lại; `(x_1+x_2)^2` thoát ở mọi tầng; `e^-(x+1)` giữ dấu trừ; < > * thoát, / không', async () => {
+        expect(await atCaret(root('a', false), '+')).toBe(false); // ab_1, Home, +
+        expect(await atCaret(inScript('subscript', ['1'])[0], '+')).toBe(true); // (x_1+, trong ngoặc: cùng cấu trúc ở mọi tầng
+        expect(await atCaret(inScript('subscript', ['2'])[0], ')')).toBe(true); // (x_1+x_2)
+        expect(await atCaret(inScript('superscript', ['−'])[0], '(')).toBe(false); // e^-(
+        for (const k of ['<', '>', '*', '=', ',']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(true);
+        for (const k of ['/', 'a', '1']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(false);
     });
 });

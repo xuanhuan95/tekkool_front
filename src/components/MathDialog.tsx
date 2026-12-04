@@ -61,15 +61,29 @@ const fromCe = (s: string) => s.replace(/^\s*\\ce\{([\s\S]*)\}\s*$/, '$1');
 
 /** MathLive writes an unfilled slot as `\placeholder{}`, which KaTeX does not know: draw it as an empty box. */
 export const toKatex = (latex: string) => latex.replace(/\\placeholder(\[[^\]]*\])?\{[^}]*\}/g, '\\square');
-/** MathLive writes dx / ee / ii as \\differentialD, \\exponentialE, \\imaginaryI, which KaTeX does not know: store them as plain upright d, e, i. */
-export const fromMathlive = (latex: string) => latex.replace(/\\differentialD\s?/g, '\\mathrm{d}').replace(/\\exponentialE\s?/g, 'e').replace(/\\imaginaryI\s?/g, 'i');
+/** MathLive's defaults turn `log`, `int`, `sum`, `lim`, `prod` into symbols with empty slots that break `log_2 x`, `int_0^1`, `lim_(x->0)`; here they only give the symbol (bounds come from the templates).
+ *  `dx`, `dy`, `dt`, `ee`, `ii`, `jj` become \\differentialD/\\exponentialE/… (KaTeX does not know them, and they glue to the command before: `\\lee`): removed, they stay plain letters. */
+export const SHORTCUTS = {log: '\\log', int: '\\int', sum: '\\sum', lim: '\\lim', prod: '\\prod'};
+export const REMOVED_SHORTCUTS = ['dx', 'dy', 'dt', 'ee', 'ii', 'jj'];
+export const wordShortcuts = <T extends object>(base: T) => {
+    const out: Record<string, unknown> = {...base, ...SHORTCUTS};
+    REMOVED_SHORTCUTS.forEach(k => delete out[k]);
+    return out as T;
+};
 
-/** MathLive's defaults add empty slots (`log` → `\\log_{#?}`, `int` → `\\int_{#?}^{#?}`) that break `log_2 x`, `int_0^1`; here they only give the symbol. Bounds come from the templates. */
-export const SHORTCUTS = {log: '\\log', int: '\\int', sum: '\\sum'};
-
-/** True when the formula ends inside a one-character subscript/superscript (`x_1`, `x^{2}`), where an operator should step out of it, as Word does. */
-export const inShortScript = (latex: string) => /[_^](?:\{(?:[^{}\\]|\\[a-zA-Z]+)\}|[^{}\\]|\\[a-zA-Z]+)$/.test(latex);
-const LEAVE_KEYS = ['+', '-', '=', ',', '(', ')', '^', '_'];
+type Atom = {parentBranch?: unknown; isLastSibling?: boolean; value?: unknown; parent?: {branch: (b: string) => unknown[] | undefined}};
+/** Typing an operator right at the end of a subscript/superscript with exactly one character (`x_1`, `x^2`) steps out of it first, as Word does.
+ *  Decided by the caret's place in MathLive's tree (any depth: in brackets, roots, fractions), not by the end of the formula.
+ *  A lone `-` (`e^-(x+1)`) is a sign, not an index: stays. `atom` = the atom just before the caret. */
+export function atScriptEnd(atom: Atom | undefined): boolean {
+    const br = atom?.parentBranch;
+    if (!atom || (br !== 'subscript' && br !== 'superscript') || !atom.isLastSibling) return false;
+    // the branch is [first, c]: exactly one character
+    return atom.parent?.branch(br as string)?.length === 2 && atom.value !== '\u2212' && atom.value !== '-';
+}
+const LEAVE_KEYS = ['+', '-', '=', ',', '(', ')', '<', '>', '*', '^', '_'];
+/** MathLive's tree is not public API; if it changes, N3 turns itself off (MathLive's own way: Space leaves the script). */
+const caretAtom = (mf: unknown) => { const m = (mf as {_mathfield?: {model?: {at: (i: number) => Atom; position: number}}})._mathfield?.model; return m?.at(m.position); };
 
 const countSlots = (latex: string) => (latex.match(/\\placeholder\b/g) || []).length;
 
@@ -143,13 +157,12 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
             mf.setAttribute('placeholder', '\\text{Gõ công thức…}');
             // Typing an operator in a one-character script (x_1+…) steps out of it first.
             mf.addEventListener('keydown', e => {
-                if (LEAVE_KEYS.includes(e.key) && mf.position < mf.lastOffset && inShortScript(mf.value)) mf.executeCommand('moveToNextChar');
+                if (LEAVE_KEYS.includes(e.key) && atScriptEnd(caretAtom(mf))) mf.executeCommand('moveToNextChar');
             }, true);
-            mf.addEventListener('input', () => setTex(fromMathlive(mf.value)));
+            mf.addEventListener('input', () => setTex(mf.value));
             box.current.appendChild(mf);
             // Needs the element mounted.
-            mf.inlineShortcuts = {...// Needs the element mounted.
-            mf.inlineShortcuts, ...SHORTCUTS};
+            mf.inlineShortcuts = wordShortcuts(mf.inlineShortcuts);
             field.current = mf as never;
             if (!isChem) { mf.focus(); if (latex) mf.executeCommand('moveToMathfieldEnd'); }
         }).catch(() => alive && setFailed(true));
@@ -229,7 +242,7 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
             </div>
 
             {onChem && <>
-                <span className='tt-math-hint'>Gõ công thức hoá học (H2SO4, SO4^2-, -&gt;, &lt;=&gt;). Hệ thống tự đổi chỉ số dưới.</span>
+                <span className='tt-math-hint'>Gõ công thức hoá học (<code>H2SO4</code>, <code>SO4^2-</code>, <code>-&gt;</code>, <code>&lt;=&gt;</code>). Hệ thống tự đổi chỉ số dưới.</span>
                 <input className={'tt-math-chem-input' + (err ? ' bad' : '')} aria-label='Công thức hoá học' value={chem} autoFocus ref={chemRef}
                        aria-invalid={!!err} onChange={e => setChem(e.target.value)}/>
                 <span className='tt-math-hint'>Chèn nhanh</span>
