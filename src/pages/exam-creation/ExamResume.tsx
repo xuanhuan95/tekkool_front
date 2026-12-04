@@ -2,6 +2,7 @@ import {Menu} from 'semantic-ui-react';
 import striptags from 'striptags';
 
 import {toUnits} from './examRules';
+import {hasContent} from './questions/answerHtml';
 
 /**
  * Table of contents on the left of the exam editor. It only needs name + id to
@@ -38,8 +39,9 @@ export default function ExamResume({sections}: {sections: ResumeSection[]}) {
                     {toUnits(section.questions).map(u => u[0]).map((q, qi) => {
                         qIdx++;
                         let questionTitle = 'Q' + qIdx;
-                        if (q.data.question) {
-                            questionTitle += ': ' + q.data.question;
+                        if (hasContent(q.data.question)) {
+                            // formula/image-only question: striptags would leave "Q1:" empty
+                            questionTitle += ': ' + (striptags(q.data.question || '').trim() || '[công thức / ảnh]');
                         }
 
                         return <Menu.Item key={qi} className='cut-text margin-left'>

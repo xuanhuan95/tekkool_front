@@ -113,6 +113,18 @@ describe('Editor toolbar variants (DS-Editor)', () => {
         expect(lastMath(onChange)).toContain('data-latex="x^2+1"');
     });
 
+    it('SPT-157: while the Σ dialog is open the caller onBlur waits; with no dialog it runs', async () => {
+        const onBlur = vi.fn();
+        const {container} = render(<Editor onBlur={onBlur}/>);
+        const pm = container.querySelector('.ProseMirror')!;
+        act(() => { fireEvent.blur(pm); });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
+        await screen.findByRole('dialog', {name: 'Chèn công thức'});
+        act(() => { fireEvent.blur(pm); });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
     it('công thức Hoá học có sẵn mở thẳng ở chế độ Hoá học, không còn dòng "Mã lưu"', async () => {
         const {container} = render(<Editor text={'<p><span data-latex="\\ce{H2O}"></span></p>'}/>);
         fireEvent.click(container.querySelector('span[data-latex]')!);
