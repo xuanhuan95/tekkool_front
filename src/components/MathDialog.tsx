@@ -63,8 +63,9 @@ const fromCe = (s: string) => s.replace(/^\s*\\ce\{([\s\S]*)\}\s*$/, '$1');
 export const toKatex = (latex: string) => latex.replace(/\\placeholder(\[[^\]]*\])?\{[^}]*\}/g, '\\square')
     .replace(/\^\{\\doubleprime\}|\\doubleprime(?![A-Za-z])/g, "''").replace(/\\differencedelta(?![A-Za-z])/g, '\\Delta');
 /** MathLive's defaults turn `log`, `int`, `sum`, `lim`, `prod` into symbols with empty slots that break `log_2 x`, `int_0^1`, `lim_(x->0)`; here they only give the symbol (bounds come from the templates).
+ *  `∆` (Option+J on Mac) and `∂` (Option+D) would become \\differentialD, which KaTeX does not know: they give \\Delta and \\partial.
  *  `dx`, `dy`, `dt`, `ee`, `ii`, `jj` become \\differentialD/\\exponentialE/… (KaTeX does not know them, and they glue to the command before: `\\lee`): removed, they stay plain letters. */
-export const SHORTCUTS = {log: '\\log', int: '\\int', sum: '\\sum', lim: '\\lim', prod: '\\prod'};
+export const SHORTCUTS = {log: '\\log', int: '\\int', sum: '\\sum', lim: '\\lim', prod: '\\prod', '\u2206': '\\Delta', '\u2202': '\\partial'};
 export const REMOVED_SHORTCUTS = ['dx', 'dy', 'dt', 'ee', 'ii', 'jj'];
 export const wordShortcuts = <T extends object>(base: T) => {
     const out: Record<string, unknown> = {...base, ...SHORTCUTS};
@@ -72,17 +73,28 @@ export const wordShortcuts = <T extends object>(base: T) => {
     return out as T;
 };
 
-type Atom = {parentBranch?: unknown; isLastSibling?: boolean; value?: unknown; parent?: {branch: (b: string) => unknown[] | undefined}};
-/** Typing an operator right at the end of a subscript/superscript with exactly one character (`x_1`, `x^2`) steps out of it first, as Word does.
- *  Decided by the caret's place in MathLive's tree (any depth: in brackets, roots, fractions), not by the end of the formula.
+type Atom = {parentBranch?: unknown; isLastSibling?: boolean; value?: unknown; parent?: Atom; branch?: (b: string) => Atom[] | undefined};
+const PRIMES = ['\u2032', '\u2033'];
+/** Atoms of a script branch without its leading "first" marker, e.g. `10^-3` → ['-', '3'] (leading primes of `y''^2` are skipped). */
+const scriptChars = (atom: Atom | undefined, br: string) => {
+    const vals = (atom?.branch?.(br) ?? []).slice(1).map(a => String(a.value));
+    while (PRIMES.includes(vals[0])) vals.shift();
+    return vals;
+};
+/** Typing an operator or `)` right at the end of a subscript/superscript that is one character (`x_1`, `x^2`) or a sign + number/letter (`10^-3`, `e^-x`) steps out of it first, as Word does.
+ *  Decided by the caret's place in MathLive's tree (any depth: in brackets, roots, fractions), not by the end of the formula. `x_10+1` stays `x_{10+1}`.
  *  A lone `-` (`e^-(x+1)`) is a sign, not an index: stays, unless the key is not `(`, a letter or a digit (`1^-)`, `1^-+`). `atom` = the atom just before the caret. */
 export function atScriptEnd(atom: Atom | undefined, key: string): boolean {
     const br = atom?.parentBranch;
     if (!atom || (br !== 'subscript' && br !== 'superscript') || !atom.isLastSibling) return false;
-    // the branch is [first, c]: exactly one character
-    return atom.parent?.branch(br as string)?.length === 2 && (atom.value !== '\u2212' && atom.value !== '-' || !/^[(\p{L}\d]$/u.test(key));
+    const [head, ...rest] = scriptChars(atom.parent, br);
+    if (head === undefined) return false;
+    if (!rest.length) return head !== '\u2212' && head !== '-' || !/^[(\p{L}\d]$/u.test(key);
+    return ['-', '\u2212', '+'].includes(head) && (rest.every(c => /^\d$/.test(c)) || rest.length === 1 && /^\p{L}$/u.test(rest[0]));
 }
-const LEAVE_KEYS = ['+', '-', '=', ',', '(', ')', '<', '>', '*', '^', '_'];
+const LEAVE_KEYS = ['+', '-', '=', ',', '(', ')', '<', '>', '*', '^', '_', "'"];
+/** `y''^2`: the prime is already the superscript of `y`, so `^` would replace it: go to its end instead (→ y^{″2}, what TeX writes). */
+const atPrimes = (atom: Atom | undefined) => { const b = atom?.branch?.('superscript')?.slice(1); return !!b?.length && b.every(a => PRIMES.includes(String(a.value))); };
 /** MathLive's tree is not public API; if it changes, N3 turns itself off (MathLive's own way: Space leaves the script). */
 const caretAtom = (mf: unknown) => { const m = (mf as {_mathfield?: {model?: {at: (i: number) => Atom; position: number}}})._mathfield?.model; return m?.at(m.position); };
 
@@ -158,7 +170,12 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
             mf.setAttribute('placeholder', '\\text{Gõ công thức…}');
             // Typing an operator in a one-character script (x_1+…) steps out of it first.
             mf.addEventListener('keydown', e => {
-                if (LEAVE_KEYS.includes(e.key) && atScriptEnd(caretAtom(mf), e.key)) mf.executeCommand('moveToNextChar');
+                const at = caretAtom(mf);
+                if (e.key === '^' && atPrimes(at)) {
+                    e.preventDefault(); e.stopPropagation();
+                    mf.executeCommand('moveToSuperscript');
+                    mf.position = mf.selection.ranges[0][1];
+                } else if (LEAVE_KEYS.includes(e.key) && atScriptEnd(at, e.key)) mf.executeCommand('moveToNextChar');
             }, true);
             mf.addEventListener('input', () => setTex(mf.value));
             box.current.appendChild(mf);

@@ -165,12 +165,12 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
     it('V2-d, V2-e: dx, dy, ee, ii, dt, jj không còn là shortcut (gõ ra chữ thường); lim, prod chỉ ra ký hiệu', async () => {
         const base = {dx: {value: '\\differentialD x'}, ee: {value: '\\exponentialE'}, ii: {value: '\\imaginaryI'}, dy: 1, dt: 1, jj: 1, lim: '\\lim_{#?\\to#?}', prod: '\\prod_{#?}^{#?}', pi: '\\pi'};
         expect(wordShortcuts(base)).toEqual({...SHORTCUTS, pi: '\\pi'});
-        expect(SHORTCUTS).toEqual({log: '\\log', int: '\\int', sum: '\\sum', lim: '\\lim', prod: '\\prod'});
+        expect(SHORTCUTS).toEqual({log: '\\log', int: '\\int', sum: '\\sum', lim: '\\lim', prod: '\\prod', '\u2206': '\\Delta', '\u2202': '\\partial'});
         await openMath(<Editor variant='student'/>);
         expect(field.inlineShortcuts).toMatchObject(SHORTCUTS);
         expect(field.inlineShortcuts).not.toHaveProperty('ee');
         // what MathLive then writes for `dy/dx`, `x<=ee`, `lim_(x->0)` is valid for KaTeX: insert enabled, no error
-        for (const l of ['\\frac{dy}{dx}', 'x\\le ee', 'x\\to ii', '\\lim_{\\left(x\\to0\\right)}', '\\prod_1^{n}']) {
+        for (const l of ['\\frac{dy}{dx}', 'y^{\\doubleprime2}', 'f_1^{\\doubleprime}\\left(x\\right)', '\\Delta x', '\\partial f', 'x\\le ee', 'x\\to ii', '\\lim_{\\left(x\\to0\\right)}', '\\prod_1^{n}']) {
             const dlg = await type(l);
             expect(within(dlg).queryByRole('alert'), l).toBeNull();
             expect(insertBtn(dlg), l).toBeEnabled();
@@ -179,7 +179,7 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
 
     // The caret's atom, as MathLive's tree gives it (recorded from the real field): a script branch is [first, c1, c2…].
     const inScript = (branch: 'subscript' | 'superscript', chars: string[]) => {
-        const list = ['first', ...chars], parent = {branch: (b: string) => b === branch ? list : undefined};
+        const list = ['first', ...chars].map(value => ({value})), parent = {branch: (b: string) => b === branch ? list : undefined};
         return chars.map((value, i) => ({parentBranch: branch, isLastSibling: i === chars.length - 1, value, parent}));
     };
     const root = (value: string, last = true) => ({parentBranch: 'body', isLastSibling: last, value, parent: {branch: () => undefined}});
@@ -205,6 +205,17 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         expect(atScriptEnd(undefined, '+')).toBe(false);
     });
 
+    it('V4-a: mũ/chỉ số là dấu + số hoặc dấu + một chữ cũng thoát khi gõ toán tử hoặc ), x_10 thì không', () => {
+        const last = (chars: string[]) => inScript('superscript', chars)[chars.length - 1];
+        for (const c of [['−', '3'], ['-', '1', '2'], ['−', 'x'], ['−', '1'], ['+', '5'], ['\u2033', '2'], ['\u2032', '\u2032', '−', '3']]) {
+            for (const k of ['+', '-', '=', ')', '*']) expect(atScriptEnd(last(c), k), c.join('') + k).toBe(true);
+        }
+        for (const c of [['1', '0'], ['−', 'x', 'y'], ['−', '1', 'x'], ['2', '+'], ['\u2032']]) expect(atScriptEnd(last(c), '+'), c.join('')).toBe(false);
+        expect(atScriptEnd(inScript('superscript', ['−', '3'])[0], '+')).toBe(false); // caret giữa "-" và "3"
+        expect(atScriptEnd(inScript('subscript', ['−', '1'])[1], '+')).toBe(true); // a_-1+1
+        expect(atScriptEnd(inScript('superscript', ['2'])[0], "'")).toBe(true); // f_1'' ra khỏi chỉ số trước khi gõ dấu phẩy
+    });
+
     it('N3 gõ phím: `ab_1` Home `+` ở lại; `(x_1+x_2)^2` thoát ở mọi tầng; `e^-(x+1)` giữ dấu trừ; < > * thoát, / không', async () => {
         expect(await atCaret(root('a', false), '+')).toBe(false); // ab_1, Home, +
         expect(await atCaret(inScript('subscript', ['1'])[0], '+')).toBe(true); // (x_1+, trong ngoặc: cùng cấu trúc ở mọi tầng
@@ -214,6 +225,23 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         for (const k of [')', '+', '=', '*']) expect(await atCaret(inScript('superscript', ['−'])[0], k), k).toBe(true); // lim_(x->1^-) f, 1^-)+2
         for (const k of ['<', '>', '*', '=', ',']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(true);
         for (const k of ['/', 'a', '1']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(false);
+    });
+
+    it("V5: `y''^2` — `^` sau dấu phẩy đạo hàm đi vào cuối chỉ số trên thay vì ghi đè", async () => {
+        const primes = (vals: string[]) => ({parentBranch: 'body', isLastSibling: true, branch: (b: string) => b === 'superscript' ? ['first', ...vals].map(value => ({value})) : undefined});
+        const press = async (atom: unknown) => {
+            cleanup();
+            await openMath(<Editor variant='student'/>);
+            Object.assign(field, {_mathfield: {model: {position: 3, at: () => atom}}, selection: {ranges: [[2, 3]]}});
+            exec.mockClear();
+            fireEvent.keyDown(field as unknown as HTMLElement, {key: '^'});
+            return exec.mock.calls.map(c => c[0]);
+        };
+        expect(await press(primes(['\u2033']))).toEqual(['moveToSuperscript']);
+        expect(field.position).toBe(3); // con trỏ gập về cuối vùng chọn
+        expect(await press(primes(['\u2032', '\u2032']))).toEqual(['moveToSuperscript']);
+        expect(await press(primes(['2']))).toEqual([]); // x^2^: MathLive's own behaviour
+        expect(await press(root('y'))).toEqual([]);
     });
 
     it('V3: \\doubleprime → \'\', \\differencedelta → \\Delta (KaTeX không biết hai lệnh MathLive này)', () => {
