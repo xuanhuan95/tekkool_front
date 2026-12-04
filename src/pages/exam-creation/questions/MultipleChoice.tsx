@@ -1,5 +1,5 @@
 import React from 'react';
-import striptags from 'striptags';
+import {cleanAnswer, hasContent} from './answerHtml';
 import BaseQuestion from './BaseQuestion';
 import type {BaseQuestionProps} from './BaseQuestion';
 
@@ -47,7 +47,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     };
 
     cleanAnswer = (content: string) => {
-        return striptags(content, ['b', 'i', 'u']).replace('&nbsp;', '');
+        return cleanAnswer(content);
     };
 
     getAnswerContent = () => {
@@ -56,7 +56,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     };
 
     addAnswer = (answer: string) => {
-        if (!answer) return;
+        if (!hasContent(answer)) return;
 
         // Check auto parse answers for multi input at same time
         answer = answer.replace(/\s*[A-Z]\s*\.\s*/g, '( ͡° ͜ʖ ͡°)');
@@ -119,7 +119,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
         let value = this.getAnswerContent();
 
         if (keyCode === 13) {
-            if (value) this.addAnswer(value);
+            if (hasContent(value)) this.addAnswer(value);
             else this.resetAnswerInput();
         }
     };
@@ -171,7 +171,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
                 let isCorrect = correctAnswerId === answer.id;
 
                 // Detect if current answer is latest answer, use for deciding should we add new answer
-                return <div key={idx}>
+                return <div key={answer.id}>
                     <IconButton label={'Xoá đáp án ' + String.fromCharCode(65 + idx)} variant='outline'
                                 icon={<icons.IconClose size={18}/>} onClick={() => this.removeAnswer(answer.id)}
                                 style={{float: 'left', marginRight: '10px',

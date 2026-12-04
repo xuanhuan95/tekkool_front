@@ -6,7 +6,7 @@ import {ExamHeader} from "./ExamHeader";
 import {numToChar} from '../../services/tools';
 import {isChum, tickOf, toUnits} from './examRules';
 import {stripQuestionLabel, stripStatementLabel} from '../exam/stripLabel';
-import striptags from 'striptags';
+import {hasContent} from './questions/answerHtml';
 import {Grid} from 'semantic-ui-react';
 
 const marginLeft = {marginLeft: '20px'};
@@ -156,7 +156,7 @@ export default function PreviewExam({action, closeModal, showAnswer = false}: Pr
                         {(q.type === 'MultipleChoice' || q.type === 'ErrorIdentify') &&
                         <div className={'question ' + q.type} style={pageNonBreak}>
                             <span style={boldText}>Câu {qIdx}:</span>
-                            {striptags(q.data.question) ? renderHTML(q.data.question) : ''}
+                            {hasContent(q.data.question) ? renderHTML(q.data.question) : ''}
 
                             <Grid>
                                 {q.data.answers &&
@@ -184,7 +184,7 @@ export default function PreviewExam({action, closeModal, showAnswer = false}: Pr
                         <div className={'question FreeAnswer'} style={pageNonBreak}>
                             <span style={boldText}>Câu {qIdx}:</span>
 
-                            {striptags(q.data.question) ? renderHTML(q.data.question) : ''}
+                            {hasContent(q.data.question) ? renderHTML(q.data.question) : ''}
 
 
                             <div>...................................................................................</div>
