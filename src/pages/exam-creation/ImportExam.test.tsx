@@ -1091,6 +1091,9 @@ describe('ImportExam: "Thêm Câu n" on a "Thiếu Câu n" line (SPT-154)', () =
         expect(document.querySelectorAll('.vt-imp-missing')).toHaveLength(1);
         expect(emptyReason([{id: 'x', type: 'MultipleChoice', data: {question: '<p>Q</p>', answers: [{id: 'a', value: '<p></p>'}]}}])).toContain('đáp án');
         expect(emptyReason([{id: 'x', type: 'MultipleChoice', data: {question: '<p>Q</p>', answers: [{id: 'a', value: '1'}]}}])).toBeNull();
+        // SPT-157: a formula alone is content
+        const F = '<p><span data-latex="x^2"></span></p>';
+        expect(emptyReason([{id: 'x', type: 'MultipleChoice', data: {question: F, answers: [{id: 'a', value: F}]}}])).toBeNull();
     });
 
     it('B4: the card right after "Thiếu Câu 2" is Câu 3, and with two gaps it follows both', async () => {
