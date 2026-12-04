@@ -1,5 +1,5 @@
 import React from 'react';
-import striptags from 'striptags';
+import {cleanAnswer, escapeText, hasContent} from './answerHtml';
 import BaseQuestion from './BaseQuestion';
 import type {BaseQuestionProps} from './BaseQuestion';
 
@@ -36,6 +36,8 @@ export type ChoiceProps = BaseQuestionProps & {
     iconOffset?: boolean;
 };
 
+const SPLIT = '\uE000';
+
 export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     // Shim ref for Editor: {current: {medium: {...}}} — see Editor.tsx.
     refNewAnswer = React.createRef<any>();
@@ -47,7 +49,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     };
 
     cleanAnswer = (content: string) => {
-        return striptags(content, ['b', 'i', 'u']).replace('&nbsp;', '');
+        return cleanAnswer(content);
     };
 
     getAnswerContent = () => {
@@ -56,12 +58,22 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     };
 
     addAnswer = (answer: string) => {
-        if (!answer) return;
+        if (!hasContent(answer)) return;
 
-        // Check auto parse answers for multi input at same time
-        answer = answer.replace(/\s*[A-Z]\s*\.\s*/g, '( ͡° ͜ʖ ͡°)');
-        let tmpAnswers = answer.split('( ͡° ͜ʖ ͡°)');
-        tmpAnswers.shift();
+        // Auto-split "A. x B. y" pasted at once. Only on the text: a formula's data-latex
+        // ("S.ABCD") or an <img> URL must never be cut (SPT-157).
+        // DOMParser document is inert: no <img onerror> runs while we only look at the text.
+        const box = new DOMParser().parseFromString(answer, 'text/html').body;
+        let tmpAnswers: string[] = [];
+        // Only a string that STARTS with "A." is a list ("S.ABCD", "Hình chóp S.ABCD" stay whole).
+        if (/^\s*A\s*\./.test(box.textContent || '')) {
+            const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                if (!(n.parentElement && n.parentElement.closest('[data-latex]'))) n.textContent = (n.textContent || '').replace(/\s*[A-Z]\s*\.\s*/g, SPLIT);
+            }
+            tmpAnswers = box.innerHTML.split(SPLIT);
+            tmpAnswers.shift();
+        }
 
         let answers = [...this.getAnswers()];
 
@@ -119,7 +131,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
         let value = this.getAnswerContent();
 
         if (keyCode === 13) {
-            if (value) this.addAnswer(value);
+            if (hasContent(value)) this.addAnswer(value);
             else this.resetAnswerInput();
         }
     };
@@ -132,15 +144,15 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
         if (tmp && tmp.length === 2) {
             let question = tmp[0].replace(/^Question\s*\d{1,2}\.\s*/g, '');
 
-            this.refQuestion.current.medium.setContent(question);
-            this.addAnswer('A.' + tmp[1]);
+            this.refQuestion.current.medium.setContent(escapeText(question));
+            this.addAnswer('A.' + escapeText(tmp[1]));
         }
     };
 
     // Select a span of text -> Editor inserts a check box there, and the selected
     // text becomes an option. No A/B/C numbering here: the CSS counter in
     // Editor.css does that (the old version used Zepto; window.$ no longer exists).
-    onToAnswerButton = (content: string) => this.addAnswer(content);
+    onToAnswerButton = (content: string) => this.addAnswer(escapeText(content));
 
     render() {
         let {data} = this.props.question;
@@ -171,7 +183,7 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
                 let isCorrect = correctAnswerId === answer.id;
 
                 // Detect if current answer is latest answer, use for deciding should we add new answer
-                return <div key={idx}>
+                return <div key={answer.id}>
                     <IconButton label={'Xoá đáp án ' + String.fromCharCode(65 + idx)} variant='outline'
                                 icon={<icons.IconClose size={18}/>} onClick={() => this.removeAnswer(answer.id)}
                                 style={{float: 'left', marginRight: '10px',

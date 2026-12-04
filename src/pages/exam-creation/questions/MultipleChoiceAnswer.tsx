@@ -1,7 +1,7 @@
 import React from 'react';
 import {Editor} from "../../../components/Editor";
 import {Form, Radio} from 'semantic-ui-react';
-import striptags from "striptags";
+import {cleanAnswer, hasContent} from "./answerHtml";
 import {numToChar} from "../../../services/tools";
 
 
@@ -31,14 +31,14 @@ export default class MultipleChoiceAnswer extends React.Component<Props> {
 
     getAnswerContent = () => {
         let content = this.me.current.medium.getContent();
-        return striptags(content, ['b', 'i', 'u']).replace('&nbsp;', '');
+        return cleanAnswer(content);
     };
 
     updateAnswer = () => {
         let value = this.getAnswerContent();
         let {answerId, updateAnswer, removeAnswer} = this.props;
 
-        if (value) updateAnswer(answerId, value);
+        if (hasContent(value)) updateAnswer(answerId, value);
         else removeAnswer(answerId);
     };
 

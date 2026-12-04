@@ -129,6 +129,8 @@ Cách các component này được nối với API: [lam-bai.md](lam-bai.md).
 `pages/exam-creation/Section.tsx` map `question.type` → component: `MultipleChoice`, `FillBlank`, `ErrorIdentify`, `FreeAnswer`, `ShortAnswer`
 (`questions/ShortAnswer.tsx`, ghi đáp án vào `correctAnswer` — trường BE chấm trước). Loại câu không có trong map hiện thông báo "Chưa hỗ trợ sửa loại câu hỏi …", không làm trắng trang.
 
+**Đáp án trắc nghiệm (SPT-157):** phương án giữ công thức (`<span data-latex>`) và ảnh (`<img>`), lọc bằng DOMPurify (cùng danh sách với `SafeHtml`); chỉ bỏ thẻ `<p>` và `&nbsp;` (`questions/answerHtml.ts`: `cleanAnswer`, `hasContent`). Phương án chỉ có công thức hoặc ảnh vẫn là có nội dung; chỉ phương án trống hẳn mới bị xoá. `addAnswer` tách "A. x B. y" chỉ trên phần chữ, không đụng thuộc tính `data-latex` hay URL ảnh. `Editor`: khi hộp thoại (Σ, ảnh, ký tự, bảng) đang mở, `onBlur` của nơi gọi không chạy, nên chữ đang gõ ở ô "Nhập đáp án..." và công thức chèn sau đó nằm chung một phương án. `emptyReason` (nhập Word) và cột "Tổng quan đề" cũng dùng `hasContent`.
+
 ## Bảng trong nội dung câu hỏi (SPT-93)
 
 - `Editor` có extension bảng cho mọi biến thể; từ SPT-115 biến thể teacher có nút "Chèn bảng" và thanh sửa bảng. Học sinh không có công cụ bảng.
