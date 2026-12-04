@@ -11,3 +11,6 @@ export const cleanAnswer = (html: string) =>
 /** Real content = text, a formula or an image. */
 export const hasContent = (html?: string | null) =>
     !!html && (!!striptags(html).replace(/&nbsp;/g, ' ').trim() || /data-latex|<img\b/i.test(html));
+
+/** Plain text -> HTML text node: `x<y` must not be read as a tag (SPT-157). */
+export const escapeText = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

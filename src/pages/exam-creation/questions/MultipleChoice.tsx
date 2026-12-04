@@ -1,5 +1,5 @@
 import React from 'react';
-import {cleanAnswer, hasContent} from './answerHtml';
+import {cleanAnswer, escapeText, hasContent} from './answerHtml';
 import BaseQuestion from './BaseQuestion';
 import type {BaseQuestionProps} from './BaseQuestion';
 
@@ -62,14 +62,18 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
 
         // Auto-split "A. x B. y" pasted at once. Only on the text: a formula's data-latex
         // ("S.ABCD") or an <img> URL must never be cut (SPT-157).
-        const box = document.createElement('div');
-        box.innerHTML = answer;
-        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            if (!(n.parentElement && n.parentElement.closest('[data-latex]'))) n.textContent = (n.textContent || '').replace(/\s*[A-Z]\s*\.\s*/g, SPLIT);
+        // DOMParser document is inert: no <img onerror> runs while we only look at the text.
+        const box = new DOMParser().parseFromString(answer, 'text/html').body;
+        let tmpAnswers: string[] = [];
+        // Only a string that STARTS with "A." is a list ("S.ABCD", "Hình chóp S.ABCD" stay whole).
+        if (/^\s*A\s*\./.test(box.textContent || '')) {
+            const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                if (!(n.parentElement && n.parentElement.closest('[data-latex]'))) n.textContent = (n.textContent || '').replace(/\s*[A-Z]\s*\.\s*/g, SPLIT);
+            }
+            tmpAnswers = box.innerHTML.split(SPLIT);
+            tmpAnswers.shift();
         }
-        let tmpAnswers = box.innerHTML.split(SPLIT);
-        tmpAnswers.shift();
 
         let answers = [...this.getAnswers()];
 
@@ -140,15 +144,15 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
         if (tmp && tmp.length === 2) {
             let question = tmp[0].replace(/^Question\s*\d{1,2}\.\s*/g, '');
 
-            this.refQuestion.current.medium.setContent(question);
-            this.addAnswer('A.' + tmp[1]);
+            this.refQuestion.current.medium.setContent(escapeText(question));
+            this.addAnswer('A.' + escapeText(tmp[1]));
         }
     };
 
     // Select a span of text -> Editor inserts a check box there, and the selected
     // text becomes an option. No A/B/C numbering here: the CSS counter in
     // Editor.css does that (the old version used Zepto; window.$ no longer exists).
-    onToAnswerButton = (content: string) => this.addAnswer(content);
+    onToAnswerButton = (content: string) => this.addAnswer(escapeText(content));
 
     render() {
         let {data} = this.props.question;

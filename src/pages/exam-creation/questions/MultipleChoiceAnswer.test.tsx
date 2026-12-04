@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {act, render} from '@testing-library/react';
 import MultipleChoice from './MultipleChoice';
-import {cleanAnswer, hasContent} from './answerHtml';
+import {cleanAnswer, escapeText, hasContent} from './answerHtml';
 import Default from '../Default';
 
 // SPT-157: editing an answer must keep formulas and images; only a truly empty answer is removed.
@@ -91,5 +91,33 @@ describe('MultipleChoice.addAnswer', () => {
     it('pasted "A. x B. y" still splits into options', () => {
         const added = add('<p>A. xx B. yy</p>');
         expect(added.map((a: any) => a.value)).toEqual(['xx', 'yy']);
+    });
+
+    it('S2: pasted payloads make no tag and run nothing', () => {
+        (window as any).__x = 0;
+        const added = add('<p>' + escapeText('A. <img src=x onerror="window.__x=1"> B. <svg><image onerror="window.__x=1"></svg>') + '</p>');
+        expect((window as any).__x).toBe(0);
+        added.forEach((a: any) => expect(a.value).not.toMatch(/<(img|svg|image)\b/i));
+    });
+
+    it('S2: onPasteQuestionData / onToAnswerButton escape plain text: "x<y" and "x>y" survive', () => {
+        const {q} = setup(['A']);
+        const inst = new MultipleChoice({question: q, section, setSectionState: vi.fn()} as any);
+        const spy = vi.spyOn(inst, 'addAnswer').mockImplementation(() => {});
+        inst.refQuestion = {current: {medium: {setContent: vi.fn()}}} as any;
+        inst.onPasteQuestionData({target: {innerText: 'Tim x? A. x<y B. x>y'}});
+        expect(spy).toHaveBeenCalledWith('A.x&lt;y B. x&gt;y');
+        inst.onToAnswerButton('<img src=x onerror=1>');
+        expect(spy).toHaveBeenLastCalledWith('&lt;img src=x onerror=1&gt;');
+    });
+
+    it('S2: "A. x<y B. x>y" gives 2 options', () => {
+        const added = add('<p>' + escapeText('A. x<y B. x>y') + '</p>');
+        expect(added.map((a: any) => a.value)).toEqual(['x&lt;y', 'x&gt;y']);
+    });
+
+    it.each(['S.ABCD', 'AB.CD', 'V_{S.ABC}', 'Hình chóp S.ABCD'])('N4: typed "%s" is not split', text => {
+        const added = add(`<p>${text}</p>`);
+        expect(added.map((a: any) => a.value)).toEqual([text]);
     });
 });

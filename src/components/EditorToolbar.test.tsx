@@ -76,6 +76,18 @@ describe('Editor toolbar variants (DS-Editor)', () => {
         expect(onChange.mock.calls[onChange.mock.calls.length - 1][0]).toContain('data-latex="\\sqrt{x}"');
     });
 
+    it('SPT-157: while the Σ dialog is open the caller onBlur waits; with no dialog it runs', async () => {
+        const onBlur = vi.fn();
+        const {container} = render(<Editor onBlur={onBlur}/>);
+        const pm = container.querySelector('.ProseMirror')!;
+        act(() => { fireEvent.blur(pm); });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
+        await screen.findByRole('dialog', {name: 'Chèn công thức'});
+        act(() => { fireEvent.blur(pm); });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
     it('teacher: clicking a formula imported from Word reopens the keyboard on it', async () => {
         const {container} = render(<Editor text='<p>Cho <span data-latex="x^2"></span></p>'/>);
         fireEvent.click(container.querySelector('span[data-latex]')!);
