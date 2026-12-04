@@ -36,6 +36,8 @@ export type ChoiceProps = BaseQuestionProps & {
     iconOffset?: boolean;
 };
 
+const SPLIT = '\uE000';
+
 export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     // Shim ref for Editor: {current: {medium: {...}}} — see Editor.tsx.
     refNewAnswer = React.createRef<any>();
@@ -58,9 +60,15 @@ export default class MultipleChoice extends BaseQuestion<ChoiceProps> {
     addAnswer = (answer: string) => {
         if (!hasContent(answer)) return;
 
-        // Check auto parse answers for multi input at same time
-        answer = answer.replace(/\s*[A-Z]\s*\.\s*/g, '( ͡° ͜ʖ ͡°)');
-        let tmpAnswers = answer.split('( ͡° ͜ʖ ͡°)');
+        // Auto-split "A. x B. y" pasted at once. Only on the text: a formula's data-latex
+        // ("S.ABCD") or an <img> URL must never be cut (SPT-157).
+        const box = document.createElement('div');
+        box.innerHTML = answer;
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!(n.parentElement && n.parentElement.closest('[data-latex]'))) n.textContent = (n.textContent || '').replace(/\s*[A-Z]\s*\.\s*/g, SPLIT);
+        }
+        let tmpAnswers = box.innerHTML.split(SPLIT);
         tmpAnswers.shift();
 
         let answers = [...this.getAnswers()];

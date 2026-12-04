@@ -7,6 +7,7 @@ import {numToChar} from '../../services/tools';
 import {isChum, tickOf, toUnits} from './examRules';
 import {stripQuestionLabel, stripStatementLabel} from '../exam/stripLabel';
 import {hasContent} from './questions/answerHtml';
+import striptags from 'striptags';
 import {Grid} from 'semantic-ui-react';
 
 const marginLeft = {marginLeft: '20px'};
@@ -162,7 +163,7 @@ export default function PreviewExam({action, closeModal, showAnswer = false}: Pr
                                 {q.data.answers &&
                                 <Grid.Row>
                                     {q.data.answers.map((answer: any, i: number) => {
-                                        if (answer.value.length > 15)
+                                        if (striptags(answer.value || '').length > 15)
                                             columnWidthSingleChoice = 16;
 
                                         return <Grid.Column

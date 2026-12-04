@@ -1,4 +1,5 @@
 import {convertData, type QuestionData} from './convertData';
+import {hasContent} from './questions/answerHtml';
 
 /**
  * Exam as returned by `import_docx/preview` — NOT saved yet, and exactly the payload that will be
@@ -356,10 +357,9 @@ export const insertUnit = (exam: ImportedExam, beforeId: string | null, next: Im
 
 /** SPT-154 B3: why a hand-typed question cannot be saved yet (null = fine): no question text, or an answer box left empty. */
 export function emptyReason(draft: ImportQuestion[]): string | null {
-    const has = (html?: string) => !!plain(html) || /<img/i.test(html || '');
     for (const q of draft) {
-        if (!isClusterQuestion(q) && !has(q.data.question)) return 'Chưa có nội dung câu hỏi.';
-        if (isChoice(q) && (q.data.answers || []).some((a: {value?: string}) => !has(a.value))) return 'Còn đáp án để trống — điền hoặc xoá đáp án đó.';
+        if (!isClusterQuestion(q) && !hasContent(q.data.question)) return 'Chưa có nội dung câu hỏi.';
+        if (isChoice(q) && (q.data.answers || []).some((a: {value?: string}) => !hasContent(a.value))) return 'Còn đáp án để trống — điền hoặc xoá đáp án đó.';
     }
     return null;
 }

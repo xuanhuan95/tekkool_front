@@ -69,6 +69,8 @@ export function Editor(props: EditorProps) {
     const [imageOpen, setImageOpen] = useState(false);
     const [charsOpen, setCharsOpen] = useState(false);
     const [tableOpen, setTableOpen] = useState(false);
+    const dialogOpen = useRef(false);
+    dialogOpen.current = !!math || imageOpen || charsOpen || tableOpen;
     const editorRef = useRef<ReturnType<typeof useEditor>>(null);
     const uploads = useImageUploads(editorRef, variant === 'teacher', () => setImageOpen(true));
     const addImages = useRef(uploads.add);
@@ -125,7 +127,9 @@ export function Editor(props: EditorProps) {
             latest.current.html = editor.getHTML();
             timeout.current = setTimeout(flush, 500);
         },
-        onBlur: () => { flush(); if (onBlur) onBlur(); },
+        // A dialog (Σ, image...) taking focus is not "done typing": the caller's onBlur must wait
+        // (SPT-157: an answer box added its half-typed text as an option the moment Σ opened).
+        onBlur: () => { flush(); if (onBlur && !dialogOpen.current) onBlur(); },
     });
 
     (editorRef as {current: typeof editor}).current = editor;

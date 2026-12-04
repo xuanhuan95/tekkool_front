@@ -70,3 +70,26 @@ describe('answerHtml', () => {
         expect(hasContent('<p>x</p>')).toBe(true);
     });
 });
+
+describe('MultipleChoice.addAnswer', () => {
+    const add = (html: string) => {
+        const {q} = setup(['A']);
+        const boxes = Array.from(document.querySelectorAll<any>('.ProseMirror'));
+        // leaving the "Nhập đáp án..." box is what calls addAnswer
+        const box = boxes[boxes.length - 1];
+        act(() => { box.focus(); box.editor.commands.setContent(html, false); });
+        act(() => { box.blur(); });
+        return q.data.answers.slice(1);
+    };
+
+    it.each(['S.ABCD', 'AB.CD', 'V_{S.ABC}'])('formula %s with capital + dot stays whole in one option', latex => {
+        const added = add(`<p><span data-latex="${latex}"></span></p>`);
+        expect(added).toHaveLength(1);
+        expect(added[0].value).toContain(`data-latex="${latex}"`);
+    });
+
+    it('pasted "A. x B. y" still splits into options', () => {
+        const added = add('<p>A. xx B. yy</p>');
+        expect(added.map((a: any) => a.value)).toEqual(['xx', 'yy']);
+    });
+});
