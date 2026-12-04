@@ -39,7 +39,7 @@ const GROUPS: {id: string; label: string; keys: Key[]}[] = [
 ];
 
 /** A template's picture: its slots drawn as grey boxes. */
-const sample = (latex: string) => katex.renderToString(latex.replace(/#[@?]/g, '\\htmlClass{tk-slot}{\\phantom{0}}'), {throwOnError: false, trust: ctx => ctx.command === '\\htmlClass' && ctx.class === 'tk-slot'});
+const sample = (latex: string) => katex.renderToString(latex.replace(/\\frac/g, '\\dfrac').replace(/#[@?]/g, '\\htmlClass{tk-slot}{\\phantom{0}}'), {throwOnError: false, trust: ctx => ctx.command === '\\htmlClass' && ctx.class === 'tk-slot'});
 
 // Hoá học: quick-insert chips and sample reactions (typed text, turned into \\ce{} on save).
 const CHEM_CHIPS: {label: string; add: string}[] = [
@@ -61,6 +61,16 @@ const fromCe = (s: string) => s.replace(/^\s*\\ce\{([\s\S]*)\}\s*$/, '$1');
 
 /** MathLive writes an unfilled slot as `\placeholder{}`, which KaTeX does not know: draw it as an empty box. */
 export const toKatex = (latex: string) => latex.replace(/\\placeholder(\[[^\]]*\])?\{[^}]*\}/g, '\\square');
+/** MathLive writes dx / ee / ii as \\differentialD, \\exponentialE, \\imaginaryI, which KaTeX does not know: store them as plain upright d, e, i. */
+export const fromMathlive = (latex: string) => latex.replace(/\\differentialD\s?/g, '\\mathrm{d}').replace(/\\exponentialE\s?/g, 'e').replace(/\\imaginaryI\s?/g, 'i');
+
+/** MathLive's defaults add empty slots (`log` → `\\log_{#?}`, `int` → `\\int_{#?}^{#?}`) that break `log_2 x`, `int_0^1`; here they only give the symbol. Bounds come from the templates. */
+export const SHORTCUTS = {log: '\\log', int: '\\int', sum: '\\sum'};
+
+/** True when the formula ends inside a one-character subscript/superscript (`x_1`, `x^{2}`), where an operator should step out of it, as Word does. */
+export const inShortScript = (latex: string) => /[_^](?:\{(?:[^{}\\]|\\[a-zA-Z]+)\}|[^{}\\]|\\[a-zA-Z]+)$/.test(latex);
+const LEAVE_KEYS = ['+', '-', '=', ',', '(', ')', '^', '_'];
+
 const countSlots = (latex: string) => (latex.match(/\\placeholder\b/g) || []).length;
 
 const ARROWS = ['->', '<-', '<->', '<=>', '<=>>', '<<=>', '-->'];
@@ -101,6 +111,7 @@ type Props = {open: boolean; latex: string; onCancel: () => void; onDone: (latex
 export default function MathDialog({open, latex, onCancel, onDone}: Props) {
     const box = useRef<HTMLDivElement>(null);
     const field = useRef<Field | null>(null);
+    const chemRef = useRef<HTMLInputElement>(null);
     const editing = !!latex.trim();
     // Opening on a stored \ce{…} formula goes straight to the chemistry mode.
     const isChem = /^\s*\\ce\{/.test(latex);
@@ -130,8 +141,15 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
             mf.value = isChem ? '' : latex;
             mf.setAttribute('aria-label', 'Công thức');
             mf.setAttribute('placeholder', '\\text{Gõ công thức…}');
-            mf.addEventListener('input', () => setTex(mf.value));
+            // Typing an operator in a one-character script (x_1+…) steps out of it first.
+            mf.addEventListener('keydown', e => {
+                if (LEAVE_KEYS.includes(e.key) && mf.position < mf.lastOffset && inShortScript(mf.value)) mf.executeCommand('moveToNextChar');
+            }, true);
+            mf.addEventListener('input', () => setTex(fromMathlive(mf.value)));
             box.current.appendChild(mf);
+            // Needs the element mounted.
+            mf.inlineShortcuts = {...// Needs the element mounted.
+            mf.inlineShortcuts, ...SHORTCUTS};
             field.current = mf as never;
             if (!isChem) { mf.focus(); if (latex) mf.executeCommand('moveToMathfieldEnd'); }
         }).catch(() => alive && setFailed(true));
@@ -161,7 +179,7 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
     const errBox = err && <div role='alert' className='tt-math-err'><b>Công thức chưa hợp lệ</b><span>{err}</span></div>;
     const keys = GROUPS.find(g => g.id === group)?.keys ?? [];
 
-    return <Modal open={open} onClose={onCancel} title={editing ? 'Sửa công thức' : 'Chèn công thức'} size='md' showClose mobileSheet
+    return <Modal open={open} onClose={onCancel} title={editing ? 'Sửa công thức' : 'Chèn công thức'} size='md' showClose mobileSheet className='tt-math-modal' initialFocus={isChem ? chemRef : undefined}
                   footer={<>
                       <Button onClick={onCancel}>Huỷ</Button>
                       <Button variant='primary' disabled={!text.trim() || !!err || slots > 0} onClick={done}>
@@ -212,7 +230,7 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
 
             {onChem && <>
                 <span className='tt-math-hint'>Gõ công thức hoá học (H2SO4, SO4^2-, -&gt;, &lt;=&gt;). Hệ thống tự đổi chỉ số dưới.</span>
-                <input className={'tt-math-chem-input' + (err ? ' bad' : '')} aria-label='Công thức hoá học' value={chem} autoFocus
+                <input className={'tt-math-chem-input' + (err ? ' bad' : '')} aria-label='Công thức hoá học' value={chem} autoFocus ref={chemRef}
                        aria-invalid={!!err} onChange={e => setChem(e.target.value)}/>
                 <span className='tt-math-hint'>Chèn nhanh</span>
                 <div className='tt-math-chips' role='group' aria-label='Chèn nhanh'>

@@ -2,12 +2,15 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 
 import {Editor} from './Editor';
+import {SHORTCUTS, fromMathlive, inShortScript} from './MathDialog';
 
 // MathLive needs a real browser (shadow DOM, layout): the dialog test drives a fake field instead.
 const insert = vi.fn();
 const focus = vi.fn();
+const exec = vi.fn();
+let field: Record<string, unknown>;
 const lastMath = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls[fn.mock.calls.length - 1][0] as string;
-beforeEach(() => { insert.mockClear(); focus.mockClear(); });
+beforeEach(() => { insert.mockClear(); focus.mockClear(); exec.mockClear(); });
 vi.mock('mathlive', () => {
     // the dialog appends the element to the page, so the fake is a real <div> with the few methods we use
     function MathfieldElement() {
@@ -15,12 +18,22 @@ vi.mock('mathlive', () => {
         const el = div as unknown as Record<string, unknown>;
         el.value = '';
         el.insert = (s: string, o?: object) => { insert(s, o); el.value = (el.value as string) + s.replace('#@', 'x').replace(/#\?/g, '\\placeholder{}'); div.dispatchEvent(new Event('input')); return true; };
-        el.executeCommand = () => true;
+        el.executeCommand = (c: string) => { exec(c); return true; };
+        field = el;
         el.focus = focus;
         return el;
     }
     return {MathfieldElement};
 });
+
+const openMath = async (ui = <Editor/>, name = 'Chèn công thức') => {
+    const r = render(ui);
+    fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
+    const dlg = await screen.findByRole('dialog', {name});
+    await waitFor(() => expect(dlg.querySelector('.tt-math-field')!.childElementCount).toBe(1));
+    return {dlg, ...r};
+};
+const insertBtn = (dlg: HTMLElement, name = 'Chèn công thức') => within(dlg).getAllByRole('button', {name}).pop()!;
 
 describe('Editor toolbar variants (DS-Editor)', () => {
     it('student: Σ, no image button; teacher (default): Σ and image button; disableStyle: no toolbar', () => {
@@ -47,14 +60,6 @@ describe('Editor toolbar variants (DS-Editor)', () => {
         expect(bar.className).toContain('open');
     });
 
-    const openMath = async (ui = <Editor/>, name = 'Chèn công thức') => {
-        const r = render(ui);
-        fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
-        const dlg = await screen.findByRole('dialog', {name});
-        await waitFor(() => expect(dlg.querySelector('.tt-math-field')!.childElementCount).toBe(1));
-        return {dlg, ...r};
-    };
-    const insertBtn = (dlg: HTMLElement, name = 'Chèn công thức') => within(dlg).getAllByRole('button', {name}).pop()!;
 
     it('Σ opens straight onto the field, focused (no "Bàn phím" tab); a template inserts at the caret and the formula lands as span[data-latex]', async () => {
         const onChange = vi.fn();
@@ -146,5 +151,38 @@ describe('Hộp chèn bảng và hộp công thức (SPT-116 vòng sửa)', () =
         const dlg = await screen.findByRole('dialog', {name: 'Sửa công thức'});
         expect(within(dlg).getByRole('alert')).toHaveTextContent('Hệ thống chưa hiểu lệnh “\\overparen”');
         expect(within(dlg).getByRole('button', {name: 'Lưu công thức'})).toBeDisabled();
+    });
+});
+
+describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 2)', () => {
+    it('B2: dx / ee / ii của MathLive được đổi về d, e, i thường để KaTeX hiểu', async () => {
+        expect(fromMathlive('f\\left(x\\right)\\differentialD x')).toBe('f\\left(x\\right)\\mathrm{d}x');
+        expect(fromMathlive('\\exponentialE^{x}+\\imaginaryI')).toBe('e^{x}+i');
+        const onChange = vi.fn();
+        const {dlg} = await openMath(<Editor variant='student' onChange={onChange}/>);
+        await act(async () => { field.value = 'y=\\differentialD x'; (field as unknown as HTMLElement).dispatchEvent(new Event('input')); });
+        expect(within(dlg).queryByRole('alert')).toBeNull();
+        expect(insertBtn(dlg)).toBeEnabled();
+    });
+
+    it('B3, N4: log, int, sum chỉ ra ký hiệu, không kèm ô trống hay chỉ số', async () => {
+        expect(SHORTCUTS).toEqual({log: '\\log', int: '\\int', sum: '\\sum'});
+        await openMath(<Editor variant='student'/>);
+        expect(field.inlineShortcuts).toMatchObject(SHORTCUTS);
+    });
+
+    it('N3: toán tử gõ trong chỉ số / mũ một ký tự thì thoát ra ngoài trước', async () => {
+        expect(['x_1', 'x^{2}', 'a_n', '\\int_0^1', 'x_\\alpha'].every(inShortScript)).toBe(true);
+        expect(['x', 'x_{12}', 'x^2y', '\\frac{a}{b}'].some(inShortScript)).toBe(false);
+        await openMath(<Editor variant='student'/>);
+        const press = (key: string) => fireEvent.keyDown(field as unknown as HTMLElement, {key});
+        Object.assign(field, {value: 'x_1', position: 3, lastOffset: 4});
+        press('+');
+        expect(exec).toHaveBeenCalledWith('moveToNextChar');
+        exec.mockClear();
+        press('a'); // a letter stays in the script
+        Object.assign(field, {value: 'x_{12}'}); press('+'); // two characters: stays
+        Object.assign(field, {value: 'x_1', position: 4}); press('+'); // already outside
+        expect(exec).not.toHaveBeenCalled();
     });
 });

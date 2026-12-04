@@ -321,3 +321,21 @@ describe('isNavActive: importing into a bank belongs to "Ngân hàng câu hỏi"
         expect(current('/import-exam', '?folder=F1')).toEqual(['Môn & đề']);
     });
 });
+
+describe('Modal lồng nhau (SPT-156 G5)', () => {
+    it('Esc chỉ đóng hộp trên cùng; hộp phía sau còn nguyên rồi Esc lần nữa mới đóng', () => {
+        const outer = vi.fn(), inner = vi.fn();
+        render(<><Modal open onClose={outer} title='Sửa câu'><button>a</button></Modal><Modal open onClose={inner} title='Chèn công thức'><button>b</button></Modal></>);
+        fireEvent.keyDown(document.body, {key: 'Escape'});
+        expect(inner).toHaveBeenCalledTimes(1);
+        expect(outer).not.toHaveBeenCalled();
+    });
+
+    it('hộp trên cùng đóng rồi thì Esc trả về cho hộp phía sau', () => {
+        const outer = vi.fn();
+        const {rerender} = render(<><Modal open onClose={outer} title='Sửa câu'><button>a</button></Modal><Modal open onClose={() => {}} title='Công thức'><button>b</button></Modal></>);
+        rerender(<><Modal open onClose={outer} title='Sửa câu'><button>a</button></Modal><Modal open={false} onClose={() => {}} title='Công thức'><button>b</button></Modal></>);
+        fireEvent.keyDown(document.body, {key: 'Escape'});
+        expect(outer).toHaveBeenCalledTimes(1);
+    });
+});
