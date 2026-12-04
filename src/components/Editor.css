@@ -151,6 +151,7 @@
 .tt-math-tabs--seg .tt-math-tab { flex: 1; font-weight: 700; min-height: 44px; padding: 0; font-family: 'Patrick Hand', cursive; font-size: 20px; border: 2px solid #1c1917; background: #fff; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; }
 .tt-math-tabs--seg .tt-math-tab.on { background: #d0e9fd; }
 .tt-math-hint { font-size: 12px; font-weight: 600; color: #57534e; line-height: 1.4; }
+.tt-math-hint--plain { font-variant-ligatures: none; }
 .tt-math-hint code { color: var(--vt-ink, #1c1917); font-size: 11px; background: #f5f6ee; padding: 1px 4px; border-radius: 4px; }
 .tt-math-tpls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 @media (min-width: 641px) { .tt-math-tpls { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

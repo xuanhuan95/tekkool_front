@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 
 import {Editor} from './Editor';
-import {SHORTCUTS, atScriptEnd, wordShortcuts} from './MathDialog';
+import {SHORTCUTS, atScriptEnd, toKatex, wordShortcuts} from './MathDialog';
 
 // MathLive needs a real browser (shadow DOM, layout): the dialog test drives a fake field instead.
 const insert = vi.fn();
@@ -194,14 +194,15 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
 
     it('N3 (V2-a): thoát chỉ số theo vị trí con trỏ, không theo cuối công thức', () => {
         const x1 = inScript('subscript', ['1'])[0], sq = inScript('superscript', ['2'])[0];
-        expect([x1, sq].every(atScriptEnd)).toBe(true);
+        expect([x1, sq].every(a => atScriptEnd(a, '+'))).toBe(true);
         // `ab_1` rồi Home: con trỏ ở đầu công thức (atom "first" của thân), `+` không được nhảy
-        expect(atScriptEnd({parentBranch: 'body', isLastSibling: false, value: undefined, parent: {branch: () => undefined}})).toBe(false);
-        expect(atScriptEnd(root('b', false))).toBe(false);
-        expect(atScriptEnd(inScript('subscript', ['1', '2'])[1])).toBe(false); // x_{12}: hai ký tự
-        expect(atScriptEnd(inScript('subscript', ['1', '2'])[0])).toBe(false); // giữa chỉ số
-        expect(atScriptEnd(inScript('superscript', ['−'])[0])).toBe(false); // e^-
-        expect(atScriptEnd(undefined)).toBe(false);
+        expect(atScriptEnd({parentBranch: 'body', isLastSibling: false, value: undefined, parent: {branch: () => undefined}}, '+')).toBe(false);
+        expect(atScriptEnd(root('b', false), '+')).toBe(false);
+        expect(atScriptEnd(inScript('subscript', ['1', '2'])[1], '+')).toBe(false); // x_{12}: hai ký tự
+        expect(atScriptEnd(inScript('subscript', ['1', '2'])[0], '+')).toBe(false); // giữa chỉ số
+        expect(atScriptEnd(inScript('superscript', ['−'])[0], 'x')).toBe(false); // e^-x
+        expect(atScriptEnd(inScript('superscript', ['−'])[0], ')')).toBe(true); // 1^-)
+        expect(atScriptEnd(undefined, '+')).toBe(false);
     });
 
     it('N3 gõ phím: `ab_1` Home `+` ở lại; `(x_1+x_2)^2` thoát ở mọi tầng; `e^-(x+1)` giữ dấu trừ; < > * thoát, / không', async () => {
@@ -209,7 +210,27 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         expect(await atCaret(inScript('subscript', ['1'])[0], '+')).toBe(true); // (x_1+, trong ngoặc: cùng cấu trúc ở mọi tầng
         expect(await atCaret(inScript('subscript', ['2'])[0], ')')).toBe(true); // (x_1+x_2)
         expect(await atCaret(inScript('superscript', ['−'])[0], '(')).toBe(false); // e^-(
+        for (const k of ['x', '1']) expect(await atCaret(inScript('superscript', ['−'])[0], k), k).toBe(false); // e^-x, 10^-3
+        for (const k of [')', '+', '=', '*']) expect(await atCaret(inScript('superscript', ['−'])[0], k), k).toBe(true); // lim_(x->1^-) f, 1^-)+2
         for (const k of ['<', '>', '*', '=', ',']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(true);
         for (const k of ['/', 'a', '1']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(false);
+    });
+
+    it('V3: \\doubleprime → \'\', \\differencedelta → \\Delta (KaTeX không biết hai lệnh MathLive này)', () => {
+        expect(toKatex("f\\doubleprime\\left(x\\right)")).toBe("f''\\left(x\\right)");
+        expect(toKatex("f^{\\doubleprime}+y^{\\doubleprime}")).toBe("f''+y''"); // dạng MathLive thật xuất
+        expect(toKatex("f\\prime\\prime\\prime")).toBe("f\\prime\\prime\\prime");
+        expect(toKatex("\\differencedelta x")).toBe("\\Delta x");
+        expect(toKatex("\\doubleprimeX")).toBe("\\doubleprimeX");
+    });
+
+    it('V3: gợi ý tab Hoá là chữ thường liền câu, tắt ligature', async () => {
+        cleanup();
+        await openMath(<Editor variant='student'/>);
+        fireEvent.click(screen.getByRole('tab', {name: 'Hoá học'}));
+        const hint = document.querySelectorAll('.tt-math-hint')[1] as HTMLElement;
+        expect(hint.querySelector('code')).toBeNull();
+        expect(hint.classList.contains('tt-math-hint--plain')).toBe(true);
+        expect(hint.textContent).toContain('(H2SO4, SO4^2-, ->, <=>)');
     });
 });
