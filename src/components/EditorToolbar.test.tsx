@@ -5,15 +5,18 @@ import {Editor} from './Editor';
 
 // MathLive needs a real browser (shadow DOM, layout): the dialog test drives a fake field instead.
 const insert = vi.fn();
-beforeEach(() => insert.mockClear());
+const focus = vi.fn();
+const lastMath = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls[fn.mock.calls.length - 1][0] as string;
+beforeEach(() => { insert.mockClear(); focus.mockClear(); });
 vi.mock('mathlive', () => {
     // the dialog appends the element to the page, so the fake is a real <div> with the few methods we use
     function MathfieldElement() {
         const div = document.createElement('div');
         const el = div as unknown as Record<string, unknown>;
         el.value = '';
-        el.insert = (s: string) => { insert(s); el.value = (el.value as string) + s.replace('#@', 'x'); div.dispatchEvent(new Event('input')); return true; };
+        el.insert = (s: string, o?: object) => { insert(s, o); el.value = (el.value as string) + s.replace('#@', 'x').replace(/#\?/g, '\\placeholder{}'); div.dispatchEvent(new Event('input')); return true; };
         el.executeCommand = () => true;
+        el.focus = focus;
         return el;
     }
     return {MathfieldElement};
@@ -44,42 +47,74 @@ describe('Editor toolbar variants (DS-Editor)', () => {
         expect(bar.className).toContain('open');
     });
 
-    it('Σ opens the formula keyboard; a key inserts LaTeX; "Chèn công thức" puts the formula in the answer as span[data-latex]', async () => {
-        const onChange = vi.fn();
-        render(<Editor variant='student' onChange={onChange}/>);
+    const openMath = async (ui = <Editor/>, name = 'Chèn công thức') => {
+        const r = render(ui);
         fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
-        const dlg = await screen.findByRole('dialog', {name: 'Chèn công thức'});
-        // The dialog shows at once, the MathLive field mounts only after the lazy import resolves (slow on CI):
-        // a key pressed before that finds no field and inserts nothing — wait for the field first.
+        const dlg = await screen.findByRole('dialog', {name});
         await waitFor(() => expect(dlg.querySelector('.tt-math-field')!.childElementCount).toBe(1));
-        fireEvent.click(within(dlg).getByRole('tab', {name: 'Bàn phím'}));
+        return {dlg, ...r};
+    };
+    const insertBtn = (dlg: HTMLElement, name = 'Chèn công thức') => within(dlg).getAllByRole('button', {name}).pop()!;
+
+    it('Σ opens straight onto the field, focused (no "Bàn phím" tab); a template inserts at the caret and the formula lands as span[data-latex]', async () => {
+        const onChange = vi.fn();
+        const {dlg} = await openMath(<Editor variant='student' onChange={onChange}/>);
+        expect(focus).toHaveBeenCalled();
+        expect(within(dlg).queryByRole('tab', {name: 'Bàn phím'})).toBeNull();
+        expect(within(dlg).getByRole('tab', {name: 'Toán'})).toHaveAttribute('aria-selected', 'true');
+        expect(insertBtn(dlg)).toBeDisabled();
         fireEvent.click(within(dlg).getByRole('button', {name: 'Căn bậc hai'}));
-        await waitFor(() => expect(insert).toHaveBeenCalledWith('\\sqrt{#@}'));
-        // the fake field holds what was inserted
-        await act(async () => { fireEvent.click(within(dlg).getByRole('button', {name: 'Chèn công thức'})); });
+        await waitFor(() => expect(insert).toHaveBeenCalledWith('\\sqrt{#@}', expect.objectContaining({focus: true})));
+        // the fake field holds what was inserted (#@ -> x)
+        await act(async () => { fireEvent.click(insertBtn(dlg)); });
         expect(dlg).not.toBeInTheDocument();
         await waitFor(() => expect(onChange).toHaveBeenCalled(), {timeout: 3000});
-        expect(onChange.mock.calls[onChange.mock.calls.length - 1][0]).toContain('data-latex="\\sqrt{x}"');
+        expect(lastMath(onChange)).toContain('data-latex="\\sqrt{x}"');
     });
 
-    it('teacher: Σ inserts a new formula as span[data-latex]', async () => {
+    it('còn ô trống: hiện "Còn n ô trống" và nút "Chèn công thức" tắt; điền xong thì bật', async () => {
+        const {dlg} = await openMath();
+        fireEvent.click(within(dlg).getByRole('button', {name: 'Phân số'}));
+        await waitFor(() => expect(within(dlg).getByText(/Còn 1 ô trống/)).toBeInTheDocument());
+        expect(insertBtn(dlg)).toBeDisabled();
+        const field = dlg.querySelector('.tt-math-field')!.firstElementChild as unknown as {value: string};
+        field.value = '\\frac{x}{y}';
+        fireEvent(field as unknown as Element, new Event('input'));
+        await waitFor(() => expect(within(dlg).queryByText(/ô trống/)).toBeNull());
+        expect(insertBtn(dlg)).toBeEnabled();
+    });
+
+    it('Nâng cao (LaTeX): đóng sẵn, bấm mới mở ô mã; sửa mã thì ô trực quan đổi theo', async () => {
+        const {dlg} = await openMath();
+        expect(within(dlg).queryByLabelText(/Mã LaTeX/)).toBeNull();
+        const more = within(dlg).getByRole('button', {name: /Nâng cao/});
+        expect(more).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(more);
+        expect(more).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.change(within(dlg).getByLabelText(/Mã LaTeX/), {target: {value: 'a^2'}});
+        expect((dlg.querySelector('.tt-math-field')!.firstElementChild as unknown as {value: string}).value).toBe('a^2');
+        expect(insertBtn(dlg)).toBeEnabled();
+    });
+
+    it('sửa công thức cũ (đọc từ Word): "Sửa công thức" / "Lưu công thức", mở ở ô trực quan, lưu giữ nguyên latex', async () => {
         const onChange = vi.fn();
-        render(<Editor onChange={onChange}/>);
-        fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
-        const dlg = await screen.findByRole('dialog', {name: 'Chèn công thức'});
+        const {container} = render(<Editor text='<p>Cho <span data-latex="x^2+1"></span></p>' onChange={onChange}/>);
+        fireEvent.click(container.querySelector('span[data-latex]')!);
+        const dlg = await screen.findByRole('dialog', {name: 'Sửa công thức'});
         await waitFor(() => expect(dlg.querySelector('.tt-math-field')!.childElementCount).toBe(1));
-        fireEvent.click(within(dlg).getByRole('tab', {name: 'Bàn phím'}));
-        fireEvent.click(within(dlg).getByRole('button', {name: 'Căn bậc hai'}));
-        await waitFor(() => expect(insert).toHaveBeenCalledWith('\\sqrt{#@}'));
-        await act(async () => { fireEvent.click(within(dlg).getByRole('button', {name: 'Chèn công thức'})); });
+        expect((dlg.querySelector('.tt-math-field')!.firstElementChild as unknown as {value: string}).value).toBe('x^2+1');
+        await act(async () => { fireEvent.click(within(dlg).getByRole('button', {name: 'Lưu công thức'})); });
         await waitFor(() => expect(onChange).toHaveBeenCalled(), {timeout: 3000});
-        expect(onChange.mock.calls[onChange.mock.calls.length - 1][0]).toContain('data-latex="\\sqrt{x}"');
+        expect(lastMath(onChange)).toContain('data-latex="x^2+1"');
     });
 
-    it('teacher: clicking a formula imported from Word reopens the keyboard on it', async () => {
-        const {container} = render(<Editor text='<p>Cho <span data-latex="x^2"></span></p>'/>);
+    it('công thức Hoá học có sẵn mở thẳng ở chế độ Hoá học, không còn dòng "Mã lưu"', async () => {
+        const {container} = render(<Editor text={'<p><span data-latex="\\ce{H2O}"></span></p>'}/>);
         fireEvent.click(container.querySelector('span[data-latex]')!);
-        await screen.findByRole('dialog', {name: 'Chèn công thức'});
+        const dlg = await screen.findByRole('dialog', {name: 'Sửa công thức'});
+        expect(within(dlg).getByRole('tab', {name: 'Hoá học'})).toHaveAttribute('aria-selected', 'true');
+        expect(within(dlg).getByLabelText('Công thức hoá học')).toHaveValue('H2O');
+        expect(within(dlg).queryByText(/Mã lưu/)).toBeNull();
     });
 });
 
@@ -99,8 +134,17 @@ describe('Hộp chèn bảng và hộp công thức (SPT-116 vòng sửa)', () =
         render(<Editor/>);
         fireEvent.click(screen.getByRole('button', {name: 'Chèn công thức'}));
         const dlg = await screen.findByRole('dialog', {name: 'Chèn công thức'});
-        fireEvent.change(within(dlg).getByLabelText(/Sửa trực tiếp/), {target: {value: '\\frac{a}{b'}});
+        fireEvent.click(within(dlg).getByRole('button', {name: /Nâng cao/}));
+        fireEvent.change(within(dlg).getByLabelText(/Mã LaTeX/), {target: {value: '\\frac{a}{b'}});
         expect(within(dlg).getByRole('alert')).toHaveTextContent('Thiếu dấu } ở cuối');
         expect(within(dlg).getAllByRole('button', {name: 'Chèn công thức'}).pop()).toBeDisabled();
+    });
+
+    it('lệnh hệ thống không hiểu: báo bằng lời thường, nút "Lưu công thức" tắt', async () => {
+        const {container} = render(<Editor text={'<p><span data-latex="\\overparen{AB}"></span></p>'}/>);
+        fireEvent.click(container.querySelector('span[data-latex]')!);
+        const dlg = await screen.findByRole('dialog', {name: 'Sửa công thức'});
+        expect(within(dlg).getByRole('alert')).toHaveTextContent('Hệ thống chưa hiểu lệnh “\\overparen”');
+        expect(within(dlg).getByRole('button', {name: 'Lưu công thức'})).toBeDisabled();
     });
 });

@@ -66,9 +66,20 @@
 
 /* Formula keyboard dialog (student Σ) */
 .tt-math { display: flex; flex-direction: column; gap: 12px; }
-.tt-math-field math-field { display: block; width: 100%; box-sizing: border-box; font-size: 24px; padding: 10px 12px;
+.tt-math-pane { display: flex; flex-direction: column; gap: 12px; }
+.tt-math-pane[hidden] { display: none; }
+.tt-math-field math-field { display: block; width: 100%; min-height: 64px; box-sizing: border-box; font-size: 24px; padding: 10px 12px;
     border: 2px solid var(--vt-ink, #1c1917); border-radius: 13px 9px 14px 8px / 8px 14px 9px 13px; background: #fff; }
 .tt-math-field math-field:focus-within { outline: none; box-shadow: inset 0 0 0 1.5px var(--vt-ink, #1c1917); }
+.tt-math-field.bad math-field { border-color: var(--vt-err, #b42318); }
+.tt-math-field.bad math-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--vt-err, #b42318); }
+.tt-math-slots { font-size: 12px; font-weight: 600; color: var(--vt-muted, #57534e); line-height: 1.4; }
+.tt-math-more { display: flex; justify-content: flex-end; margin: -6px 0 -10px; }
+.tt-math-chev { display: inline-flex; margin-left: 4px; }
+.tt-math-chev.up { transform: rotate(180deg); }
+.tt-math-adv { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1.5px solid var(--vt-line-option, #d6d3c4);
+    border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; background: var(--vt-paper, #f5f6ee); }
+.tt-math-keys .del { font-size: 16px; }
 .tt-math-tabs { display: flex; gap: 6px; overflow-x: auto; }
 .tt-math-tab { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border: 2px solid transparent; border-radius: 999px; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 .tt-math-tab.on { background: var(--vt-action, #d0e9fd); border-color: var(--vt-ink, #1c1917); }
