@@ -95,6 +95,7 @@ a.hs-subject:hover { color: var(--vt-ink); background: var(--vt-paper); }
 .hs-me-card .vt-avatar { width: 56px; height: 56px; font-size: 18px; }
 .hs-settings { display: flex; flex-direction: column; }
 .hs-settings > * + * { border-top: 1.5px solid var(--vt-line-soft); }
+.hs-setting:focus-visible { outline-offset: -2px; } /* flush with the card edge, which clips an outer ring */
 .hs-setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px;
     min-height: 56px; box-sizing: border-box; font-size: 15px; color: var(--vt-ink); text-decoration: none;
     background: none; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; text-align: left; font-family: inherit; cursor: pointer; }

@@ -127,7 +127,7 @@
 .vt-guide-nav .vt-imp-link { text-decoration: none; padding: 0 8px; }
 .vt-guide-nav .vt-imp-link.on { text-decoration: underline; }
 .vt-guide-list { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.vt-guide-item { scroll-margin-top: 72px; }
+.vt-guide-item { scroll-margin-top: 0; } /* 72px minus the --vt-scroll-top padding */
 .vt-guide-item h2 { margin: 0 0 8px; font-family: var(--vt-font-hand); font-weight: 700; font-size: 26px; }
 .vt-guide-item dt { margin-top: 10px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--vt-muted); }
 .vt-guide-item dd { margin: 2px 0 0; font-size: 15px; line-height: 1.6; }
@@ -228,7 +228,7 @@ button.vt-imp-link { background: none; border: 0; padding: 0; font: inherit; fon
 .vt-imp-choice-dot { width: 20px; height: 20px; border-radius: 999px; border: 2px solid var(--vt-ink); box-sizing: border-box; background: #fff; flex-shrink: 0; margin-top: 2px; }
 .vt-imp-choice.on .vt-imp-choice-dot { background: var(--vt-ink); }
 .vt-imp-choice b, .vt-imp-choice .vt-imp-hint { display: block; }
-.vt-imp-choice input:focus-visible + .vt-imp-choice-dot { box-shadow: var(--vt-focus); }
+.vt-imp-choice input:focus-visible + .vt-imp-choice-dot { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
 
 /* IV2 §5 Đang đọc file, §6 Lỗi tải file */
 .vt-imp-reading { display: flex; flex-direction: column; gap: 10px; }
@@ -385,8 +385,8 @@ button.vt-imp-link { background: none; border: 0; padding: 0; font: inherit; fon
 .v4-notes li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; }
 .v4-notes li > .vt-badge { flex-shrink: 0; }
 .v4-notes li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.vt-rv-pane { scroll-margin-top: var(--v4-top, 100px); }
-.v4-split [id] { scroll-margin-top: var(--v4-top, 100px); }
+.vt-rv-pane { scroll-margin-top: calc(var(--v4-top, 100px) - var(--vt-scroll-top)); }
+.v4-split [id] { scroll-margin-top: calc(var(--v4-top, 100px) - var(--vt-scroll-top)); }
 .vt-imp-sum-table tr.bad :is(th, td) { background: var(--vt-err-bg); color: var(--vt-err); }
 .vt-imp-sum-table tr.bad b { color: var(--vt-err); }
 .v4-head--exam .vt-page-title { margin: 0; }   /* only the preview itself; files / saved keep the heading margin (artboards) */

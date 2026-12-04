@@ -129,7 +129,10 @@
 
     /* Layout */
     --vt-content-max: 1280px;
-    --vt-focus: 0 0 0 3px var(--vt-card), 0 0 0 5px var(--vt-ink);
+    /* Focus (SPT-155, DS-Focus): outer ring / inner ring (gap -2px) / thick border */
+    --vt-focus-ring: 2px solid var(--vt-ink);
+    --vt-focus-gap: 2px;
+    --vt-focus-thick: inset 0 0 0 1.5px var(--vt-ink);
 }
 
 /* ===== Auto-hiding scrollbar (evon:ui-ux I18) =====

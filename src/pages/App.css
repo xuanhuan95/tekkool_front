@@ -921,8 +921,6 @@ body {
     box-shadow: var(--tk-shadow-lift, 0 8px 20px rgba(31, 41, 51, .12));
     transform: translateY(-2px);
 }
-/* Keep the focus ring: removing the outline makes keyboard users lose their position entirely. */
-.tk-pkg:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 2px; }
 
 .tk-pkg-name { font-weight: 600; font-size: 1.05em; color: var(--tk-ink); }
 .tk-pkg-turns {
@@ -1018,7 +1016,6 @@ body {
     transition: background .12s, border-color .12s;
 }
 .tk-qnav-cell:hover { border-color: var(--tk-primary); }
-.tk-qnav-cell:focus-visible { outline: 2px solid var(--tk-primary); outline-offset: 1px; }
 /* Done = filled in. Not done stays white: what you need to find is the BLANK cell, so it must
    be what stands out among the filled ones, not the other way around. */
 .tk-qnav-cell.done {
@@ -1053,12 +1050,6 @@ body {
 .ui.primary.button:focus,
 .ui.primary.buttons .button:focus {
     background-color: var(--tk-primary-dark);
-}
-/* Keep the focus ring visible: Semantic removes the outline and keyboard users
-   lose the cursor entirely. */
-.ui.primary.button:focus-visible {
-    outline: 2px solid var(--tk-primary-dark);
-    outline-offset: 2px;
 }
 
 /* Secondary (basic) buttons share the primary button's shape, otherwise two adjacent buttons
@@ -1170,9 +1161,6 @@ body {
 .tk-cfb-actions button:hover:not(:disabled) { background: var(--tk-bg); color: var(--tk-ink); }
 .tk-cfb-actions button.remove:hover { background: var(--tk-danger-soft); color: var(--tk-danger); }
 .tk-cfb-actions button:disabled, .tk-cfb-type button:disabled { opacity: .35; cursor: default; }
-.tk-cfb-actions button:focus-visible, .tk-cfb-type button:focus-visible {
-    outline: 2px solid var(--tk-primary); outline-offset: 1px;
-}
 .tk-cfb-drop {
     position: relative; border: 2px dashed var(--tk-line); border-radius: 12px;
     padding: 12px; text-align: center; color: var(--tk-muted); font-size: .92em;

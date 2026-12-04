@@ -24,7 +24,6 @@
 .spt h1, .spt h2 { font-family: inherit; color: inherit; margin: 0; }
 .spt button { font-family: inherit; }
 .spt a { text-decoration: none; }
-.spt :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* ---------- shell: desktop ---------- */
 .spt-desk { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; min-height: 100vh; }

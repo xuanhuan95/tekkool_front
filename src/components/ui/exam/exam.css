@@ -70,6 +70,7 @@
     overflow-x: auto;
     scrollbar-width: none;
     padding: 4px 4px;           /* room for the 44px hit areas and the focus ring */
+    scroll-padding-inline: 8px 16px; /* the focused cell and its ring stay clear of the edge and the "Tất cả câu" button */
     margin: -4px -4px;
     scroll-behavior: smooth;
 }
@@ -169,7 +170,7 @@
 
 /* ---------- Question block ---------- */
 .vt-q {
-    scroll-margin-top: 180px;
+    scroll-margin-top: calc(180px - var(--vt-scroll-top));
     padding: 12px 0 14px;
     border-top: 1.5px solid var(--vt-line-soft);
     display: flex; flex-direction: column; gap: 10px;
@@ -267,7 +268,7 @@
     background: var(--vt-card);
     display: flex; flex-direction: column; overflow: hidden;
 }
-.vt-essay-box:focus-within { box-shadow: inset 0 0 0 1.5px var(--vt-ink); }
+.vt-essay-box:focus-within { box-shadow: var(--vt-focus-thick); }
 .vt-essay-text {
     flex-grow: 1;
     font-family: var(--vt-font); font-size: 15px; line-height: 1.6; color: var(--vt-ink);
@@ -288,7 +289,7 @@
 }
 
 @media (min-width: 1024px) {
-    .vt-q { scroll-margin-top: 120px; padding: 16px 0 18px; gap: 12px; }
+    .vt-q { scroll-margin-top: calc(120px - var(--vt-scroll-top)); padding: 16px 0 18px; gap: 12px; }
     .vt-q-title { font-size: 24px; }
     .vt-q-prompt { font-size: 16px; }
     .vt-options { gap: 10px; }
