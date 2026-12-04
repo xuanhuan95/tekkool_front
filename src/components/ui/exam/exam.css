@@ -170,7 +170,7 @@
 
 /* ---------- Question block ---------- */
 .vt-q {
-    scroll-margin-top: 180px;
+    scroll-margin-top: calc(180px - var(--vt-scroll-top));
     padding: 12px 0 14px;
     border-top: 1.5px solid var(--vt-line-soft);
     display: flex; flex-direction: column; gap: 10px;
@@ -289,7 +289,7 @@
 }
 
 @media (min-width: 1024px) {
-    .vt-q { scroll-margin-top: 120px; padding: 16px 0 18px; gap: 12px; }
+    .vt-q { scroll-margin-top: calc(120px - var(--vt-scroll-top)); padding: 16px 0 18px; gap: 12px; }
     .vt-q-title { font-size: 24px; }
     .vt-q-prompt { font-size: 16px; }
     .vt-options { gap: 10px; }

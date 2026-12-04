@@ -70,7 +70,8 @@ summary:focus-visible { border-radius: 6px; }
 .ui.primary.button:focus-visible { outline-offset: 3px; }
 .ui.checkbox input:focus-visible ~ label::before { outline: var(--vt-focus-ring); outline-offset: 2px; }
 /* Sticky bars (bottom nav, import bar, "Lên đầu") must not hide the focused element (WCAG 2.4.11). */
-html { scroll-padding-block: 72px calc(80px + var(--vt-dock, 0px)); }
+/* Top padding is added to an element's own `scroll-margin-top`, so those elements subtract `--vt-scroll-top` to land where they would without it. */
+html { --vt-scroll-top: 72px; scroll-padding-block: var(--vt-scroll-top) calc(80px + var(--vt-dock, 0px)); }
 
 /* Grow the touch target to 44px without changing what is drawn (chips, tabs, strip cells are 36–40px tall). */
 .vt-hit { position: relative; }
