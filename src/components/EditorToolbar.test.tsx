@@ -235,7 +235,7 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         expect(await atCaret(inScript('superscript', ['−'])[0], '(')).toBe(false); // e^-(
         for (const k of ['x', '1']) expect(await atCaret(inScript('superscript', ['−'])[0], k), k).toBe(false); // e^-x, 10^-3
         for (const k of [')', '+', '=', '*']) expect(await atCaret(inScript('superscript', ['−'])[0], k), k).toBe(true); // lim_(x->1^-) f, 1^-)+2
-        for (const k of ['<', '>', '*', '=', ',']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(true);
+        for (const k of ['<', '>', '*', '=']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(true);
         for (const k of ['/', 'a', '1']) expect(await atCaret(inScript('superscript', ['2'])[0], k), k).toBe(false);
     });
 
@@ -252,8 +252,54 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         expect(await press(primes(['\u2033']))).toEqual(['moveToSuperscript']);
         expect(field.position).toBe(3); // con trỏ gập về cuối vùng chọn
         expect(await press(primes(['\u2032', '\u2032']))).toEqual(['moveToSuperscript']);
-        expect(await press(primes(['2']))).toEqual([]); // x^2^: MathLive's own behaviour
+        expect(await press(primes(['2']))).toEqual(['moveToSuperscript']); // 2^2^n: vào cuối mũ rồi để MathLive lồng tiếp, không ghi đè
         expect(await press(root('y'))).toEqual([]);
+    });
+
+    it('V5-a: trong số mũ `^` và `_` lồng tiếp (e^-x^2), chỉ chỉ số dưới mới bị `^` `_` `,` đẩy ra (x_1^2, a_1,a_2)', () => {
+        for (const c of [['\u2212', 'x'], ['\u2212', '1'], ['\u2212', '2', '^', 'n']]) {
+            const a = inScript('superscript', c)[c.length - 1];
+            for (const k of ['^', '_']) expect(atScriptEnd(a, k), c.join('') + k).toBe(false);
+        }
+        for (const k of ['^', '_', ',']) {
+            expect(atScriptEnd(inScript('subscript', ['1'])[0], k), 'x_1' + k).toBe(true);
+            expect(atScriptEnd(inScript('subscript', ['\u2212', '1'])[1], k), 'a_-1' + k).toBe(true);
+            expect(atScriptEnd(inScript('superscript', ['2'])[0], k), 'x^2' + k).toBe(false);
+        }
+    });
+
+    it('V5-b: dấu thập phân trong mũ không bị tách (x^-0,5), nhưng 10^-0,5+1 vẫn thoát ở toán tử', () => {
+        const last = (c: string[]) => inScript('superscript', c)[c.length - 1];
+        expect(atScriptEnd(last(['\u2212', '0', ',', '5']), '+')).toBe(true); // 10^-0,5+1
+        expect(atScriptEnd(last(['\u2212', '1', '.', '5']), '=')).toBe(true);
+        expect(atScriptEnd(last(['\u2212', '0', ',', '5']), ',')).toBe(false); // dấu phẩy thứ hai không đẩy ra
+        expect(atScriptEnd(last(['\u2212', '0', ',']), '+')).toBe(false); // dở dang
+        expect(atScriptEnd(last(['\u2212', '1', ',', '5', 't']), '+')).toBe(false); // e^-1,5t giữ nguyên
+    });
+
+    it('V5-a/b: sau mũ một chữ số (con trỏ đã ra ngoài) `^` đi vào mũ để lồng, `,` là dấu thập phân; `,` rơi lại ra ngoài nếu sau nó không phải số', async () => {
+        const base = (sup: string[], inSup = false) => ({parentBranch: inSup ? 'superscript' : 'body', isLastSibling: true, branch: (b: string) => b === 'superscript' ? ['first', ...sup].map(value => ({value})) : undefined});
+        const keys = async (atom: unknown, key: string) => {
+            cleanup();
+            await openMath(<Editor variant='student'/>);
+            Object.assign(field, {_mathfield: {model: {position: 3, at: () => atom}}, selection: {ranges: [[2, 3]]}, insert: vi.fn()});
+            exec.mockClear();
+            const ev = new KeyboardEvent('keydown', {key, cancelable: true, bubbles: true});
+            (field as unknown as HTMLElement).dispatchEvent(ev);
+            return {cmds: exec.mock.calls.map(c => c[0]), prevented: ev.defaultPrevented, inserted: (field.insert as ReturnType<typeof vi.fn>).mock.calls.length};
+        };
+        expect(await keys(base(['2']), '^')).toMatchObject({cmds: ['moveToSuperscript'], prevented: false}); // 2^2^n: `^` vẫn do MathLive gõ
+        expect(await keys(base(['\u2212', 'x']), '^')).toMatchObject({cmds: ['moveToSuperscript'], prevented: false}); // e^-x ^2
+        expect(await keys(base(['0']), ',')).toMatchObject({cmds: ['moveToSuperscript']}); // x^0,5
+        expect((await keys(base(['2', '3']), ',')).cmds).toEqual([]); // x^{23}, không phải một chữ số
+        expect((await keys(base(['x']), ',')).cmds).toEqual([]);
+        expect((await keys(root('y'), '^')).cmds).toEqual([]);
+        const comma = {parentBranch: 'superscript', isLastSibling: true, value: ','};
+        expect(await keys(comma, ' ')).toMatchObject({cmds: ['deleteBackward', 'moveToNextChar'], inserted: 1}); // x^2, y
+        expect((await keys(comma, '+')).inserted).toBe(1);
+        expect((await keys(comma, '5')).inserted).toBe(0); // x^0,5
+        expect((await keys(comma, 'ArrowLeft')).inserted).toBe(0);
+        expect((await keys({...comma, parentBranch: 'body'}, ' ')).inserted).toBe(0);
     });
 
     it('V3: \\doubleprime → \'\', \\differencedelta → \\Delta (KaTeX không biết hai lệnh MathLive này)', () => {

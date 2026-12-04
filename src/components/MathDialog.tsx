@@ -87,14 +87,24 @@ const scriptChars = (atom: Atom | undefined, br: string) => {
 export function atScriptEnd(atom: Atom | undefined, key: string): boolean {
     const br = atom?.parentBranch;
     if (!atom || (br !== 'subscript' && br !== 'superscript') || !atom.isLastSibling) return false;
+    // In an exponent `^` and `_` nest (e^{-x^2}) and `,` is the decimal comma (x^{-0,5}); only a subscript is left by them (x_1^2, a_1,a_2).
+    if (br === 'superscript' && ['^', '_', ','].includes(key)) return false;
     const [head, ...rest] = scriptChars(atom.parent, br);
     if (head === undefined) return false;
     if (!rest.length) return head !== '\u2212' && head !== '-' || !/^[(\p{L}\d]$/u.test(key);
-    return ['-', '\u2212', '+'].includes(head) && (rest.every(c => /^\d$/.test(c)) || rest.length === 1 && /^\p{L}$/u.test(rest[0]));
+    return ['-', '\u2212', '+'].includes(head) && (/^\d+(?:[.,]\d+)?$/.test(rest.join('')) || rest.length === 1 && /^\p{L}$/u.test(rest[0]));
 }
+/** The decimal comma went into the exponent (`x^2,`), but what follows is not a digit (`x^2, y`): it was a list comma, so it goes back out before the key is typed. */
+const strayComma = (atom: Atom | undefined, key: string) => atom?.value === ',' && atom.parentBranch === 'superscript' && !!atom.isLastSibling && key.length === 1 && !/[\d.]/.test(key);
 const LEAVE_KEYS = ['+', '-', '=', ',', '(', ')', '<', '>', '*', '^', '_', "'"];
-/** `y''^2`: the prime is already the superscript of `y`, so `^` would replace it: go to its end instead (→ y^{″2}, what TeX writes). */
-const atPrimes = (atom: Atom | undefined) => { const b = atom?.branch?.('superscript')?.slice(1); return !!b?.length && b.every(a => PRIMES.includes(String(a.value))); };
+/** MathLive leaves a one-digit exponent by itself (`x^2|`), so the caret is on the base, which keeps its exponent: a following `^` would replace it (`y''^2` → y^2, `2^2^n` → 2^n, `e^-x ^2` → e^2)
+ *  and a following `,` would be a list comma (`x^0,5`). Go to the end of that exponent first: `^` then nests (e^{-x^2}), `,` is the decimal comma (x^{0,5}). Returns whether the exponent is only primes (`y''`: no `^` is typed). */
+const enterExponent = (atom: Atom | undefined, key: string): 'primes' | 'nest' | null => {
+    const sup = (atom?.branch?.('superscript') ?? []).slice(1).map(a => String(a.value));
+    if (!sup.length || atom?.parentBranch === 'superscript' && key !== '^') return null;
+    if (key === '^') return sup.every(v => PRIMES.includes(v)) ? 'primes' : 'nest';
+    return key === ',' && sup.length === 1 && /^\d$/.test(sup[0]) ? 'nest' : null;
+};
 /** MathLive's tree is not public API; if it changes, N3 turns itself off (MathLive's own way: Space leaves the script). */
 const caretAtom = (mf: unknown) => { const m = (mf as {_mathfield?: {model?: {at: (i: number) => Atom; position: number}}})._mathfield?.model; return m?.at(m.position); };
 
@@ -171,8 +181,11 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
             // Typing an operator in a one-character script (x_1+…) steps out of it first.
             mf.addEventListener('keydown', e => {
                 const at = caretAtom(mf);
-                if (e.key === '^' && atPrimes(at)) {
-                    e.preventDefault(); e.stopPropagation();
+                const enter = enterExponent(at, e.key);
+                if (strayComma(at, e.key)) {
+                    mf.executeCommand('deleteBackward'); mf.executeCommand('moveToNextChar'); mf.insert(',');
+                } else if (enter) {
+                    if (enter === 'primes') { e.preventDefault(); e.stopPropagation(); }
                     mf.executeCommand('moveToSuperscript');
                     mf.position = mf.selection.ranges[0][1];
                 } else if (LEAVE_KEYS.includes(e.key) && atScriptEnd(at, e.key)) mf.executeCommand('moveToNextChar');
