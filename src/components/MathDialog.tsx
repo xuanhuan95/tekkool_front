@@ -39,7 +39,7 @@ const GROUPS: {id: string; label: string; keys: Key[]}[] = [
 ];
 
 /** A template's picture: its slots drawn as grey boxes. */
-const sample = (latex: string) => katex.renderToString(latex.replace(/#[@?]/g, '\\textcolor{#a8a29e}{\\square}'), {throwOnError: false});
+const sample = (latex: string) => katex.renderToString(latex.replace(/#[@?]/g, '\\htmlClass{tk-slot}{\\phantom{0}}'), {throwOnError: false, trust: ctx => ctx.command === '\\htmlClass' && ctx.class === 'tk-slot'});
 
 // Hoá học: quick-insert chips and sample reactions (typed text, turned into \\ce{} on save).
 const CHEM_CHIPS: {label: string; add: string}[] = [

@@ -157,6 +157,8 @@
 .tt-math-tpl { min-height: 64px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #fff; border: 1.5px solid #d6d3c4; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; font: inherit; color: #1c1917; cursor: pointer; box-sizing: border-box; }
 .tt-math-tpl.on { background: #d0e9fd; border-color: #1c1917; }
 .tt-math-tpl > span { font-size: 15px; line-height: 1.2; }
+.tt-math-tpl .tk-slot { display: inline-block; border: 1px dashed #a8a29e; background: #f5f6ee; border-radius: 2px; }
+.tt-math-field math-field { --selection-background-color: var(--vt-action, #d0e9fd); --placeholder-color: #57534e; }
 .tt-math-tpl small { font-size: 11px; font-weight: 600; color: #57534e; }
 .tt-math-chem-input, .tt-math-tex { min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 2px solid #1c1917; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; background: #fff; color: #1c1917; font-size: 14px; }
 .tt-math-chem-input { font-family: ui-monospace, Menlo, monospace; }
