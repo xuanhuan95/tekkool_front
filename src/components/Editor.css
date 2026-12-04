@@ -66,9 +66,21 @@
 
 /* Formula keyboard dialog (student Σ) */
 .tt-math { display: flex; flex-direction: column; gap: 12px; }
-.tt-math-field math-field { display: block; width: 100%; box-sizing: border-box; font-size: 24px; padding: 10px 12px;
+.tt-math-pane { display: flex; flex-direction: column; gap: 12px; }
+.tt-math-pane[hidden] { display: none; }
+.tt-math-field math-field { display: block; width: 100%; min-height: 64px; box-sizing: border-box; font-size: 24px; padding: 10px 12px;
     border: 2px solid var(--vt-ink, #1c1917); border-radius: 13px 9px 14px 8px / 8px 14px 9px 13px; background: #fff; }
 .tt-math-field math-field:focus-within { outline: none; box-shadow: inset 0 0 0 1.5px var(--vt-ink, #1c1917); }
+.tt-math-field.bad math-field { border-color: var(--vt-err, #b42318); }
+.tt-math-field.bad math-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--vt-err, #b42318); }
+.tt-math-slots { font-size: 12px; font-weight: 600; color: var(--vt-muted, #57534e); line-height: 1.4; }
+.tt-math-more { display: flex; justify-content: flex-end; margin: -6px 0 -10px; }
+.tt-math-chev { display: inline-flex; }
+.tt-math-more .vt-btn { gap: 4px; }
+.tt-math-chev.up { transform: rotate(180deg); }
+.tt-math-adv { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1.5px solid var(--vt-line-option, #d6d3c4);
+    border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; background: var(--vt-paper, #f5f6ee); }
+.tt-math-keys .del { font-size: 16px; }
 .tt-math-tabs { display: flex; gap: 6px; overflow-x: auto; }
 .tt-math-tab { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border: 2px solid transparent; border-radius: 999px; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 .tt-math-tab.on { background: var(--vt-action, #d0e9fd); border-color: var(--vt-ink, #1c1917); }
@@ -136,16 +148,19 @@
 
 /* DS-Editor-CongThuc */
 .tt-math-tabs--seg { gap: 4px; }
-.tt-math-tabs--seg .tt-math-tab { flex: 1; min-height: 44px; padding: 0; font-family: 'Patrick Hand', cursive; font-size: 20px; border: 2px solid #1c1917; background: #fff; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; }
+.tt-math-tabs--seg .tt-math-tab { flex: 1; font-weight: 700; min-height: 44px; padding: 0; font-family: 'Patrick Hand', cursive; font-size: 20px; border: 2px solid #1c1917; background: #fff; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; }
 .tt-math-tabs--seg .tt-math-tab.on { background: #d0e9fd; }
 .tt-math-hint { font-size: 12px; font-weight: 600; color: #57534e; line-height: 1.4; }
-.tt-math-hint code { font-size: 11px; background: #f5f6ee; padding: 1px 4px; border-radius: 4px; }
+.tt-math-hint--plain { font-variant-ligatures: none; }
+.tt-math-hint code { color: var(--vt-ink, #1c1917); font-size: 11px; background: #f5f6ee; padding: 1px 4px; border-radius: 4px; }
 .tt-math-tpls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 @media (min-width: 641px) { .tt-math-tpls { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tt-math-tpl > span { max-width: 100%; overflow: hidden; }
 .tt-math-tpl { min-height: 64px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #fff; border: 1.5px solid #d6d3c4; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; font: inherit; color: #1c1917; cursor: pointer; box-sizing: border-box; }
 .tt-math-tpl.on { background: #d0e9fd; border-color: #1c1917; }
 .tt-math-tpl > span { font-size: 15px; line-height: 1.2; }
+.tt-math-tpl .tk-slot { display: inline-block; box-sizing: border-box; width: .62em; height: .78em; min-width: 10px; min-height: 12px; margin: 0 1px; vertical-align: middle; overflow: hidden; border: 1.3px dashed #a8a29e; background: #f5f6ee; border-radius: 2px; }
+.tt-math-field math-field { --selection-background-color: var(--vt-action, #d0e9fd); --placeholder-color: #57534e; }
 .tt-math-tpl small { font-size: 11px; font-weight: 600; color: #57534e; }
 .tt-math-chem-input, .tt-math-tex { min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 2px solid #1c1917; border-radius: 8px 5px 9px 4px / 4px 9px 5px 8px; background: #fff; color: #1c1917; font-size: 14px; }
 .tt-math-chem-input { font-family: ui-monospace, Menlo, monospace; }
@@ -162,3 +177,9 @@
 
 /* Semantic's Sticky is z-index 800: it floated over the 20-high header on a phone. Keep it under header and modals. */
 .ui.ui.sticky { z-index: 10; }
+
+/* Mobile sheet padding and ink colour as in DS-Editor-CongThuc; placeholder 16px #78716c (MathLive exposes it as ::part(placeholder)). */
+@media (max-width: 640px) { .vt-overlay--msheet .vt-modal.tt-math-modal { padding-left: 16px; padding-right: 16px; } }
+.tt-math-tab, .tt-math-key, .tt-math-chip { color: var(--vt-ink, #1c1917); }
+.tt-math-field math-field { color: var(--vt-ink, #1c1917); }
+.tt-math-field math-field::part(placeholder) { font-family: var(--vt-font); font-size: 16px; color: #78716c; background: none; }

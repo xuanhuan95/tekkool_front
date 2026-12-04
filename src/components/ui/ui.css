@@ -420,9 +420,10 @@ textarea.vt-input { line-height: 1.5; padding: 10px 12px; resize: vertical; min-
 
 /* Same sheet look, only on phones; the grab handle is drawn above the title */
 @media (max-width: 640px) {
-    .vt-overlay--msheet { align-items: flex-end; padding: 0; }
+    /* --vt-kb: height of the phone's on-screen keyboard (MathDialog sets it), so the sheet sits above it */
+    .vt-overlay--msheet { align-items: flex-end; padding: 0 0 var(--vt-kb, 0px); }
     .vt-overlay--msheet .vt-modal {
-        max-width: 640px; max-height: 85dvh; border-bottom: 0;
+        max-width: 640px; max-height: min(85dvh, calc(100dvh - var(--vt-kb, 0px))); border-bottom: 0;
         border-radius: 22px 16px 0 0 / 14px 24px 0 0;
         padding-top: 26px; position: relative;
         padding-bottom: calc(20px + env(safe-area-inset-bottom));

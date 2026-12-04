@@ -9,6 +9,9 @@ import {cx} from './cx';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Open modals, oldest first. Esc and Tab belong to the topmost one only (a dialog opened from another dialog). */
+const openModals: object[] = [];
+
 export interface ModalProps {
     open: boolean;
     /** Esc, overlay click and the close button call this. Omit to make the dialog non-dismissable. */
@@ -45,6 +48,8 @@ export default function Modal({open, onClose, title, children, footer, size = 's
 
     useEffect(() => {
         if (!open) return;
+        const me = {};
+        openModals.push(me);
         const opener = document.activeElement as HTMLElement | null;
         const target = initialFocus?.current || box.current?.querySelector<HTMLElement>(FOCUSABLE) || box.current;
         target?.focus();
@@ -53,6 +58,7 @@ export default function Modal({open, onClose, title, children, footer, size = 's
         document.body.style.overflow = 'hidden';
 
         const onKey = (e: KeyboardEvent) => {
+            if (openModals[openModals.length - 1] !== me) return;
             if (e.key === 'Escape' && closeRef.current) { e.stopPropagation(); closeRef.current(); return; }
             if (e.key !== 'Tab' || !box.current) return;
             const items = Array.from(box.current.querySelectorAll<HTMLElement>(FOCUSABLE));
@@ -64,6 +70,7 @@ export default function Modal({open, onClose, title, children, footer, size = 's
         document.addEventListener('keydown', onKey, true);
         return () => {
             document.removeEventListener('keydown', onKey, true);
+            openModals.splice(openModals.indexOf(me), 1);
             document.body.style.overflow = prevOverflow;
             opener?.focus?.();
         };
