@@ -61,7 +61,7 @@ const fromCe = (s: string) => s.replace(/^\s*\\ce\{([\s\S]*)\}\s*$/, '$1');
 
 /** MathLive writes an unfilled slot as `\placeholder{}`, which KaTeX does not know: draw it as an empty box. */
 export const toKatex = (latex: string) => latex.replace(/\\placeholder(\[[^\]]*\])?\{[^}]*\}/g, '\\square')
-    .replace(/\^\{\\doubleprime\}|\\doubleprime(?![A-Za-z])/g, "''").replace(/\\differencedelta(?![A-Za-z])/g, '\\Delta');
+    .replace(/\^\{\\doubleprime([^{}]+)\}/g, "''^{$1}").replace(/\^\{\\doubleprime\}|\\doubleprime(?![A-Za-z])/g, "''").replace(/\\differencedelta(?![A-Za-z])/g, '\\Delta');
 /** MathLive's defaults turn `log`, `int`, `sum`, `lim`, `prod` into symbols with empty slots that break `log_2 x`, `int_0^1`, `lim_(x->0)`; here they only give the symbol (bounds come from the templates).
  *  `∆` (Option+J on Mac) and `∂` (Option+D) would become \\differentialD, which KaTeX does not know: they give \\Delta and \\partial.
  *  `dx`, `dy`, `dt`, `ee`, `ii`, `jj` become \\differentialD/\\exponentialE/… (KaTeX does not know them, and they glue to the command before: `\\lee`): removed, they stay plain letters. */
@@ -103,7 +103,7 @@ const enterExponent = (atom: Atom | undefined, key: string): 'primes' | 'nest' |
     const sup = (atom?.branch?.('superscript') ?? []).slice(1).map(a => String(a.value));
     if (!sup.length || atom?.parentBranch === 'superscript' && key !== '^') return null;
     if (key === '^') return sup.every(v => PRIMES.includes(v)) ? 'primes' : 'nest';
-    return key === ',' && sup.length === 1 && /^\d$/.test(sup[0]) ? 'nest' : null;
+    return (key === ',' || key === '.') && sup.length === 1 && /^\d$/.test(sup[0]) ? 'nest' : null;
 };
 /** MathLive's tree is not public API; if it changes, N3 turns itself off (MathLive's own way: Space leaves the script). */
 const caretAtom = (mf: unknown) => { const m = (mf as {_mathfield?: {model?: {at: (i: number) => Atom; position: number}}})._mathfield?.model; return m?.at(m.position); };
@@ -182,7 +182,7 @@ export default function MathDialog({open, latex, onCancel, onDone}: Props) {
             mf.addEventListener('keydown', e => {
                 const at = caretAtom(mf);
                 const enter = enterExponent(at, e.key);
-                if (strayComma(at, e.key)) {
+                if (!e.metaKey && !e.ctrlKey && !e.altKey && strayComma(at, e.key)) {
                     mf.executeCommand('deleteBackward'); mf.executeCommand('moveToNextChar'); mf.insert(',');
                 } else if (enter) {
                     if (enter === 'primes') { e.preventDefault(); e.stopPropagation(); }

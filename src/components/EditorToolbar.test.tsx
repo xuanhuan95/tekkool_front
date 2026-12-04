@@ -291,6 +291,7 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         expect(await keys(base(['2']), '^')).toMatchObject({cmds: ['moveToSuperscript'], prevented: false}); // 2^2^n: `^` vẫn do MathLive gõ
         expect(await keys(base(['\u2212', 'x']), '^')).toMatchObject({cmds: ['moveToSuperscript'], prevented: false}); // e^-x ^2
         expect(await keys(base(['0']), ',')).toMatchObject({cmds: ['moveToSuperscript']}); // x^0,5
+        expect(await keys(base(['0']), '.')).toMatchObject({cmds: ['moveToSuperscript']}); // N6-b: x^0.5 → x^{0.5}
         expect((await keys(base(['2', '3']), ',')).cmds).toEqual([]); // x^{23}, không phải một chữ số
         expect((await keys(base(['x']), ',')).cmds).toEqual([]);
         expect((await keys(root('y'), '^')).cmds).toEqual([]);
@@ -298,6 +299,19 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
         expect(await keys(comma, ' ')).toMatchObject({cmds: ['deleteBackward', 'moveToNextChar'], inserted: 1}); // x^2, y
         expect((await keys(comma, '+')).inserted).toBe(1);
         expect((await keys(comma, '5')).inserted).toBe(0); // x^0,5
+        const withKey = async (init: KeyboardEventInit) => { // N6-a: Cmd/Ctrl+Z, Cmd+C không phải ký tự gõ
+            cleanup();
+            await openMath(<Editor variant='student'/>);
+            Object.assign(field, {_mathfield: {model: {position: 3, at: () => comma}}, selection: {ranges: [[2, 3]]}, insert: vi.fn()});
+            exec.mockClear();
+            (field as unknown as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', {cancelable: true, bubbles: true, ...init}));
+            return exec.mock.calls.length + (field.insert as ReturnType<typeof vi.fn>).mock.calls.length;
+        };
+        expect(await withKey({key: 'z', metaKey: true})).toBe(0);
+        expect(await withKey({key: 'z', ctrlKey: true})).toBe(0);
+        expect(await withKey({key: 'c', metaKey: true})).toBe(0);
+        expect(await withKey({key: 'z', altKey: true})).toBe(0);
+        expect(await withKey({key: 'z'})).toBe(3); // không phím bổ trợ thì vẫn đẩy dấu phẩy ra
         expect((await keys(comma, 'ArrowLeft')).inserted).toBe(0);
         expect((await keys({...comma, parentBranch: 'body'}, ' ')).inserted).toBe(0);
     });
@@ -305,6 +319,11 @@ describe('Gõ công thức kiểu Word (SPT-156 vòng sửa 3)', () => {
     it('V3: \\doubleprime → \'\', \\differencedelta → \\Delta (KaTeX không biết hai lệnh MathLive này)', () => {
         expect(toKatex("f\\doubleprime\\left(x\\right)")).toBe("f''\\left(x\\right)");
         expect(toKatex("f^{\\doubleprime}+y^{\\doubleprime}")).toBe("f''+y''"); // dạng MathLive thật xuất
+        // N6-c: số mũ sau dấu nháy kép không được nằm trong mũ
+        expect(toKatex("y^{\\doubleprime2}")).toBe("y''^{2}");
+        expect(toKatex("y^{\\doubleprime2}+1")).toBe("y''^{2}+1");
+        expect(toKatex("f_1^{\\doubleprime}\\left(x\\right)")).toBe("f_1''\\left(x\\right)");
+        expect(toKatex("\\left(y^{\\doubleprime}\\right)^2")).toBe("\\left(y''\\right)^2");
         expect(toKatex("f\\prime\\prime\\prime")).toBe("f\\prime\\prime\\prime");
         expect(toKatex("\\differencedelta x")).toBe("\\Delta x");
         expect(toKatex("\\doubleprimeX")).toBe("\\doubleprimeX");
