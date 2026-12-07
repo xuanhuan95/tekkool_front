@@ -37,6 +37,14 @@ describe('3 trang pháp lý mở được (SPT-162)', () => {
         expect(await screen.findByRole('heading', {level: 1, name: 'Chính sách bảo mật'})).toBeInTheDocument();
     });
 
+    it('mở thẳng /privacy#s4 thì cuộn tới mục 4, không về đầu trang', () => {
+        const spy = vi.fn();
+        Element.prototype.scrollIntoView = spy;
+        render(<MemoryRouter initialEntries={['/privacy#s4']}><LegalPage page='privacy'/></MemoryRouter>);
+        expect(spy.mock.instances[0]).toBe(document.getElementById('s4'));
+        expect(window.scrollTo).not.toHaveBeenCalled();
+    });
+
     it('nút trên thanh: khách là "Đăng nhập", đã đăng nhập là "Trang chủ" (link /)', () => {
         const {unmount} = render(<MemoryRouter><LegalPage page='terms'/></MemoryRouter>);
         expect(screen.getByRole('link', {name: 'Đăng nhập'})).toHaveAttribute('href', '/');

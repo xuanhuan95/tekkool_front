@@ -89,8 +89,12 @@ export default function LegalPage({page}: {page: LegalKey}) {
     const wide = useMediaQuery('(min-width: 768px)');
     const doc = page === 'contact' ? null : DOCS[page];
     const toc = doc ? doc.blocks.flatMap(b => ('h2' in b ? [b.h2] : [])) : [];
-    // Vào trang bằng link thì cuộn lên đầu; có #mục thì để trình duyệt tự nhảy tới mục đó.
-    useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [page, hash]);
+    // Vào trang bằng link thì cuộn lên đầu; có #mục thì cuộn tới mục đó sau khi nội dung đã render
+    // (mở thẳng hoặc F5 thì trình duyệt nhảy lúc chưa có nội dung nên không tự tới được).
+    useEffect(() => {
+        const el = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        if (el) el.scrollIntoView(); else if (!hash) window.scrollTo(0, 0);
+    }, [page, hash]);
 
     const pages = <nav className='vt-legal-pages' aria-label='Trang thông tin'>
         {PAGES.map(p => <Link key={p.key} to={'/' + p.key} aria-current={p.key === page ? 'page' : undefined}>{p.short}</Link>)}
