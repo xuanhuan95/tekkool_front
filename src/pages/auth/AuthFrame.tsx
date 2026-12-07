@@ -6,8 +6,8 @@ import './auth.css';
 /** Shared frame of HS-DangNhap / HS-DangKy: big hand-drawn logo + wave, white card, footer link row. */
 export default function AuthFrame({tagline, title, footer, children, step, wide}: {
     tagline?: string; title: string; footer: ReactNode; children: ReactNode;
-    /** Sign-up progress "Bước n/2" above the title (SPT-135). */
-    step?: 1 | 2;
+    /** Sign-up progress "Bước n/3" above the title (SPT-135, 3 steps since SPT-167). */
+    step?: 1 | 2 | 3;
     /** Wider column for the subject picker (SPT-135). */
     wide?: boolean;
 }) {
@@ -23,7 +23,7 @@ export default function AuthFrame({tagline, title, footer, children, step, wide}
             </div>
             <Card as='section' className='vt-auth-card' aria-labelledby='vt-auth-title'>
                 <div className='vt-auth-head'>
-                    {step && <span className='rg-step'><span>Bước {step}/2</span><i><b style={{width: step * 50 + '%'}}/></i></span>}
+                    {step && <span className='rg-step'><span>Bước {step}/3</span><i><b style={{width: Math.round(step * 100 / 3) + '%'}}/></i></span>}
                     <h1 id='vt-auth-title' className='vt-auth-title'>{title}</h1>
                 </div>
                 {children}

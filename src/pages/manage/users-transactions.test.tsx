@@ -34,7 +34,7 @@ describe('Users = Học sinh (AD-NguoiDung)', () => {
         expect(api.get).toHaveBeenCalledWith('admin_users/list?group=student&page=1&limit=20');
         expect(table.getByRole('columnheader', {name: 'Thao tác'})).toBeVisible();
         expect(table.queryByText('Vai trò')).toBeNull();
-        expect(screen.queryByRole('tab')).toBeNull();
+        expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Học sinh', 'Email bị chặn']);   // SPT-167
         expect(screen.queryByRole('button', {name: /Khoá/})).toBeNull();
         const link = screen.getByRole('link', {name: 'Xem chi tiết Minh Anh'});
         expect(link.getAttribute('href')).toBe('/manage/users/u1');

@@ -1,12 +1,14 @@
 import {useState} from 'react';
+import type {ReactNode} from 'react';
 import {useSearchParams} from 'react-router-dom';
 
-import {Avatar, Card, ErrorState, IconButton, MetaChips, PageTitle, Select, Table, TextField, icons, Loading, Refreshable} from '../../components/ui';
+import {Avatar, Card, ErrorState, IconButton, MetaChips, PageTitle, Select, Table, Tabs, TextField, icons, Loading, Refreshable} from '../../components/ui';
 import type {Column} from '../../components/ui';
-import {useUsers} from '../../queries/manage';
+import {useBlockedEmails, useUsers} from '../../queries/manage';
 import type {AdminUser} from '../../queries/manage';
 import {errorText, formatDate, groupDigits} from '../../lib/format';
 import {AccountBadge, Pager, useDebounced} from './shared';
+import BlockedEmails from './BlockedEmails';
 
 const LIMIT = 20;
 
@@ -15,6 +17,24 @@ const LIMIT = 20;
  * password moved to the detail screen (/manage/users/:id). Route /manage/users?q=&status=&page=. API admin_users/list?group=student.
  */
 export default function Users() {
+    const [params, setParams] = useSearchParams();
+    const blocked = params.get('tab') === 'blocked';
+    // "Email bị chặn (N)": one cheap request for the count, shared by both tabs through the query cache
+    const count = useBlockedEmails({limit: 1}).data?.total;
+    const tabs = (meta?: ReactNode) => <div className='vt-mg-head'>
+        <div>
+            <PageTitle>Học sinh</PageTitle>
+            {meta}
+        </div>
+        <Tabs aria-label='Học sinh hoặc email bị chặn' idPrefix='us' value={blocked ? 'blocked' : 'students'}
+              items={[{value: 'students', label: 'Học sinh'}, {value: 'blocked', label: count === undefined ? 'Email bị chặn' : `Email bị chặn (${groupDigits(count)})`}]}
+              onChange={v => setParams(v === 'blocked' ? {tab: 'blocked'} : {}, {replace: true})}/>
+    </div>;
+    if (blocked) return <BlockedEmails head={tabs()}/>;
+    return <Students tabs={tabs}/>;
+}
+
+function Students({tabs}: {tabs: (meta?: ReactNode) => ReactNode}) {
     const [params, setParams] = useSearchParams();
     const status = params.get('status') || '';
     const page = Math.max(1, Number(params.get('page')) || 1);
@@ -43,12 +63,7 @@ export default function Users() {
 
     const total = data?.counts?.student ?? data?.total;
     return <div className='vt-mg-page'>
-        <div className='vt-mg-head'>
-            <div>
-                <PageTitle>Học sinh</PageTitle>
-                {total !== undefined ? <MetaChips className='vt-num' items={[`Tổng ${groupDigits(total)} học sinh`]}/> : null}
-            </div>
-        </div>
+        {tabs(total !== undefined ? <MetaChips className='vt-num' items={[`Tổng ${groupDigits(total)} học sinh`]}/> : null)}
         <Card flush className='vt-table-card'>
             <div className='vt-table-toolbar'><div className='vt-mg-filters'>
                 <TextField label='Tìm kiếm' type='search' placeholder='Họ tên hoặc email' value={q}
