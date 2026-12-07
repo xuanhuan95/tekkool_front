@@ -34,11 +34,14 @@ export default function GoogleSignup({credential, who, onBack, onExpired}: {
     const [agree, setAgree] = useState(false);
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
-
-    const ok = pickStatus(picked.length).ok && agree;
+    const [agreeErr, setAgreeErr] = useState(false);
 
     const submit = async () => {
-        if (busy || !ok) return;
+        if (busy) return;
+        // The button is always live (like sign-up step 1): a click on an incomplete form says what is missing.
+        const pick = pickStatus(picked.length);
+        setAgreeErr(!agree);
+        if (!pick.ok || !agree) { setErr(pick.ok ? null : pick.note); return; }
         setBusy(true);
         setErr(null);
         try {
@@ -71,13 +74,15 @@ export default function GoogleSignup({credential, who, onBack, onExpired}: {
             : list.length === 0 ? <EmptyState bare title='Chưa có môn thi nào' description='Giáo viên đang soạn đề, bạn quay lại sau nhé.'/>
             : <SubjectPicker subjects={list} selected={picked} onChange={ids => { setPicked(ids); setErr(null); }}>
                 <label className='vt-auth-check'>
-                    <input type='checkbox' name='agree' checked={agree} onChange={e => { setAgree(e.target.checked); setErr(null); }}/>
+                    <input type='checkbox' name='agree' checked={agree} aria-invalid={agreeErr || undefined}
+                           onChange={e => { setAgree(e.target.checked); setAgreeErr(false); setErr(null); }}/>
                     <span>Tôi đồng ý với <a className='vt-link' href='/terms' target='_blank' rel='noopener'>điều khoản sử dụng</a> và{' '}
                         <a className='vt-link' href='/privacy' target='_blank' rel='noopener'>chính sách bảo mật</a>.</span>
                 </label>
+                {agreeErr && <span className='vt-auth-check-err' role='alert'>Cần đồng ý điều khoản để tạo tài khoản.</span>}
                 <div className='ch-bar'>
                     <span className='sp'/>
-                    <Button variant='primary' disabled={!ok} loading={busy} loadingText='Đang tạo…' onClick={submit}>Tạo tài khoản</Button>
+                    <Button variant='primary' loading={busy} loadingText='Đang tạo…' onClick={submit}>Tạo tài khoản</Button>
                 </div>
             </SubjectPicker>}
         <div className='rg-acts'>

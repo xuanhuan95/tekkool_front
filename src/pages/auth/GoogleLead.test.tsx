@@ -75,10 +75,16 @@ describe('Google sign-in (SPT-166)', () => {
         expect(await screen.findByText('Tạo tài khoản bằng Google')).toBeInTheDocument();
         expect(screen.getByText('minhanh@gmail.com')).toBeInTheDocument();
         const create = await screen.findByRole('button', {name: 'Tạo tài khoản'});
-        expect(create).toBeDisabled();
+        expect(create).toBeEnabled();   // always live, like sign-up step 1
+        fireEvent.click(create);
+        expect(await screen.findByRole('alert')).toHaveTextContent('Chọn thêm 3 môn');
+        expect(screen.getByText('Cần đồng ý điều khoản để tạo tài khoản.')).toBeInTheDocument();
         for (const n of ['Toán', 'Vật lý', 'Hóa học']) fireEvent.click(await screen.findByRole('button', {name: n}));
-        expect(create).toBeDisabled();   // subjects alone are not enough: agree is still off
+        fireEvent.click(create);   // subjects ok, agree still off: only the agree error remains, nothing sent
+        expect(screen.getByText('Cần đồng ý điều khoản để tạo tài khoản.')).toBeInTheDocument();
+        expect(post).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByRole('checkbox'));
+        expect(screen.queryByText('Cần đồng ý điều khoản để tạo tài khoản.')).toBeNull();
         fireEvent.click(create);
         await waitFor(() => expect(screen.getByText('ADMIN HOME')).toBeInTheDocument());
         expect(post).toHaveBeenLastCalledWith('session/google', {credential: 'CRED-1', exam_subjects: ['a', 'b', 'c'], agree: true});
