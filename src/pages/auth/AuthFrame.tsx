@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import {Link} from 'react-router-dom';
 
 import Card from '../../components/ui/Card';
 import './auth.css';
@@ -29,6 +30,11 @@ export default function AuthFrame({tagline, title, footer, children, step, wide}
                 {children}
             </Card>
             <div className='vt-auth-footer'>{footer}</div>
+            <nav className='vt-auth-legal' aria-label='Thông tin pháp lý'>
+                <Link to='/terms'>Điều khoản sử dụng</Link><span aria-hidden='true'>·</span>
+                <Link to='/privacy'>Chính sách bảo mật</Link><span aria-hidden='true'>·</span>
+                <Link to='/contact'>Liên hệ</Link>
+            </nav>
         </div>
     </div>;
 }

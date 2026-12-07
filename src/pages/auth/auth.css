@@ -13,6 +13,9 @@
 .vt-auth-forgot { display: flex; justify-content: flex-end; }
 .vt-auth-note { font-size: 13px; color: var(--vt-muted); margin: 0; }
 .vt-auth-footer { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 14px; }
+/* hàng link pháp lý ở chân khung đăng nhập / đăng ký (SPT-162) */
+.vt-auth-legal { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--vt-muted); }
+.vt-auth-legal a { color: var(--vt-muted); text-decoration: underline; text-underline-offset: 3px; }
 .vt-auth-alert {
     display: flex; gap: 8px; align-items: flex-start;
     font-size: 14px; line-height: 1.45; color: var(--vt-err);
@@ -23,6 +26,7 @@
 .vt-auth-alert--locked { color: var(--vt-ink); }
 .vt-auth-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; cursor: pointer; }
 .vt-auth-check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--vt-ink); flex-shrink: 0; }
+.vt-auth-check .vt-link { display: inline; min-height: 0; } /* link giữa câu: miễn 44px (WCAG 2.5.8) */
 .vt-auth-check-err { font-size: 13px; color: var(--vt-err); margin-top: -10px; }
 
 /* Text-button link (design: 14px 600 underlined). Shared by HS screens. */
