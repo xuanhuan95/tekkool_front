@@ -77,7 +77,8 @@ describe('Google sign-in (SPT-166)', () => {
         const create = await screen.findByRole('button', {name: 'Tạo tài khoản'});
         expect(create).toBeEnabled();   // always live, like sign-up step 1
         fireEvent.click(create);
-        expect(await screen.findByRole('alert')).toHaveTextContent('Chọn thêm 3 môn');
+        expect((await screen.findAllByText(/Chọn thêm 3 môn/)).length).toBeGreaterThan(0);   // picker note, nothing sent
+        expect(post).toHaveBeenCalledTimes(1);
         expect(screen.getByText('Cần đồng ý điều khoản để tạo tài khoản.')).toBeInTheDocument();
         for (const n of ['Toán', 'Vật lý', 'Hóa học']) fireEvent.click(await screen.findByRole('button', {name: n}));
         fireEvent.click(create);   // subjects ok, agree still off: only the agree error remains, nothing sent

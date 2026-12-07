@@ -41,7 +41,7 @@ export default function GoogleSignup({credential, who, onBack, onExpired}: {
         // The button is always live (like sign-up step 1): a click on an incomplete form says what is missing.
         const pick = pickStatus(picked.length);
         setAgreeErr(!agree);
-        if (!pick.ok || !agree) { setErr(pick.ok ? null : pick.note); return; }
+        if (!pick.ok || !agree) return;   // the picker already shows "Chọn thêm N môn…" in red under the grid
         setBusy(true);
         setErr(null);
         try {
