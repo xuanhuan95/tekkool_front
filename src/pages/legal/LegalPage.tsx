@@ -5,6 +5,7 @@ import {Link, useLocation} from 'react-router-dom';
 import {buttonClass} from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import {IconClock, IconMail, IconPhone} from '../../components/ui/icons';
+import {useAuthStore} from '../../stores/authStore';
 import {useMediaQuery} from '../useMediaQuery';
 import {PRIVACY, TERMS} from './content';
 import type {LegalBlock, LegalDoc} from './content';
@@ -94,12 +95,13 @@ export default function LegalPage({page}: {page: LegalKey}) {
     const pages = <nav className='vt-legal-pages' aria-label='Trang thông tin'>
         {PAGES.map(p => <Link key={p.key} to={'/' + p.key} aria-current={p.key === page ? 'page' : undefined}>{p.short}</Link>)}
     </nav>;
+    const loggedIn = useAuthStore(s => !!s.user && s.user.group !== 'visitor');
     let n = 0;
     return <div className='vt-paper vt-legal'>
         <header className='vt-legal-top'>
             <Link className='vt-legal-logo' to='/'>viettestpro</Link>
             {wide && pages}
-            <Link className={buttonClass({variant: 'secondary'})} to='/'>Đăng nhập</Link>
+            <Link className={buttonClass({variant: 'secondary'})} to='/'>{loggedIn ? 'Trang chủ' : 'Đăng nhập'}</Link>
         </header>
         {!wide && pages}
         <main className={'vt-legal-body' + (doc ? '' : ' vt-legal-body--one')}>

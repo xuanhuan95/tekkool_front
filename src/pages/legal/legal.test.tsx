@@ -37,6 +37,16 @@ describe('3 trang pháp lý mở được (SPT-162)', () => {
         expect(await screen.findByRole('heading', {level: 1, name: 'Chính sách bảo mật'})).toBeInTheDocument();
     });
 
+    it('nút trên thanh: khách là "Đăng nhập", đã đăng nhập là "Trang chủ" (link /)', () => {
+        const {unmount} = render(<MemoryRouter><LegalPage page='terms'/></MemoryRouter>);
+        expect(screen.getByRole('link', {name: 'Đăng nhập'})).toHaveAttribute('href', '/');
+        unmount();
+        useAuthStore.setState({token: 't', user: {group: 'student', name: 'A'} as never});
+        render(<MemoryRouter><LegalPage page='terms'/></MemoryRouter>);
+        expect(screen.queryByRole('link', {name: 'Đăng nhập'})).toBeNull();
+        expect(screen.getByRole('link', {name: 'Trang chủ'})).toHaveAttribute('href', '/');
+    });
+
     it('mục lục trỏ đúng mục (id khớp href)', () => {
         render(<MemoryRouter initialEntries={['/terms']}><LegalPage page='terms'/></MemoryRouter>);
         const toc = screen.getByRole('navigation', {name: 'Mục lục'});
