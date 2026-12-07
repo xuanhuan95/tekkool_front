@@ -4,10 +4,12 @@ import Card from '../../components/ui/Card';
 import './auth.css';
 
 /** Shared frame of HS-DangNhap / HS-DangKy: big hand-drawn logo + wave, white card, footer link row. */
-export default function AuthFrame({tagline, title, footer, children, step, wide}: {
+export default function AuthFrame({tagline, title, footer, children, step, stepLabel, wide}: {
     tagline?: string; title: string; footer: ReactNode; children: ReactNode;
     /** Sign-up progress "Bước n/2" above the title (SPT-135). */
     step?: 1 | 2;
+    /** Text-only kicker (no progress bar), e.g. "Tạo tài khoản bằng Google" (SPT-166). */
+    stepLabel?: string;
     /** Wider column for the subject picker (SPT-135). */
     wide?: boolean;
 }) {
@@ -23,6 +25,7 @@ export default function AuthFrame({tagline, title, footer, children, step, wide}
             </div>
             <Card as='section' className='vt-auth-card' aria-labelledby='vt-auth-title'>
                 <div className='vt-auth-head'>
+                    {stepLabel && <span className='rg-step'><span>{stepLabel}</span></span>}
                     {step && <span className='rg-step'><span>Bước {step}/2</span><i><b style={{width: step * 50 + '%'}}/></i></span>}
                     <h1 id='vt-auth-title' className='vt-auth-title'>{title}</h1>
                 </div>

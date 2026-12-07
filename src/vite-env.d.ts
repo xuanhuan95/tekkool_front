@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
     readonly VITE_API_URL?: string;
     readonly VITE_SENTRY_DSN?: string;
+    /** SPT-166: Google OAuth client id (public). Missing = no Google button. */
+    readonly VITE_GOOGLE_CLIENT_ID?: string;
 }
 
 interface ImportMeta {

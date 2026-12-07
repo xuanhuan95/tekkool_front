@@ -79,6 +79,8 @@ export type MeProfile = {
     streak?: Streak | null;
     /** SPT-146: highest league tier ever reached (students). */
     best_tier?: TierKey;
+    /** SPT-166: false = Google-only account (no password yet): "Đặt mật khẩu" without the old-password field. */
+    has_password?: boolean;
 };
 
 export type Streak = {
