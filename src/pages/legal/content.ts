@@ -267,6 +267,11 @@ export const PRIVACY: LegalDoc = {
      "Email, tên, nội dung thông báo"
     ],
     [
+     "Cloudflare",
+     "Chặn đăng ký tự động (bot)",
+     "Địa chỉ IP và thông tin trình duyệt khi bạn đăng ký"
+    ],
+    [
      "Sentry",
      "Báo lỗi kỹ thuật",
      "Thông tin lỗi của trang. Không gửi tên, email, mật khẩu, bài làm hay địa chỉ IP"
@@ -285,7 +290,7 @@ export const PRIVACY: LegalDoc = {
   }
  },
  {
-  "p": "Dữ liệu của bạn được lưu tại Việt Nam. Google, Google Fonts, Brevo và Sentry xử lý dữ liệu ở nước ngoài, và chỉ nhận phần tối thiểu cần cho từng việc như bảng trên. Chúng tôi thực hiện thủ tục chuyển dữ liệu ra nước ngoài theo quy định của pháp luật."
+  "p": "Dữ liệu của bạn được lưu tại Việt Nam. Google, Google Fonts, Brevo, Sentry và Cloudflare xử lý dữ liệu ở nước ngoài, và chỉ nhận phần tối thiểu cần cho từng việc như bảng trên. Chúng tôi thực hiện thủ tục chuyển dữ liệu ra nước ngoài theo quy định của pháp luật."
  },
  {
   "p": "Chúng tôi chỉ cung cấp dữ liệu cho cơ quan nhà nước khi pháp luật yêu cầu."
