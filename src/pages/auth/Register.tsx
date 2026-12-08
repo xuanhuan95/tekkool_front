@@ -58,12 +58,11 @@ export default function Register() {
 
     const submit = async () => {
         if (busy || !pickStatus(picked.length).ok) return;
-        setBusy(true);
+        setBusy(true); setSending(true);   // spin from the click: the Cloudflare check can take a while
         setErr(null);
         const email = form.email.trim();
         try {
             const token = await turnstile.current!.getToken();
-            setSending(true);   // the button only spins once the Cloudflare check is through
             const r = await Api.post<{email: string; expires_in: number; resend_in: number}>('user/register_start',
                 {email, password: form.password, name: form.name.trim(), exam_subjects: picked, turnstile_token: token});
             setPending(savePending(r.email, r.resend_in, r.expires_in));

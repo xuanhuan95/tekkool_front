@@ -4,6 +4,8 @@ import {forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useStat
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 // Cloudflare's published always-pass test key: only used by `vite` dev when no key is configured.
 const DEV_SITE_KEY = '1x00000000000000000000AA';
+// No token within this time (offline, widget broken): drop the widget, build a new one, report "unavailable".
+export const TOKEN_WAIT_MS = 12_000;
 
 type Api = {
     render: (el: HTMLElement, opts: Record<string, unknown>) => string;
@@ -49,30 +51,30 @@ export class TurnstileError extends Error {
 export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) {
     const box = useRef<HTMLDivElement>(null);
     const widget = useRef<string | null>(null);
-    const pending = useRef<{ok: (t: string) => void; fail: (e: TurnstileError) => void} | null>(null);
+    const pending = useRef<{ok: (t: string) => void; fail: (e: TurnstileError) => void; hold: () => void} | null>(null);
     const [shown, setShown] = useState(false);
 
+    const mount = useCallback((api: Api) => {
+        if (!box.current) return;
+        const settle = (f: (p: NonNullable<typeof pending.current>) => void) => { const p = pending.current; pending.current = null; setShown(false); if (p) f(p); };
+        widget.current = api.render(box.current, {
+            sitekey: siteKey(), appearance: 'interaction-only', execution: 'execute', language: 'vi',
+            // the user is now ticking the box: stop the clock, a person needs more than 12 s
+            'before-interactive-callback': () => { setShown(true); pending.current?.hold(); },
+            callback: (t: string) => settle(p => p.ok(t)),
+            'error-callback': () => settle(p => p.fail(new TurnstileError('failed'))),
+            'timeout-callback': () => settle(p => p.fail(new TurnstileError('failed'))),
+        });
+    }, []);
+
     useEffect(() => {
-        const key = siteKey();
-        let gone = false;
-        if (!key) return;
-        load().then(api => {
-            if (gone || !box.current) return;
-            const settle = (f: (p: NonNullable<typeof pending.current>) => void) => { const p = pending.current; pending.current = null; setShown(false); if (p) f(p); };
-            widget.current = api.render(box.current, {
-                sitekey: key, appearance: 'interaction-only', execution: 'execute', language: 'vi',
-                'before-interactive-callback': () => setShown(true),
-                callback: (t: string) => settle(p => p.ok(t)),
-                'error-callback': () => settle(p => p.fail(new TurnstileError('failed'))),
-                'timeout-callback': () => settle(p => p.fail(new TurnstileError('failed'))),
-            });
-        }).catch(() => undefined);   // getToken reports it
+        if (!siteKey()) return;
+        load().then(mount).catch(() => undefined);   // getToken reports it
         return () => {
-            gone = true;
             if (widget.current) window.turnstile?.remove(widget.current);
             widget.current = null;
         };
-    }, []);
+    }, [mount]);
 
     const reset = useCallback(() => { if (widget.current) window.turnstile?.reset(widget.current); setShown(false); }, []);
     const getToken = useCallback(async () => {
@@ -81,9 +83,22 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) 
         // the widget renders in an effect after load(); wait a tick if we got here first
         for (let i = 0; i < 20 && !widget.current; i++) await new Promise(r => setTimeout(r, 50));
         const id = widget.current;
-        if (!id || !window.turnstile) throw new TurnstileError('unavailable');
-        return new Promise<string>((ok, fail) => { pending.current = {ok, fail}; window.turnstile!.execute(id); });
-    }, []);
+        const api = window.turnstile;
+        if (!id || !api) throw new TurnstileError('unavailable');
+        return new Promise<string>((ok, fail) => {
+            const timer = window.setTimeout(() => {
+                pending.current = null; setShown(false);
+                api.remove(id); widget.current = null; mount(api);
+                fail(new TurnstileError('unavailable'));
+            }, TOKEN_WAIT_MS);
+            pending.current = {
+                ok: t => { clearTimeout(timer); ok(t); },
+                fail: e => { clearTimeout(timer); fail(e); },
+                hold: () => clearTimeout(timer),
+            };
+            api.execute(id);
+        });
+    }, [mount]);
     useImperativeHandle(ref, () => ({getToken, reset}), [getToken, reset]);
 
     return <div ref={box} className={'otp-turnstile' + (shown ? ' is-shown' : '')}/>;

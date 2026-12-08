@@ -7,7 +7,7 @@ import {IconAlert, IconOk} from '../../components/ui/icons';
 import {Turnstile} from '../../components/Turnstile';
 import type {TurnstileHandle} from '../../components/Turnstile';
 import {supportContact} from '../legal/supportContact';
-import {LIMIT_TEXT, OFFLINE_TEXT, clearPending, clock, digitsOnly, otpIssue, savePending} from './registerOtp';
+import {OFFLINE_TEXT, clearPending, clock, digitsOnly, otpIssue, savePending} from './registerOtp';
 import type {OtpPending} from './registerOtp';
 import type {LoginResult} from './authLogic';
 
@@ -32,6 +32,7 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
     const [fieldErr, setFieldErr] = useState<string | null>(null);
     const [alertText, setAlertText] = useState<string | null>(null);
     const [resent, setResent] = useState(false);
+    const [noResend, setNoResend] = useState(false);   // limit / busy: no "Gửi lại mã" line, like the drawing
     const [expiredByBE, setExpiredByBE] = useState(false);
     const [now, setNow] = useState(Date.now());
     const working = useRef(false);
@@ -52,13 +53,13 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
         if (i.kind === 'wrong') setFieldErr(i.text);
         else if (i.kind === 'expired') { setExpiredByBE(true); setCode(''); }
         else if (i.kind === 'wait') { onPending(savePending(email, i.seconds, Math.max(0, (pending.expiresAt - Date.now()) / 1000))); setNow(Date.now()); }
-        else setAlertText(resend && i.text === OFFLINE_TEXT ? 'Không kết nối được. Kiểm tra mạng rồi thử lại.' : i.text);
+        else { setNoResend('noResend' in i && !!i.noResend); setAlertText(resend && i.text === OFFLINE_TEXT ? 'Không kết nối được. Kiểm tra mạng rồi thử lại.' : i.text); }
     };
 
     const verify = async (value: string) => {
         if (working.current) return;
         working.current = true;
-        setBusy('check'); setFieldErr(null); setAlertText(null); setResent(false);
+        setBusy('check'); setFieldErr(null); setAlertText(null); setResent(false); setNoResend(false);
         try {
             const user = await Api.post<LoginResult>('user/register_verify', {email, code: value});
             clearPending();
@@ -74,10 +75,9 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
     const resend = async () => {
         if (working.current) return;
         working.current = true;
-        setAlertText(null); setFieldErr(null);
+        setBusy('resend'); setAlertText(null); setFieldErr(null); setNoResend(false);
         try {
             const token = await turnstile.current!.getToken();
-            setBusy('resend');
             const r = await Api.post<Resent>('user/register_resend', {turnstile_token: token});
             onPending(savePending(email, r.resend_in, r.expires_in));
             setNow(Date.now());
@@ -125,7 +125,7 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
             <Button type='submit' variant='primary' block loading={!!busy} loadingText={busy === 'resend' ? 'Đang gửi mã…' : 'Đang kiểm tra…'}>
                 {expired ? 'Gửi mã mới' : 'Xác nhận →'}</Button>
             {!expired && box}
-            {!expired && alertText !== LIMIT_TEXT && <p className='otp-resend' aria-live='polite'>
+            {!expired && !noResend && <p className='otp-resend' aria-live='polite'>
                 Chưa nhận được? Xem thư mục Spam, hoặc {wait > 0
                     ? <>gửi lại sau <time>{clock(wait)}</time>.</>
                     : <button type='button' onClick={() => void resend()} disabled={!!busy}>Gửi lại mã</button>}

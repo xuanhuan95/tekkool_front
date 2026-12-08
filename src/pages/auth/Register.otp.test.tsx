@@ -159,6 +159,27 @@ describe('Register by email code (SPT-167)', () => {
         expect(reset).toHaveBeenCalledTimes(1);
     });
 
+    it('step 3 busy (mail cap) → alert and no "Gửi lại mã" line, like rate-limited', async () => {
+        window.sessionStorage.setItem('registerOtp', JSON.stringify({email: 'a@b.vn', resendAt: Date.now() - 1000, expiresAt: Date.now() + 200_000}));
+        mount();
+        post.mockRejectedValueOnce(fail(429, 'otp_busy'));
+        fireEvent.click(await screen.findByRole('button', {name: 'Gửi lại mã'}));
+        expect(await screen.findByRole('alert')).toHaveTextContent('BE: otp_busy');
+        expect(screen.queryByText(/Chưa nhận được/)).toBeNull();
+    });
+
+    it('resend: the button spins and stays locked while the token is awaited', async () => {
+        window.sessionStorage.setItem('registerOtp', JSON.stringify({email: 'a@b.vn', resendAt: Date.now() - 1000, expiresAt: Date.now() + 200_000}));
+        mount();
+        let give: (t: string) => void = () => undefined;
+        getToken.mockReturnValueOnce(new Promise<string>(r => { give = r; }));
+        fireEvent.click(await screen.findByRole('button', {name: 'Gửi lại mã'}));
+        expect(await screen.findByRole('button', {name: /Đang gửi mã/})).toHaveAttribute('aria-busy', 'true');
+        post.mockResolvedValueOnce(START_OK);
+        give('late');
+        expect(await screen.findByRole('status')).toBeInTheDocument();
+    });
+
     it('expired code: box locked, main button becomes "Gửi mã mới" and sends a new code', async () => {
         await toStep3();
         post.mockRejectedValueOnce(fail(400, 'otp_expired'));

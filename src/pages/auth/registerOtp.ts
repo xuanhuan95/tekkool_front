@@ -6,7 +6,7 @@ export type OtpIssue =
     | {kind: 'blocked'; email: string}               // → "blocked" screen
     | {kind: 'expired' | 'missing' | 'exists'; text: string}
     | {kind: 'wait'; seconds: number}                // resend too early: just restart the countdown
-    | {kind: 'alert'; text: string};                 // red box: limit, busy, turnstile, offline, anything else
+    | {kind: 'alert'; text: string; noResend?: boolean};   // red box: limit, busy (noResend), turnstile, offline, anything else
 
 type Err = {code?: number; reason?: string; error?: string; attempts_left?: number; retry_after?: number; email?: string};
 
@@ -34,8 +34,9 @@ export function otpIssue(e: unknown, fallbackEmail = ''): OtpIssue {
         case 'otp_expired': return {kind: 'expired', text: EXPIRED_TEXT};
         case 'otp_missing': return {kind: 'missing', text};
         case 'otp_wait': return {kind: 'wait', seconds: Math.max(1, Math.ceil(Number(o.retry_after) || 60))};
-        case 'otp_limit': return {kind: 'alert', text: LIMIT_TEXT};
-        default: break;   // otp_busy, turnstile_*: BE text is already the sentence we want
+        case 'otp_limit': return {kind: 'alert', text: LIMIT_TEXT, noResend: true};
+        case 'otp_busy': return {kind: 'alert', text, noResend: true};
+        default: break;   // turnstile_*: BE text is already the sentence we want
     }
     if (/exists/i.test(text)) return {kind: 'exists', text: 'Email này đã có tài khoản. Đăng nhập hoặc dùng email khác.'};
     return {kind: 'alert', text};

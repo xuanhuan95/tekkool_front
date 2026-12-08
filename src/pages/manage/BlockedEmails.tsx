@@ -32,7 +32,7 @@ export default function BlockedEmails({head}: {head: ReactNode}) {
     };
 
     const columns: Column<BlockedEmail>[] = [
-        {key: 'email', header: 'Email'},
+        {key: 'email', header: 'Email', emphasis: 'strong'},
         {key: 'at', header: 'Lúc chặn', emphasis: 'muted', render: r => <span className='vt-num' style={{whiteSpace: 'nowrap'}}>{formatTimeDate(r.blocked_at)}</span>},
         {key: 'reason', header: 'Lý do', render: r => REASON[r.reason] ?? r.reason},
         {key: 'actions', header: 'Thao tác', sticky: true, render: r =>
