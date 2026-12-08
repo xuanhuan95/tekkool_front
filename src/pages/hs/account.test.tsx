@@ -67,6 +67,25 @@ describe('AccountPage', () => {
         expect(screen.getByRole('button', {name: 'Đăng xuất'})).toBeInTheDocument();
     });
 
+    it('Google-only account (has_password false): "Đặt mật khẩu" with no old-password field, posts only new_password', async () => {
+        get.mockImplementation(routeApi({'me/profile': {...profile, has_password: false}, 'payment/wallet': {bought: 0, used: 0, remaining: 0}}));
+        post.mockResolvedValue({});
+        renderAt('/me', [['/me', <AccountPage/>]]);
+        fireEvent.click(await screen.findByRole('button', {name: /Đặt mật khẩu/}));
+        expect(screen.queryByLabelText('Mật khẩu hiện tại')).toBeNull();
+        fireEvent.change(screen.getByLabelText('Mật khẩu mới'), {target: {value: 'abcdefgh'}});
+        fireEvent.change(screen.getByLabelText('Nhập lại mật khẩu mới'), {target: {value: 'abcdefgh'}});
+        fireEvent.click(screen.getAllByRole('button', {name: 'Đặt mật khẩu'}).slice(-1)[0]);
+        await waitFor(() => expect(post).toHaveBeenCalledWith('me/change_password', {new_password: 'abcdefgh'}));
+    });
+
+    it('account with a password keeps "Đổi mật khẩu"', async () => {
+        get.mockImplementation(routeApi({'me/profile': {...profile, has_password: true}, 'payment/wallet': {bought: 0, used: 0, remaining: 0}}));
+        renderAt('/me', [['/me', <AccountPage/>]]);
+        expect(await screen.findByRole('button', {name: /Đổi mật khẩu/})).toBeInTheDocument();
+        expect(screen.queryByText(/Đặt mật khẩu/)).toBeNull();
+    });
+
     it('rename updates the header user', async () => {
         post.mockResolvedValue({name: 'Minh Anh'});
         renderAt('/me', [['/me', <AccountPage/>]]);

@@ -9,8 +9,11 @@ import {IconAlert} from '../../components/ui/icons';
 import {homeFor, loginErrorMessage, loginWithRetry, LOCKED_MESSAGE} from './authLogic';
 import type {LoginResult} from './authLogic';
 import AuthFrame from './AuthFrame';
+import GoogleLead from './GoogleLead';
+import GoogleSignup from './GoogleSignup';
+import type {NeedSignup} from './google';
 
-/** HS-DangNhap (design D). Email + password only — Google/Facebook login is off (BE returns 410). */
+/** HS-DangNhap (design D). Email + password, plus Google for students when VITE_GOOGLE_CLIENT_ID is set (SPT-166). */
 export default function Login() {
     const navigate = useNavigate();
     const signIn = useAuthStore(s => s.signIn);
@@ -28,6 +31,7 @@ export default function Login() {
     });
     const [busy, setBusy] = useState(false);
     const [forgot, setForgot] = useState(false);
+    const [google, setGoogle] = useState<{credential: string; who: NeedSignup} | null>(null);
 
     // A real <form>: Enter submits and password managers recognise the fields.
     const submit = async (e: FormEvent) => {
@@ -52,6 +56,10 @@ export default function Login() {
 
     const locked = err === LOCKED_MESSAGE;
 
+    if (google) return <GoogleSignup credential={google.credential} who={google.who}
+                                     onBack={() => setGoogle(null)}
+                                     onExpired={m => { setGoogle(null); setErr(m); }}/>;
+
     return <AuthFrame tagline='Thi thử SPT – Đánh giá năng lực ĐH Sư phạm Hà Nội'
                       title='Chào bạn quay lại!'
                       footer={<><span className='vt-muted'>Chưa có tài khoản?</span>
@@ -61,6 +69,7 @@ export default function Login() {
                 <IconAlert size={18}/>
                 <span>{locked && <b>Tài khoản bị khoá. </b>}{err}</span>
             </div>}
+            <GoogleLead text='continue_with' onError={setErr} onSignup={(credential, who) => setGoogle({credential, who})}/>
             <TextField label='Email' type='email' name='email' autoComplete='email' placeholder='ban@email.com'
                        value={email} autoFocus
                        onChange={e => { setEmail(e.target.value); setErr(null); }}/>

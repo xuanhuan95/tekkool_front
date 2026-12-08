@@ -3,11 +3,11 @@ import {MIN_PASSWORD} from '../auth/authLogic';
 export type PasswordForm = {old: string; next: string; confirm: string};
 export type PasswordErrors = Partial<Record<keyof PasswordForm, string>>;
 
-export function validatePassword(f: PasswordForm): PasswordErrors {
+export function validatePassword(f: PasswordForm, needOld = true): PasswordErrors {
     const e: PasswordErrors = {};
-    if (!f.old) e.old = 'Nhập mật khẩu hiện tại.';
+    if (needOld && !f.old) e.old = 'Nhập mật khẩu hiện tại.';
     if (f.next.length < MIN_PASSWORD) e.next = 'Mật khẩu mới cần ít nhất ' + MIN_PASSWORD + ' ký tự.';
-    else if (f.next === f.old) e.next = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+    else if (needOld && f.next === f.old) e.next = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
     if (f.confirm !== f.next) e.confirm = 'Mật khẩu nhập lại chưa khớp';
     return e;
 }
