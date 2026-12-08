@@ -62,7 +62,7 @@ export default function Register() {
         setErr(null);
         const email = form.email.trim();
         try {
-            const token = await turnstile.current!.getToken();
+            const token = await turnstile.current!.getToken(waiting => setSending(!waiting));   // box shown: plain button until the person ticks it
             const r = await Api.post<{email: string; expires_in: number; resend_in: number}>('user/register_start',
                 {email, password: form.password, name: form.name.trim(), exam_subjects: picked, turnstile_token: token});
             setPending(savePending(r.email, r.resend_in, r.expires_in));

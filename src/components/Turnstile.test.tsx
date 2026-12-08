@@ -59,4 +59,40 @@ describe('Turnstile getToken wait limit (SPT-167)', () => {
         act(() => opts[0].callback('slow'));
         await expect(p).resolves.toBe('slow');
     });
+
+    it('asks the caller to stop spinning while the box waits for a person, and spin again once the token is in', async () => {
+        const ref = await mount();
+        const wait = vi.fn();
+        const p = ref.current!.getToken(wait);
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        act(() => opts[0]['before-interactive-callback']());
+        expect(wait.mock.calls).toEqual([[true]]);
+        act(() => opts[0].callback('tok'));
+        await expect(p).resolves.toBe('tok');
+        expect(wait.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('Cloudflare script failed to load once: the next getToken reloads it and builds the widget (F-OTP1b)', async () => {
+        delete window.turnstile;
+        const scriptEvent = (type: 'error' | 'load') => {
+            const s = document.head.querySelector('script[src*="turnstile"]')!;
+            act(() => { s.dispatchEvent(new Event(type)); });
+        };
+        const ref = createRef<TurnstileHandle>();
+        render(<Turnstile ref={ref}/>);
+        scriptEvent('error');
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        expect(api.render).not.toHaveBeenCalled();
+
+        const p = ref.current!.getToken();
+        const out = p.catch((e: unknown) => e);
+        window.turnstile = api;                 // network is back: the retry's script loads
+        scriptEvent('load');
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        expect(api.render).toHaveBeenCalledTimes(1);
+        expect(api.execute).toHaveBeenCalledWith('w1');
+        act(() => opts[0].callback('tok'));
+        await expect(p).resolves.toBe('tok');
+        void out;
+    });
 });

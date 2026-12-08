@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {fireEvent, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, screen, waitFor} from '@testing-library/react';
 
 const {get, post, getToken, reset} = vi.hoisted(() => ({get: vi.fn(), post: vi.fn(), getToken: vi.fn(), reset: vi.fn()}));
 vi.mock('../../services/api', () => ({default: {get, post}, setToken: vi.fn()}));
@@ -178,6 +178,33 @@ describe('Register by email code (SPT-167)', () => {
         post.mockResolvedValueOnce(START_OK);
         give('late');
         expect(await screen.findByRole('status')).toBeInTheDocument();
+    });
+
+    it('Cloudflare box shown (before-interactive): the button goes back to plain text, spins again with the token (F-OTP5)', async () => {
+        await toStep2();
+        let wait: (w: boolean) => void = () => undefined;
+        let give: (t: string) => void = () => undefined;
+        getToken.mockImplementationOnce((cb: (w: boolean) => void) => { wait = cb; return new Promise<string>(r => { give = r; }); });
+        send();
+        expect(await screen.findByRole('button', {name: /Đang gửi mã/})).toHaveAttribute('aria-busy', 'true');
+        act(() => wait(true));
+        expect(screen.getByRole('button', {name: 'Gửi mã xác nhận →'})).not.toHaveAttribute('aria-busy', 'true');
+        post.mockResolvedValueOnce(START_OK);
+        act(() => { wait(false); give('tok'); });
+        await screen.findByText('Xác nhận email');
+    });
+
+    it('step 3: Cloudflare box shown → main button is "Xác nhận →" again until the token is in (F-OTP5)', async () => {
+        window.sessionStorage.setItem('registerOtp', JSON.stringify({email: 'a@b.vn', resendAt: Date.now() - 1000, expiresAt: Date.now() + 200_000}));
+        mount();
+        let wait: (w: boolean) => void = () => undefined;
+        getToken.mockImplementationOnce((cb: (w: boolean) => void) => { wait = cb; return new Promise<string>(() => undefined); });
+        fireEvent.click(await screen.findByRole('button', {name: 'Gửi lại mã'}));
+        expect(await screen.findByRole('button', {name: /Đang gửi mã/})).toBeInTheDocument();
+        act(() => wait(true));
+        expect(screen.getByRole('button', {name: 'Xác nhận →'})).not.toHaveAttribute('aria-busy', 'true');
+        act(() => wait(false));
+        expect(screen.getByRole('button', {name: /Đang gửi mã/})).toHaveAttribute('aria-busy', 'true');
     });
 
     it('expired code: box locked, main button becomes "Gửi mã mới" and sends a new code', async () => {

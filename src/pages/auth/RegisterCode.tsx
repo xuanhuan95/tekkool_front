@@ -77,7 +77,7 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
         working.current = true;
         setBusy('resend'); setAlertText(null); setFieldErr(null); setNoResend(false);
         try {
-            const token = await turnstile.current!.getToken();
+            const token = await turnstile.current!.getToken(waiting => setBusy(waiting ? null : 'resend'));   // box shown: plain button until the person ticks it
             const r = await Api.post<Resent>('user/register_resend', {turnstile_token: token});
             onPending(savePending(email, r.resend_in, r.expires_in));
             setNow(Date.now());

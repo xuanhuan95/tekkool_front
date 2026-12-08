@@ -33,8 +33,11 @@ function load(): Promise<Api> {
 }
 
 export type TurnstileHandle = {
-    /** A fresh single-use token (runs the check; the box only shows when Cloudflare needs the user). */
-    getToken: () => Promise<string>;
+    /**
+     * A fresh single-use token (runs the check; the box only shows when Cloudflare needs the user).
+     * `onWaitUser(true)` when the box appears and a person must tick it; `onWaitUser(false)` once the token is in.
+     */
+    getToken: (onWaitUser?: (waiting: boolean) => void) => Promise<string>;
     /** Throw the used token away. Call after EVERY start/resend request, even a failed one. */
     reset: () => void;
 };
@@ -55,7 +58,7 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) 
     const [shown, setShown] = useState(false);
 
     const mount = useCallback((api: Api) => {
-        if (!box.current) return;
+        if (!box.current || widget.current) return;
         const settle = (f: (p: NonNullable<typeof pending.current>) => void) => { const p = pending.current; pending.current = null; setShown(false); if (p) f(p); };
         widget.current = api.render(box.current, {
             sitekey: siteKey(), appearance: 'interaction-only', execution: 'execute', language: 'vi',
@@ -77,14 +80,16 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) 
     }, [mount]);
 
     const reset = useCallback(() => { if (widget.current) window.turnstile?.reset(widget.current); setShown(false); }, []);
-    const getToken = useCallback(async () => {
+    const getToken = useCallback(async (onWaitUser?: (waiting: boolean) => void) => {
         if (!siteKey()) throw new TurnstileError('unavailable');
-        try { await load(); } catch { throw new TurnstileError('unavailable'); }
+        let api: Api;
+        try { api = await load(); } catch { throw new TurnstileError('unavailable'); }
+        // the first load failed (effect built no widget) and this one worked: build it now
+        if (!widget.current) mount(api);
         // the widget renders in an effect after load(); wait a tick if we got here first
         for (let i = 0; i < 20 && !widget.current; i++) await new Promise(r => setTimeout(r, 50));
         const id = widget.current;
-        const api = window.turnstile;
-        if (!id || !api) throw new TurnstileError('unavailable');
+        if (!id) throw new TurnstileError('unavailable');
         return new Promise<string>((ok, fail) => {
             const timer = window.setTimeout(() => {
                 pending.current = null; setShown(false);
@@ -92,9 +97,9 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) 
                 fail(new TurnstileError('unavailable'));
             }, TOKEN_WAIT_MS);
             pending.current = {
-                ok: t => { clearTimeout(timer); ok(t); },
+                ok: t => { clearTimeout(timer); onWaitUser?.(false); ok(t); },
                 fail: e => { clearTimeout(timer); fail(e); },
-                hold: () => clearTimeout(timer),
+                hold: () => { clearTimeout(timer); onWaitUser?.(true); },
             };
             api.execute(id);
         });
