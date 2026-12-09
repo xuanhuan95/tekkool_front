@@ -118,7 +118,9 @@ function ExamSubjectsCard({saved, autoEdit}: {saved: string[]; autoEdit: boolean
 
 const EMPTY_PW: PasswordForm = {old: '', next: '', confirm: ''};
 
-export function PasswordDialog({open, onClose}: {open: boolean; onClose: () => void}) {
+/** `first` = Google-only account setting its first password (SPT-166): no old-password field, BE takes just `new_password`. */
+export function PasswordDialog({open, onClose, first}: {open: boolean; onClose: () => void; first?: boolean}) {
+    const qc = useQueryClient();
     const [f, setF] = useState<PasswordForm>(EMPTY_PW);
     const [errs, setErrs] = useState<PasswordErrors>({});
     const [err, setErr] = useState<string>();
@@ -131,13 +133,15 @@ export function PasswordDialog({open, onClose}: {open: boolean; onClose: () => v
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
-        const v = validatePassword(f);
+        const v = validatePassword(f, !first);
         setErrs(v);
         if (Object.values(v).some(Boolean)) return;
         setBusy(true);
         try {
-            await Api.post('me/change_password', {old_password: f.old, new_password: f.next});
-            notify.success('Đã đổi mật khẩu', 'Lần sau đăng nhập bằng mật khẩu mới.');
+            await Api.post('me/change_password', first ? {new_password: f.next} : {old_password: f.old, new_password: f.next});
+            if (first) qc.invalidateQueries({queryKey: PROFILE_KEY});   // the row turns into "Đổi mật khẩu"
+            notify.success(first ? 'Đã đặt mật khẩu' : 'Đã đổi mật khẩu',
+                first ? 'Lần sau đăng nhập được cả bằng email và mật khẩu.' : 'Lần sau đăng nhập bằng mật khẩu mới.');
             setF(EMPTY_PW);
             onClose();
         } catch (ex) {
@@ -149,15 +153,15 @@ export function PasswordDialog({open, onClose}: {open: boolean; onClose: () => v
         }
     };
 
-    return <Modal open={open} onClose={busy ? undefined : onClose} title='Đổi mật khẩu'
+    return <Modal open={open} onClose={busy ? undefined : onClose} title={first ? 'Đặt mật khẩu' : 'Đổi mật khẩu'}
                   footer={<>
                       <Button onClick={onClose} disabled={busy}>Huỷ</Button>
-                      <Button variant='primary' type='submit' form='hs-password' loading={busy}>Đổi mật khẩu</Button>
+                      <Button variant='primary' type='submit' form='hs-password' loading={busy}>{first ? 'Đặt mật khẩu' : 'Đổi mật khẩu'}</Button>
                   </>}>
         <form id='hs-password' className='hs-form' onSubmit={submit} noValidate>
             {err && <p role='alert' className='vt-field-error'>{err}</p>}
-            <PasswordField label='Mật khẩu hiện tại' autoComplete='current-password' value={f.old} error={errs.old}
-                           onChange={e => set('old', e.target.value)}/>
+            {!first && <PasswordField label='Mật khẩu hiện tại' autoComplete='current-password' value={f.old} error={errs.old}
+                                      onChange={e => set('old', e.target.value)}/>}
             <PasswordField label='Mật khẩu mới' autoComplete='new-password' value={f.next} error={errs.next}
                            hint={'Ít nhất ' + MIN_PASSWORD + ' ký tự.'} onChange={e => set('next', e.target.value)}/>
             <PasswordField label='Nhập lại mật khẩu mới' autoComplete='new-password' value={f.confirm} error={errs.confirm}
@@ -180,6 +184,7 @@ export default function AccountPage() {
     const next = titleHint(profile.data);
     const name = profile.data?.name || authUser?.name || '';
     const email = profile.data?.email || authUser?.email || '';
+    const noPassword = profile.data?.has_password === false;
 
     return <div className='hs-page'>
         <PageHead title='Tài khoản'/>
@@ -225,7 +230,10 @@ export default function AccountPage() {
                         <IconEdit/>
                     </button>
                     <button type='button' className='hs-setting' onClick={() => setDialog('password')}>
-                        <span className='hs-setting-main'><span>Đổi mật khẩu</span></span>
+                        <span className='hs-setting-main'>
+                            <span>{noPassword ? 'Đặt mật khẩu' : 'Đổi mật khẩu'}</span>
+                            {noPassword && <span className='hs-meta'>Để đăng nhập được cả bằng email và mật khẩu</span>}
+                        </span>
                         <IconEdit/>
                     </button>
                 </Card>}
@@ -235,6 +243,6 @@ export default function AccountPage() {
                 onClick={() => { setLeaving(true); signOut(); }}>Đăng xuất</Button>
 
         {dialog === 'rename' && <RenameDialog open current={name} onClose={() => setDialog(null)}/>}
-        {dialog === 'password' && <PasswordDialog open onClose={() => setDialog(null)}/>}
+        {dialog === 'password' && <PasswordDialog open first={noPassword} onClose={() => setDialog(null)}/>}
     </div>;
 }

@@ -18,6 +18,9 @@ import {OFFLINE_TEXT, clearPending, loadPending, otpIssue, savePending} from './
 import type {OtpPending} from './registerOtp';
 import RegisterCode, {RegisterBlocked} from './RegisterCode';
 import AuthFrame from './AuthFrame';
+import GoogleLead from './GoogleLead';
+import GoogleSignup from './GoogleSignup';
+import type {NeedSignup} from './google';
 
 const EMPTY: RegisterForm = {name: '', email: '', password: '', password2: '', agree: false};
 
@@ -39,6 +42,7 @@ export default function Register() {
     const [blocked, setBlocked] = useState<string | null>(null);
     const [step, setStep] = useState<1 | 2 | 3>(pending ? 3 : 1);
     const [picked, setPicked] = useState<string[]>([]);
+    const [google, setGoogle] = useState<{credential: string; who: NeedSignup} | null>(null);
     const subjects = useExamSubjectOptions(step === 2);
     const turnstile = useRef<TurnstileHandle>(null);
 
@@ -88,6 +92,10 @@ export default function Register() {
 
     const footer = <><span className='vt-muted'>Đã có tài khoản?</span><Link to='/' className='vt-link'>Đăng nhập</Link></>;
 
+    if (google) return <GoogleSignup credential={google.credential} who={google.who}
+                                     onBack={() => setGoogle(null)}
+                                     onExpired={m => { setGoogle(null); setErr(m); }}/>;
+
     if (step === 3) {
         return <AuthFrame title='Xác nhận email' step={3} footer={footer}>
             {blocked ? <RegisterBlocked email={blocked} onOther={() => backToAccount(false)}/>
@@ -123,6 +131,7 @@ export default function Register() {
     return <AuthFrame title='Tạo tài khoản' step={1} footer={footer}>
         <form className='vt-auth-form' onSubmit={next} noValidate>
             {err && <div role='alert' className='vt-auth-alert'><IconAlert size={18}/><span>{err}</span></div>}
+            <GoogleLead text='signup_with' onError={setErr} onSignup={(credential, who) => setGoogle({credential, who})}/>
             <TextField label='Họ và tên' name='name' autoComplete='name' value={form.name} autoFocus
                        placeholder='Nguyễn Minh Anh' error={errors.name} onChange={e => set('name', e.target.value)}/>
             <TextField label='Email' type='email' name='email' autoComplete='email' value={form.email}
