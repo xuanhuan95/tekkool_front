@@ -99,7 +99,8 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
     };
 
     const change = (v: string) => {
-        const next = digitsOnly(v);
+        const next = digitsOnly(v);   // no maxLength on the input: the browser would cut " 123456" to 6 chars BEFORE this filter
+        if (next === code && v !== next) return;   // a 7th typed digit: nothing new, don't re-verify
         setCode(next); setFieldErr(null); setResent(false);
         if (next.length === 6 && !busy) void verify(next);
     };
@@ -116,7 +117,7 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
             <div className='vt-field'>
                 <label htmlFor='otp' className='vt-field-label'>Mã xác nhận</label>
                 <input id='otp' name='code' className='vt-input otp-input' inputMode='numeric' autoComplete='one-time-code'
-                       pattern='[0-9]*' maxLength={6} placeholder='······' value={code} disabled={expired} autoFocus
+                       pattern='[0-9]*' placeholder='······' value={code} disabled={expired} autoFocus
                        readOnly={busy === 'check'} aria-invalid={fieldErr ? true : undefined} aria-describedby={fieldErr ? 'otp-err' : undefined}
                        onChange={e => change(e.target.value)}/>
                 {fieldErr && <span id='otp-err' className='vt-field-error'>{fieldErr}</span>}

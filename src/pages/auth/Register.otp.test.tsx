@@ -111,6 +111,17 @@ describe('Register by email code (SPT-167)', () => {
         expect(window.sessionStorage.getItem('registerOtp')).toBeNull();
     });
 
+    it.each(['123456', ' 123456', '123456 ', '123 456', '12 34 56', '123456\n', '\u200b123456', 'Mã: 123456'])(
+        'pasting %j gives 123456 and verifies once (SPT-171)', async pasted => {
+            await toStep3();
+            post.mockResolvedValueOnce(VERIFIED);
+            const box = screen.getByLabelText('Mã xác nhận') as HTMLInputElement;
+            expect(box.hasAttribute('maxlength')).toBe(false);   // maxLength cuts the paste before the digit filter runs
+            typeCode(pasted);
+            expect(await screen.findByText('HOME')).toBeInTheDocument();
+            expect(post.mock.calls.filter(c => c[0] === 'user/register_verify')).toEqual([['user/register_verify', {email: 'a@b.vn', code: '123456'}]]);
+        });
+
     it('no network while checking: message, code kept, nothing lost', async () => {
         await toStep3();
         post.mockRejectedValueOnce(new TypeError('Failed to fetch'));
