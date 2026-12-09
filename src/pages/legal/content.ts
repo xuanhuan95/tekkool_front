@@ -281,13 +281,13 @@ export const PRIVACY: LegalDoc = {
     [
      "Nhà cung cấp dịch vụ máy chủ đám mây",
      "Lưu trữ máy chủ và cơ sở dữ liệu",
-     "Toàn bộ dữ liệu ở mục 1, lưu tại Việt Nam"
+     "Toàn bộ dữ liệu ở mục 1"
     ]
    ]
   }
  },
  {
-  "p": "Dữ liệu của bạn được lưu tại Việt Nam. Google, Google Fonts, Brevo, Sentry và Cloudflare xử lý dữ liệu ở nước ngoài, và chỉ nhận phần tối thiểu cần cho từng việc như bảng trên."
+  "p": "Dữ liệu của bạn được lưu trên máy chủ đám mây của nhà cung cấp dịch vụ. Google, Google Fonts, Brevo, Sentry và Cloudflare xử lý dữ liệu ở nước ngoài, và chỉ nhận phần tối thiểu cần cho từng việc như bảng trên."
  },
  {
   "p": "Chúng tôi chỉ cung cấp dữ liệu cho cơ quan nhà nước khi pháp luật yêu cầu."
