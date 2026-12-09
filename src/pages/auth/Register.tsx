@@ -144,8 +144,9 @@ export default function Register() {
             <label className='vt-auth-check'>
                 <input type='checkbox' name='agree' checked={form.agree} aria-invalid={errors.agree ? true : undefined}
                        onChange={e => set('agree', e.target.checked)}/>
-                {/* ponytail: no terms/privacy pages exist yet — plain text until they do (see report). */}
-                <span>Tôi đồng ý với điều khoản sử dụng và chính sách bảo mật.</span>
+                {/* Mở tab mới để không mất dữ liệu đang nhập; link nằm trong <label> nhưng không đổi ô tick. */}
+                <span>Tôi đồng ý với <a className='vt-link' href='/terms' target='_blank' rel='noopener'>điều khoản sử dụng</a> và{' '}
+                    <a className='vt-link' href='/privacy' target='_blank' rel='noopener'>chính sách bảo mật</a>.</span>
             </label>
             {errors.agree && <span className='vt-auth-check-err' role='alert'>{errors.agree}</span>}
             <Button type='submit' variant='primary' block>Tiếp tục →</Button>

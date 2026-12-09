@@ -7,7 +7,7 @@ Chọn view ở `src/pages/App.tsx`:
 | Chưa đăng nhập | `AnonymousView` — `/` đăng nhập, `/register` đăng ký 3 bước (SPT-167: 1 thông tin, mật khẩu tối thiểu 8 ký tự; 2 chọn 3–7 môn từ `user/exam_subjects_options` rồi "Gửi mã xác nhận" → `user/register_start` kèm `exam_subjects` + `turnstile_token` (Cloudflare Turnstile, chế độ managed, reset sau mỗi lần gọi); 3 nhập mã 6 số → `user/register_verify`, đúng thì nhận `token` và vào luôn; gửi lại `user/register_resend` sau 60 giây, cũng cần Turnstile; sai lần 5 hoặc email đã bị chặn → màn "Email bị chặn" kèm liên hệ hỗ trợ. F5 ở bước 3 giữ được nhờ `sessionStorage.registerOtp` chỉ gồm email và mốc thời gian, không lưu mật khẩu), còn lại → đăng nhập. SPT-166 (khi có `VITE_GOOGLE_CLIENT_ID`): nút Google ở `/` và `/register` bước 1 (`GoogleLead`); email chưa có tài khoản → màn lần đầu `GoogleSignup` (chọn môn + đồng ý, gửi lại cùng `credential`), không đổi route; F5 ở màn đó quay về đăng nhập. Email trùng HS thì vào thẳng trang chủ, không toast. Trang Tài khoản: `me/profile.has_password === false` → "Đặt mật khẩu" (không hỏi mật khẩu cũ) | `pages/AnonymousView.tsx` |
 | Nhóm `visitor` | `VisitorView` (đề, kết quả, thanh toán, lịch sử) | `pages/VisitorView.tsx` |
 | Đã đăng nhập (HS, GV, Admin) | `AuthenticateView` | `pages/AuthenticateView.tsx` |
-| Mọi người (không cần đăng nhập) | `/design-system` (token cũ), `/dev/ui*` (chỉ dev) | `pages/DesignSystem.tsx`, `pages/dev/` |
+| Mọi người (không cần đăng nhập) | `/terms`, `/privacy`, `/contact` (SPT-162, trang tĩnh, xem được cả khi đã đăng nhập; chọn ở `App.tsx` trước cả bước chờ phiên), `/design-system` (token cũ), `/dev/ui*` (chỉ dev) | `pages/legal/LegalPage.tsx`, `pages/DesignSystem.tsx`, `pages/dev/` |
 
 Trong `AuthenticateView`:
 - Admin, hoặc đường dẫn bắt đầu `/manage` → `pages/manage/ManageApp.tsx` (chunk riêng, `AdminLayout`). Người không phải Admin vào `/manage/*` thấy màn 403.
@@ -45,6 +45,13 @@ không tin URL (`paymentView` trong `pages/pay/order.ts`): `CANCELLED` → "Đã
 `PAID` → màn thành công (SePay đã nhận tiền thì BE không huỷ). Không có `result` → hỏi lại `payment/status` 90 giây
 như cũ; đơn `CANCELLED` dừng hỏi ngay. Admin: trạng thái hiển thị `cancelled` ("Đã huỷ", xám) ở Giao dịch
 (lọc `?status=cancelled`), Doanh thu, và `order_counts.cancelled` ở chi tiết Người dùng.
+
+### Trang pháp lý công khai (SPT-162)
+
+`/terms` Điều khoản sử dụng, `/privacy` Chính sách bảo mật, `/contact` Liên hệ hỗ trợ. Artboard `APP-public-{terms,privacy,contact}-{1280,390}`.
+Chữ nằm trong `pages/legal/content.ts` (chép từng chữ từ `design/legal/{terms,privacy}.md`; trang Liên hệ viết trong `LegalPage.tsx`), không gọi API.
+Email và điện thoại hỗ trợ lấy từ `VITE_SUPPORT_EMAIL`, `VITE_SUPPORT_PHONE` (`legal/supportContact.ts`); thiếu biến thì ẩn ô (Liên hệ) hoặc bỏ cụm "tới <email>" (Chính sách mục 7).
+Link tới ba trang: ô đồng ý ở Đăng ký (mở tab mới, không đổi ô tick), hàng link ở chân `AuthFrame` (Đăng nhập, Đăng ký), mục "Hỗ trợ" ở `/me`.
 
 ## Giáo viên
 

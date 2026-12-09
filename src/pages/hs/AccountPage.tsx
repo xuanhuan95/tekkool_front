@@ -5,7 +5,7 @@ import {useQueryClient} from '@tanstack/react-query';
 
 import Api from '../../services/api';
 import {Avatar, Button, Card, Modal, PasswordField, TextField, TitleChip, notify, Loading} from '../../components/ui';
-import {IconCrown, IconEdit} from '../../components/ui/icons';
+import {IconChevronRight, IconCrown, IconEdit} from '../../components/ui/icons';
 import {useAuthStore} from '../../stores/authStore';
 import {useWallet} from '../../queries/wallet';
 import {MIN_PASSWORD} from '../auth/authLogic';
@@ -237,6 +237,14 @@ export default function AccountPage() {
                         <IconEdit/>
                     </button>
                 </Card>}
+        </section>
+
+        <section className='hs-sec' aria-labelledby='hs-help'>
+            <h2 id='hs-help' className='hs-h2'>Hỗ trợ</h2>
+            <Card flush className='hs-settings'>
+                {[['/contact', 'Liên hệ hỗ trợ'], ['/terms', 'Điều khoản sử dụng'], ['/privacy', 'Chính sách bảo mật']].map(([to, label]) =>
+                    <Link key={to} to={to} className='hs-setting'><span className='hs-setting-main'><span>{label}</span></span><IconChevronRight size={16}/></Link>)}
+            </Card>
         </section>
 
         <Button variant='danger' block loading={leaving} loadingText='Đang đăng xuất…'
