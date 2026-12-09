@@ -64,15 +64,6 @@ export async function loginWithRetry(
     }
 }
 
-/** Register 400 → message. BE: "Email exists already" (English), others already Vietnamese. */
-export function registerErrorMessage(e: unknown): string {
-    const code = codeOf(e);
-    const text = textOf(e);
-    if (/exists/i.test(text)) return 'Email này đã có tài khoản. Đăng nhập hoặc dùng email khác.';
-    if (code === undefined) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
-    return text || 'Không tạo được tài khoản. Thử lại sau.';
-}
-
 export const MIN_PASSWORD = 8;   // BE: apis/user.py, apis/me.py
 
 export type RegisterForm = {name: string; email: string; password: string; password2: string; agree: boolean};

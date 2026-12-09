@@ -223,6 +223,25 @@ export function useResetPassword() {
     });
 }
 
+// ---------- Emails blocked from sign-up (SPT-167) ----------
+export interface BlockedEmail { email: string; blocked_at: string; reason: string }
+
+export function useBlockedEmails(f: {q?: string; page?: number; limit?: number}) {
+    return useQuery({
+        queryKey: ['manage', 'blocked-emails', f],
+        queryFn: () => Api.get<Paged<BlockedEmail>>('admin_register_block/list' + qs({...f})),
+        placeholderData: keepPreviousData,
+    });
+}
+
+export function useUnblockEmail() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (email: string) => Api.post<{email: string; unblocked: boolean}>('admin_register_block/unblock', {email}),
+        onSuccess: () => { qc.invalidateQueries({queryKey: ['manage', 'blocked-emails']}); },
+    });
+}
+
 // ---------- Packages (SPT-23) ----------
 export const ADMIN_PACKAGES_KEY = ['manage', 'packages'] as const;
 

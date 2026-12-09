@@ -38,6 +38,24 @@
 }
 a.vt-link:hover, .vt-link:hover { color: #000; }
 
+/* Sign-up step 3 "Xác nhận email" (SPT-167): one code box, resend line, support contacts, Turnstile slot. */
+.vt-auth-alert--ok { color: var(--vt-ok-ink); background: var(--vt-ok-bg); border-color: var(--vt-ok-icon); }
+.otp-sent { margin: 0; font-size: 15px; line-height: 1.5; color: var(--vt-ink); }
+.otp-sent b { overflow-wrap: anywhere; }
+.otp-sent .vt-link { display: inline; min-height: 0; line-height: inherit; margin-left: 6px; white-space: nowrap; }
+.otp-input.vt-input { padding: 10px 12px; min-height: 56px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .45em; text-indent: .45em; font-variant-numeric: tabular-nums; }
+.otp-input.vt-input::placeholder { letter-spacing: .45em; font-weight: 400; color: var(--vt-dot); }
+.otp-resend { margin: 0; font-size: 14px; line-height: 1.5; color: var(--vt-muted); text-align: center; }
+.otp-resend button { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; color: var(--vt-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 24px; }
+.otp-resend time { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--vt-ink); }
+.otp-support { margin: 0; display: grid; gap: 10px; font-size: 15px; line-height: 1.45; }
+.otp-support div { display: grid; gap: 2px; }
+.otp-support dt { font-size: 13px; font-weight: 600; color: var(--vt-muted); }
+.otp-support dd { margin: 0; overflow-wrap: anywhere; }
+.otp-support .vt-link { display: inline; min-height: 0; font-weight: 600; }
+/* Turnstile box (300×65): takes no room until Cloudflare needs a tick. */
+.otp-turnstile { display: none; justify-content: center; }
+.otp-turnstile.is-shown { display: flex; }
 /* Google sign-in (SPT-166). The real button is drawn by Google (40px tall — a brand exception to the 44px rule). */
 .vt-gbtn-box { display: flex; justify-content: center; min-height: 40px; }
 .vt-gbtn-box.busy { opacity: .6; pointer-events: none; }

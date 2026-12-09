@@ -55,6 +55,7 @@ npx vitest run                                      # chạy test (npx vitest = 
 ```
 
 - Không đặt `VITE_API_URL` thì FE gọi `https://api.tekkool.com/api/` (production) — xem `src/settings.ts`.
+- `VITE_TURNSTILE_SITE_KEY` (SPT-167): site key Cloudflare Turnstile cho đăng ký. Dev để trống thì dùng key thử nghiệm luôn đạt `1x00000000000000000000AA`; build production **phải** truyền key thật (trống thì không gửi được mã). Script tải từ `challenges.cloudflare.com`, nginx CSP cần cho phép.
 - `VITE_SUPPORT_EMAIL`, `VITE_SUPPORT_PHONE` (SPT-162): email và số điện thoại hỗ trợ hiện ở trang Liên hệ và Chính sách bảo mật. Bỏ trống thì ẩn dòng đó. Là biến lúc build: production phải truyền qua `Dockerfile.front` như `VITE_SENTRY_DSN`. Mẫu: `.env.example`.
 - `VITE_GOOGLE_CLIENT_ID` (SPT-166): Client ID Google OAuth (công khai, không phải bí mật; mẫu ở `.env.example`). Có giá trị thì màn Đăng nhập/Đăng ký hiện nút "Tiếp tục/Đăng ký bằng Google" (Google Identity Services, nạp `accounts.google.com/gsi/client` khi cần, không thêm package). **Để trống thì ẩn hẳn nút và vạch "hoặc"**, màn giữ như cũ. Chỉ học sinh dùng Google; server phải đặt cùng `GOOGLE_CLIENT_ID`.
 - `VITE_SENTRY_DSN` (SPT-134): DSN Sentry để báo lỗi runtime/render về Sentry. Để trống thì không khởi tạo Sentry (dev, test, e2e không gửi gì). Production được truyền qua build arg của `Dockerfile.front`. Không bật replay/tracing/PII; bỏ breadcrumb console.
