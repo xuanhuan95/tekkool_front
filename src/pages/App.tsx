@@ -10,6 +10,8 @@ import {useAuthStore, watchSessionExpiry} from '../stores/authStore';
 import AuthenticateView from './AuthenticateView';
 import AnonymousView from './AnonymousView';
 import VisitorView from './VisitorView';
+import LegalPage, {LEGAL_PATHS} from './legal/LegalPage';
+import type {LegalKey} from './legal/LegalPage';
 
 import 'semantic-ui-css/semantic.min.css';
 import '../styles/tokens.css';
@@ -52,6 +54,8 @@ function AppRoutes() {
     // Component catalogue: no data, so no login needed (designers, probe).
     if (DesignSystem && pathname === '/design-system') return <Suspense fallback={null}><DesignSystem/></Suspense>;
     if (DevUi && pathname.startsWith('/dev/ui')) return <Suspense fallback={<Loading variant='boot'/>}><DevUi/></Suspense>;
+    // Điều khoản / Chính sách / Liên hệ (SPT-162): trang tĩnh, xem được cả khi chưa đăng nhập.
+    if (LEGAL_PATHS.includes(pathname)) return <LegalPage page={pathname.slice(1) as LegalKey}/>;
     if (!ready) return <Loading variant='boot'/>;
 
     return <div id='App'>
