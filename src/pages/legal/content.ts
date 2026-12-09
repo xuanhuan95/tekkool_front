@@ -7,7 +7,7 @@ export interface LegalDoc {title: string; updated?: string; blocks: LegalBlock[]
 
 export const TERMS: LegalDoc = {
   title: "Điều khoản sử dụng",
-  updated: "Cập nhật lần cuối: 04/12/2026",
+  updated: "Cập nhật lần cuối: 09/12/2026",
   blocks: [
  {
   "h2": "1. Chúng tôi là ai"
@@ -48,8 +48,7 @@ export const TERMS: LegalDoc = {
   "ul": [
    "Bạn tạo tài khoản bằng họ tên, email, mật khẩu của chính mình hoặc bằng tài khoản Google, rồi chọn các môn bạn thi.",
    "Bạn tự giữ mật khẩu. Mọi thao tác dưới tài khoản của bạn được tính là của bạn.",
-   "**Mỗi tài khoản chỉ đăng nhập được ở một nơi.** Đăng nhập ở máy mới thì máy cũ tự đăng xuất; lượt đang làm dở được làm tiếp ở máy mới.",
-   "Không cho người khác mượn hoặc dùng chung tài khoản.",
+   "Mỗi tài khoản chỉ dùng cho một người.",
    "Tài khoản giáo viên do VIETTESTPRO cấp, không tự đăng ký.",
    "Nếu bạn vi phạm điều khoản (ví dụ dùng chung tài khoản, phá hoại hệ thống, đăng nội dung trái phép), chúng tôi có thể khoá tài khoản và báo cho bạn qua email khi có thể."
   ]
@@ -70,9 +69,7 @@ export const TERMS: LegalDoc = {
   "ul": [
    "Bạn mua gói để có **lượt làm đề**. Mỗi lần bắt đầu một đề trừ 1 lượt.",
    "**Lượt không hết hạn.**",
-   "Giá và số lượt của từng gói hiển thị ở trang Gói thi tại thời điểm mua. Đơn đã mua giữ nguyên giá và số lượt lúc mua.",
-   "Bấm \"Làm lại\" một đề đang làm dở: bài dở được nộp và chấm với các câu đã làm, rồi hệ thống mở lượt mới và trừ thêm 1 lượt.",
-   "Khi trang bảo trì, các lượt đang mở bị huỷ và **được trả lại**, bạn làm lại đề đó từ đầu."
+   "Giá và số lượt của từng gói hiển thị ở trang Gói thi tại thời điểm mua. Đơn đã mua giữ nguyên giá và số lượt lúc mua."
   ]
  },
  {
@@ -163,7 +160,7 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: "Chính sách bảo mật",
-  updated: "Cập nhật lần cuối: 04/12/2026",
+  updated: "Cập nhật lần cuối: 09/12/2026",
   blocks: [
  {
   "p": "Chính sách này áp dụng cho dữ liệu do **CÔNG TY TNHH VIET TEST PRO** (MST 0111620062) thu thập và xử lý trên viettestpro.vn."
@@ -188,7 +185,7 @@ export const PRIVACY: LegalDoc = {
  {
   "ul": [
    "Đáp án bạn chọn hoặc gõ.",
-   "Ảnh bài viết tay ở câu tự luận, tối đa 3 ảnh mỗi câu.",
+   "Ảnh bài viết tay ở câu tự luận.",
    "Điểm, thời gian làm bài, nhận xét và dấu chấm của giáo viên trên ảnh.",
    "Số lượt còn lại, chuỗi ngày luyện, bậc và điểm trên bảng xếp hạng tuần."
   ]
@@ -274,7 +271,7 @@ export const PRIVACY: LegalDoc = {
     [
      "Sentry",
      "Báo lỗi kỹ thuật",
-     "Thông tin lỗi của trang. Không gửi tên, email, mật khẩu, bài làm hay địa chỉ IP"
+     "Thông tin lỗi kỹ thuật của trang"
     ],
     [
      "Google Fonts",
@@ -284,13 +281,13 @@ export const PRIVACY: LegalDoc = {
     [
      "Nhà cung cấp dịch vụ máy chủ đám mây",
      "Lưu trữ máy chủ và cơ sở dữ liệu",
-     "Toàn bộ dữ liệu ở mục 1, lưu tại Việt Nam"
+     "Toàn bộ dữ liệu ở mục 1"
     ]
    ]
   }
  },
  {
-  "p": "Dữ liệu của bạn được lưu tại Việt Nam. Google, Google Fonts, Brevo, Sentry và Cloudflare xử lý dữ liệu ở nước ngoài, và chỉ nhận phần tối thiểu cần cho từng việc như bảng trên. Chúng tôi thực hiện thủ tục chuyển dữ liệu ra nước ngoài theo quy định của pháp luật."
+  "p": "Dữ liệu của bạn được lưu trên máy chủ đám mây của nhà cung cấp dịch vụ. Google, Google Fonts, Brevo, Sentry và Cloudflare xử lý dữ liệu ở nước ngoài, và chỉ nhận phần tối thiểu cần cho từng việc như bảng trên."
  },
  {
   "p": "Chúng tôi chỉ cung cấp dữ liệu cho cơ quan nhà nước khi pháp luật yêu cầu."
@@ -300,9 +297,9 @@ export const PRIVACY: LegalDoc = {
  },
  {
   "ul": [
-   "**Tài khoản, bài làm, điểm:** giữ trong thời gian bạn còn dùng tài khoản. Khi bạn yêu cầu xoá tài khoản, chúng tôi xoá hoặc ẩn danh trong 30 ngày.",
+   "**Tài khoản, bài làm, điểm:** giữ trong thời gian bạn còn dùng tài khoản. Khi bạn yêu cầu xoá tài khoản, chúng tôi xoá hoặc ẩn danh trong thời hạn pháp luật quy định.",
    "**Dữ liệu thanh toán:** chỉ đánh dấu đã xoá, không xoá hẳn; giữ theo thời hạn pháp luật về kế toán và thuế yêu cầu, để đối soát và giải quyết tranh chấp.",
-   "**Nhật ký kỹ thuật:** giữ 90 ngày."
+   "**Nhật ký kỹ thuật:** giữ trong thời gian cần thiết để vận hành và bảo vệ hệ thống."
   ]
  },
  {
@@ -312,7 +309,6 @@ export const PRIVACY: LegalDoc = {
   "ul": [
    "Mật khẩu được mã hoá một chiều trước khi lưu. Trang chạy qua kết nối mã hoá (HTTPS).",
    "Mỗi vai trò chỉ xem được phần dữ liệu nêu ở mục 3.",
-   "Mỗi tài khoản chỉ đăng nhập ở một nơi.",
    "Dữ liệu được sao lưu định kỳ.",
    "Nếu xảy ra sự cố lộ dữ liệu, chúng tôi báo cho bạn và cho cơ quan có thẩm quyền theo quy định."
   ]
