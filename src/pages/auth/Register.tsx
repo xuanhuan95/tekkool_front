@@ -13,6 +13,9 @@ import {pickStatus} from '../hs/subjects';
 import {homeFor, loginWithRetry, MIN_PASSWORD, registerErrorMessage, validateRegister} from './authLogic';
 import type {LoginResult, RegisterErrors, RegisterForm} from './authLogic';
 import AuthFrame from './AuthFrame';
+import GoogleLead from './GoogleLead';
+import GoogleSignup from './GoogleSignup';
+import type {NeedSignup} from './google';
 
 const EMPTY: RegisterForm = {name: '', email: '', password: '', password2: '', agree: false};
 
@@ -31,6 +34,7 @@ export default function Register() {
     const [busy, setBusy] = useState(false);
     const [step, setStep] = useState<1 | 2>(1);
     const [picked, setPicked] = useState<string[]>([]);
+    const [google, setGoogle] = useState<{credential: string; who: NeedSignup} | null>(null);
     const subjects = useExamSubjectOptions(step === 2);
 
     const set = <K extends keyof RegisterForm>(k: K, v: RegisterForm[K]) => {
@@ -73,6 +77,10 @@ export default function Register() {
 
     const footer = <><span className='vt-muted'>Đã có tài khoản?</span><Link to='/' className='vt-link'>Đăng nhập</Link></>;
 
+    if (google) return <GoogleSignup credential={google.credential} who={google.who}
+                                     onBack={() => setGoogle(null)}
+                                     onExpired={m => { setGoogle(null); setErr(m); }}/>;
+
     if (step === 2) {
         const list = subjects.data ?? [];
         const ok = pickStatus(picked.length).ok;
@@ -97,6 +105,8 @@ export default function Register() {
 
     return <AuthFrame title='Tạo tài khoản' step={1} footer={footer}>
         <form className='vt-auth-form' onSubmit={next} noValidate>
+            {err && <div role='alert' className='vt-auth-alert'><IconAlert size={18}/><span>{err}</span></div>}
+            <GoogleLead text='signup_with' onError={setErr} onSignup={(credential, who) => setGoogle({credential, who})}/>
             <TextField label='Họ và tên' name='name' autoComplete='name' value={form.name} autoFocus
                        placeholder='Nguyễn Minh Anh' error={errors.name} onChange={e => set('name', e.target.value)}/>
             <TextField label='Email' type='email' name='email' autoComplete='email' value={form.email}

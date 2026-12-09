@@ -4,7 +4,7 @@ Chọn view ở `src/pages/App.tsx`:
 
 | Trạng thái | View | File |
 |---|---|---|
-| Chưa đăng nhập | `AnonymousView` — `/` đăng nhập, `/register` đăng ký 2 bước (SPT-135: bước 2 chọn 3–7 môn từ `user/exam_subjects_options` (token ẩn danh), gửi `exam_subjects` trong `user/register`; mật khẩu tối thiểu 8 ký tự), còn lại → đăng nhập | `pages/AnonymousView.tsx` |
+| Chưa đăng nhập | `AnonymousView` — `/` đăng nhập, `/register` đăng ký 2 bước (SPT-135: bước 2 chọn 3–7 môn từ `user/exam_subjects_options` (token ẩn danh), gửi `exam_subjects` trong `user/register`; mật khẩu tối thiểu 8 ký tự), còn lại → đăng nhập. SPT-166 (khi có `VITE_GOOGLE_CLIENT_ID`): nút Google ở `/` và `/register` (`GoogleLead`); email chưa có tài khoản → màn lần đầu `GoogleSignup` (chọn môn + đồng ý, gửi lại cùng `credential`), không đổi route; F5 ở màn đó quay về đăng nhập. Email trùng HS thì vào thẳng trang chủ, không toast. Trang Tài khoản: `me/profile.has_password === false` → "Đặt mật khẩu" (không hỏi mật khẩu cũ) | `pages/AnonymousView.tsx` |
 | Nhóm `visitor` | `VisitorView` (đề, kết quả, thanh toán, lịch sử) | `pages/VisitorView.tsx` |
 | Đã đăng nhập (HS, GV, Admin) | `AuthenticateView` | `pages/AuthenticateView.tsx` |
 | Mọi người (không cần đăng nhập) | `/terms`, `/privacy`, `/contact` (SPT-162, trang tĩnh, xem được cả khi đã đăng nhập; chọn ở `App.tsx` trước cả bước chờ phiên), `/design-system` (token cũ), `/dev/ui*` (chỉ dev) | `pages/legal/LegalPage.tsx`, `pages/DesignSystem.tsx`, `pages/dev/` |
