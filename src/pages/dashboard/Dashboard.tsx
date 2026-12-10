@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Link, useNavigate, useParams} from 'react-router-dom';
 
 import {EmptyState, ErrorState, Loading, PageTitle, TextField, buttonClass} from '../../components/ui';
@@ -30,6 +30,19 @@ function TeacherHome() {
     const navigate = useNavigate();
     const [q, setQ] = useState('');
     const folders = useFolders();
+    // ≥1024 the exam column sticks under the (sticky) header: its real height, which wraps at some widths.
+    const md = useRef<HTMLDivElement>(null);
+    const mdShown = web && !!folders.data;
+    useEffect(() => {
+        const header = document.querySelector('.vt-header--web'), el = md.current;
+        if (!mdShown || !header || !el) return;
+        const sync = () => el.style.setProperty('--vt-th-top', header.getBoundingClientRect().height + 16 + 'px');
+        sync();
+        if (typeof ResizeObserver === 'undefined') return;
+        const ro = new ResizeObserver(sync);
+        ro.observe(header);
+        return () => ro.disconnect();
+    }, [mdShown]);
 
     // Subjects only (root folders); child folders are not shown (Q5: no rename/delete UI yet).
     const subjects = (folders.data || []).filter(f => !f.parent);
@@ -69,7 +82,7 @@ function TeacherHome() {
             <TextField label='Tìm đề, tìm môn' placeholder='Tìm đề, tìm môn' value={q} onChange={e => setQ(e.target.value)}/>
         </div>
         {web
-            ? <div className='vt-th-md'>
+            ? <div className='vt-th-md' ref={md}>
                 <SubjectNav subjects={shown} activeId={current?.id}/>
                 {current ? <SubjectDetail subject={current} subjects={subjects} folders={folders.data} q={q}/> : <Loading/>}
             </div>

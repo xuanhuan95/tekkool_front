@@ -21,7 +21,6 @@ function SubjectLink({subject, active, card}: {subject: Folder; active?: boolean
 export function SubjectNav({subjects, activeId}: {subjects: Folder[]; activeId?: string}) {
     return <nav className='vt-card vt-th-subjects' aria-label='Môn'>
         <ul>{subjects.map(s => <li key={s.id}><SubjectLink subject={s} active={s.id === activeId}/></li>)}</ul>
-        <p className='vt-th-subjects-foot'>Môn do Admin tạo. Số đề gồm cả nháp của bạn.</p>
     </nav>;
 }
 

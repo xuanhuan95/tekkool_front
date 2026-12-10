@@ -12,12 +12,13 @@ function desktop(on: boolean) {
 }
 
 describe('CreateMenu (+ Tạo đề)', () => {
-    it('phone: bottom sheet with 3 ways; Esc and Huỷ close it', () => {
+    it('phone: bottom sheet with 2 ways; Esc and Huỷ close it', () => {
         desktop(false);
         renderAt(<CreateMenu subject={subject}/>);
         fireEvent.click(screen.getByRole('button', {name: '+ Tạo đề'}));
         const dlg = screen.getByRole('dialog', {name: 'Tạo đề cho môn Toán'});
-        expect(dlg.textContent).toMatch(/Tự soạn.*Nhập Word.*Từ ngân hàng đề/);
+        expect(dlg.textContent).toMatch(/Nhập Word.*Từ ngân hàng đề/);
+        expect(dlg.textContent).not.toContain('Tự soạn');
         fireEvent.keyDown(document, {key: 'Escape'});
         expect(screen.queryByRole('dialog')).toBeNull();
         fireEvent.click(screen.getByRole('button', {name: '+ Tạo đề'}));
@@ -29,11 +30,12 @@ describe('CreateMenu (+ Tạo đề)', () => {
         desktop(true);
         renderAt(<div><CreateMenu subject={subject}/><p>ngoài</p></div>);
         fireEvent.click(screen.getByRole('button', {name: '+ Tạo đề'}));
-        expect(screen.getAllByRole('menuitem').length).toBe(3);
+        expect(screen.getAllByRole('menuitem').map(b => b.textContent)).toEqual([
+            'Nhập WordTải file .docx, xem lại rồi lưu', 'Từ ngân hàng đềTheo cấu trúc, mỗi lượt một đề riêng']);
         fireEvent.mouseDown(screen.getByText('ngoài'));
         expect(screen.queryByRole('menu')).toBeNull();
         fireEvent.click(screen.getByRole('button', {name: '+ Tạo đề'}));
-        fireEvent.click(screen.getAllByRole('menuitem')[1]);
+        fireEvent.click(screen.getAllByRole('menuitem')[0]);
         expect(screen.queryByRole('menu')).toBeNull();
     });
 });

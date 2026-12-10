@@ -13,7 +13,6 @@ import {CreateMenu, CreateWays} from './CreateMenu';
 import ExamMenu from './ExamMenu';
 import {SOURCE_LABEL, examName, isPublished, statsText, whenText} from './examMeta';
 import {stripAccents} from './subjectStyle';
-import {examCountText} from './SubjectList';
 import {useExamActions} from './useExamActions';
 import type {ExamRef} from './useExamActions';
 
@@ -62,13 +61,11 @@ export default function SubjectDetail({subject, subjects, folders, q}: {subject:
     const has = (f: Filter, e: ExamSummary) => f === 'all' || (f === 'draft') === !isPublished(e);
     const rows = matched.filter(e => has(filter, e)).sort((a, b) => Number(fresh(b)) - Number(fresh(a)));   // stable: the rest keep their order
     const count = (f: Filter) => matched.filter(e => has(f, e)).length;
-    const meta = examCountText(subject);
 
     return <section className='vt-th-detail' aria-label={'Đề của môn ' + subject.name} aria-busy={isFetching}>
         {!web && <Link to='/' className={buttonClass({variant: 'ghost'}) + ' vt-th-back'}>← Môn &amp; đề</Link>}
         <div className='vt-th-dhead'>
             <h2>{subject.name}</h2>
-            <span className='vt-th-dmeta'>{[meta, 'học sinh chỉ thấy đề đã xuất bản'].filter(Boolean).join(' · ')}</span>
             <CreateMenu subject={subject}/>
         </div>
         {subject.hidden && <BankAlert tone='sun' title='Môn đang ẩn — học sinh không thấy đề của môn này'>
@@ -85,9 +82,9 @@ export default function SubjectDetail({subject, subjects, folders, q}: {subject:
                 </div>
                 {!rows.length
                     ? <EmptyState title={q ? `Không có đề nào khớp “${q}”` : filter === 'draft' ? 'Chưa có đề nháp nào' : 'Chưa có đề nào xuất bản'}/>
-                    : <Refreshable><ul className='vt-th-exams'>
+                    : <div className='vt-th-scroll'><Refreshable><ul className='vt-th-exams'>
                         {rows.map(e => <ExamRow key={e.id} exam={e} subjectId={subject.id} fresh={fresh(e)} actions={actions}/>)}
-                    </ul></Refreshable>}
+                    </ul></Refreshable></div>}
             </>}
         {actions.dialogs}
     </section>;
@@ -116,7 +113,7 @@ function ExamRow({exam: e, subjectId, fresh, actions}: {exam: ExamSummary; subje
         <div className='vt-th-acts'>
             {!isPublished(e) && <Button variant='primary' size='sm' disabled={actions.busy} onClick={() => actions.publish(asRef(e, subjectId))}>Xuất bản</Button>}
             <Link to={'/edit-exam/' + e.id} className={buttonClass({variant: 'secondary', size: 'sm'})}>Sửa</Link>
-            <Link to={`/do-exam/${e.id}?lam_lai=1`} className={buttonClass({variant: 'ghost', size: 'sm'})}>Làm thử</Link>
+            <Link to={`/do-exam/${e.id}?lam_lai=1`} className={buttonClass({variant: 'secondary', size: 'sm'})}>Làm thử</Link>
             <ExamMenu exam={asRef(e, subjectId)} submissions={n} actions={actions}/>
         </div>
     </li>;

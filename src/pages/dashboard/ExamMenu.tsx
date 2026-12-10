@@ -1,4 +1,5 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import type {CSSProperties} from 'react';
 import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
 
@@ -18,19 +19,33 @@ export default function ExamMenu({exam, submissions, actions}: {exam: ExamRef; s
     const anchor = useRef<HTMLDivElement>(null);
     const menu = useRef<HTMLDivElement>(null);
 
+    // Desktop popover: fixed to the button (the exam list scrolls and would clip an absolute one); opens upward when there is no room below, else slides up to fit.
+    const [pos, setPos] = useState<CSSProperties>();
+    useLayoutEffect(() => {
+        const m = menu.current, a = anchor.current;
+        if (!open || !web || !m || !a) return;
+        const r = a.getBoundingClientRect(), h = m.offsetHeight, right = window.innerWidth - r.right;
+        const top = document.querySelector('.vt-header--web')?.getBoundingClientRect().bottom ?? 0;   // never under the sticky header
+        const fits = (y: number) => y >= top + 8 && y + h <= window.innerHeight - 8;
+        const y = fits(r.bottom + 6) ? r.bottom + 6 : fits(r.top - 6 - h) ? r.top - 6 - h : Math.max(top + 8, window.innerHeight - 8 - h);
+        setPos({top: y, right});
+    }, [open, web]);
+
     useEffect(() => {
         if (!open) return;
         menu.current?.querySelector<HTMLElement>('a, button')?.focus();
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
         const onDown = (e: MouseEvent) => { if (web && !anchor.current?.contains(e.target as Node)) setOpen(false); };
+        const onScroll = () => { if (web) setOpen(false); };
         document.addEventListener('keydown', onKey);
         document.addEventListener('mousedown', onDown);
-        return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+        window.addEventListener('scroll', onScroll, true);
+        return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); window.removeEventListener('scroll', onScroll, true); };
     }, [open, web]);
 
     const act = (fn: () => void) => () => { setOpen(false); fn(); };
     const locked = !!exam.has_submissions;
-    const items = <div ref={menu} className={'vt-th-menu' + (web ? '' : ' vt-th-menu--sheet')} role='menu' aria-label='Thao tác khác'>
+    const items = <div ref={menu} className={'vt-th-menu' + (web ? '' : ' vt-th-menu--sheet')} style={web ? pos : undefined} role='menu' aria-label='Thao tác khác'>
         <Link role='menuitem' to={'/to-grade/' + exam.id}>Bài nộp{submissions != null && <small>{submissions} bài</small>}</Link>
         <button role='menuitem' type='button' onClick={act(() => actions.duplicate(exam))}>Nhân bản</button>
         <button role='menuitem' type='button' onClick={act(() => actions.askMove(exam))}>Chuyển sang môn khác…</button>
