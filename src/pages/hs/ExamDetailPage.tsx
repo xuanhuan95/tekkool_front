@@ -10,20 +10,6 @@ import {LoadError, hsPath} from './common';
 import {durationLabel, partCount, partsFromStructure, structureRows} from './examStatus';
 import {minutesLeft, plainText} from '../../lib/format';
 
-/** Scoring rules of the SPT exam (CLAUDE.md, chốt 21/10) — the same for every exam, so static here. */
-function ScoringCard() {
-    return <Card as='section' className='hs-card-pad' aria-labelledby='hs-scoring'>
-        <h2 id='hs-scoring' className='hs-h2'>Cách tính điểm</h2>
-        <ul className='hs-list'>
-            <li>Trắc nghiệm: 0,25đ mỗi câu đúng (Ngữ văn 0,3đ).</li>
-            <li>Đúng/Sai: tối đa 1đ mỗi câu — đúng 1 ý 0,1đ · 2 ý 0,25đ · 3 ý 0,5đ · 4 ý 1đ.</li>
-            <li>Trả lời ngắn: 0,25đ mỗi câu đúng.</li>
-            <li>Tự luận: giáo viên chấm, điểm cập nhật sau.</li>
-        </ul>
-        <span className='hs-meta'>Điểm quy về thang 10.</span>
-    </Card>;
-}
-
 function TipsCard() {
     const tick = <IconCheck size={14} color='var(--vt-ok-icon)'/>;
     return <Card as='section' className='hs-card-pad' aria-labelledby='hs-tips'>
@@ -72,7 +58,7 @@ function StartBlock({examId, name}: {examId: string; name: string}) {
     </>;
 }
 
-/** HS-ChiTietDe: exam metadata, structure, scoring, notes, start. */
+/** HS-ChiTietDe: exam metadata, structure, notes, start. */
 export default function ExamDetailPage() {
     const {examId} = useParams();
     const [params] = useSearchParams();
@@ -101,11 +87,11 @@ export default function ExamDetailPage() {
     // Older API without `parts`: titles of the bank structure only.
     const titles = structure.rows.length ? [] : (exam.structure || []).filter(c => c.title);
 
+    const head = <div className='hs-head'>
+        {subject && <span className='hs-meta'>Môn {subject.name}</span>}
+        <h1 className='hs-head-title'>{name}</h1>
+    </div>;
     const info = <>
-        <div className='hs-head'>
-            {subject && <span className='hs-meta'>Môn {subject.name}</span>}
-            <h1 className='hs-head-title'>{name}</h1>
-        </div>
         <div className='hs-facts'>
             <div className='hs-fact'><span className='hs-meta'>Thời gian</span><b>{durationLabel(exam.duration)}</b></div>
             <div className='hs-fact'><span className='hs-meta'>Số phần</span><b>{parts > 0 ? parts + ' phần' : '—'}</b></div>
@@ -128,10 +114,11 @@ export default function ExamDetailPage() {
     </>;
     const start = <StartBlock examId={exam.id} name={name}/>;
 
-    if (!web) return <div className='hs-page'>{back}{info}<ScoringCard/>{start}<TipsCard/></div>;
+    if (!web) return <div className='hs-page'>{back}{head}{info}{start}<TipsCard/></div>;
     return <div className='hs-page'>
         {back}
-        <PageColumns main={<>{info}<ScoringCard/><TipsCard/></>}
+        {head}
+        <PageColumns main={<>{info}<TipsCard/></>}
                      side={<Card as='aside' className='hs-card-pad' aria-label='Bắt đầu làm bài'>{start}</Card>}/>
     </div>;
 }

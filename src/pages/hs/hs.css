@@ -65,14 +65,15 @@ a.hs-subject:hover { color: var(--vt-ink); background: var(--vt-paper); }
 .hs-parts { display: flex; flex-direction: column; }
 .hs-parts > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; }
 .hs-parts > div + div { border-top: 1.5px solid var(--vt-line-soft); }
-.hs-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
 .hs-note { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;
     background: var(--vt-sun-soft); border: 1.5px solid var(--vt-sun); border-radius: var(--vt-r-card-md); padding: 12px 14px; }
 .hs-note--err { background: var(--vt-err-bg); border-color: var(--vt-err); }
 .hs-tips { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
 .hs-tips > div { display: flex; gap: 8px; align-items: flex-start; }
 .hs-tips svg { flex-shrink: 0; margin-top: 3px; }
-.hs-start-bar { padding: 12px 0 4px; }   /* in the flow, not sticky (artboard APP-student-exam-detail-*) */
+.hs-start-bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5;
+    padding: 12px 0 4px; background: linear-gradient(transparent, var(--vt-paper) 30%); }   /* sticky above the tab bar <1024px (artboard APP-student-exam-detail-v2-*) */
+@media (min-width: 1024px) { .hs-start-bar { position: static; padding: 0; background: none; } }
 .hs-card-pad.vt-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
 
 /* Leaderboard */
