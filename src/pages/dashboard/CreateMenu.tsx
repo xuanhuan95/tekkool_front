@@ -3,13 +3,12 @@ import {createPortal} from 'react-dom';
 import {Link, useNavigate} from 'react-router-dom';
 
 import {Button} from '../../components/ui';
-import {IconBankRows, IconEdit, IconWordDoc} from '../../components/ui/icons';
+import {IconBankRows, IconWordDoc} from '../../components/ui/icons';
 import type {Folder} from '../../types/exam';
 import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 
-/** The three ways to make an exam: same names in the "+ Tạo đề" menu and on an empty subject (canvas APP-teacher-subjects-v2). */
+/** The two ways to make an exam: same names in the "+ Tạo đề" menu and on an empty subject (canvas APP-teacher-subjects-v2). */
 export const CREATE_OPTIONS = [
-    {path: '/create-exam', title: 'Tự soạn', hint: 'Soạn theo phần trên máy tính', desc: 'Soạn từng phần, từng câu trên máy tính.', icon: <IconEdit size={20}/>},
     {path: '/import-exam', title: 'Nhập Word', hint: 'Tải file .docx, xem lại rồi lưu', desc: 'Tải file .docx có sẵn, xem lại rồi lưu.', icon: <IconWordDoc/>},
     {path: '/create-from-bank', title: 'Từ ngân hàng đề', hint: 'Theo cấu trúc, mỗi lượt một đề riêng', desc: 'Tải một đề mẫu lấy cấu trúc; mỗi học sinh rút một đề khác.', icon: <IconBankRows/>},
 ];
@@ -56,11 +55,10 @@ export function CreateMenu({subject}: {subject: Folder}) {
     </div>;
 }
 
-/** Empty subject: the same three ways as cards, right where the list would be. */
+/** Empty subject: the same two ways as cards, right where the list would be. */
 export function CreateWays({subject}: {subject: Folder}) {
     return <div className='vt-card vt-th-empty'>
         <h3>Môn {subject.name} chưa có đề nào</h3>
-        <p className='vt-th-note'>Chọn một cách để tạo đề đầu tiên. Đề mới ở dạng Nháp, học sinh chưa thấy cho tới khi bạn xuất bản.</p>
         <div className='vt-th-ways'>
             {CREATE_OPTIONS.map(o => <Link key={o.path} className='vt-th-way' to={o.path + '?folder=' + subject.id}>
                 <b>{o.icon}{o.title}</b><span>{o.desc}</span></Link>)}

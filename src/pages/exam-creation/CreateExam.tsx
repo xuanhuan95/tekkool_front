@@ -1,6 +1,6 @@
 import {useUploadStore} from '../../stores/uploadStore';
-import {useEffect, useRef, useState} from 'react';
-import {useLocation, useParams} from 'react-router-dom';
+import {useEffect, useState} from 'react';
+import {useParams} from 'react-router-dom';
 import {Segment, Icon, Menu, Modal, Grid, Sticky, Input} from 'semantic-ui-react';
 import toast from 'react-hot-toast';
 
@@ -17,7 +17,6 @@ import {Editor} from "../../components/Editor";
 import {errorText} from '../../lib/format';
 import {backendProblems, examTotal, explanationTooLong, publishProblems, reviewHints, withDefaultScores} from './examRules';
 import {useFolders} from '../../queries/exams';
-import {suggestedMinutes} from './CreateFromBank';
 import {Badge, Button, ConfirmDialog, ErrorState, IconButton, icons, Loading} from '../../components/ui';
 
 const MAX_SHOWN = 6;
@@ -32,7 +31,6 @@ const AUTO_SAVE_MS = 120_000;
 
 export default function CreateExam() {
     const {examId} = useParams();
-    const location = useLocation();
     const user = useAuthStore(s => s.user);
 
     const exam = useExamDraftStore(s => s.exam);
@@ -45,21 +43,14 @@ export default function CreateExam() {
     const [ready, setReady] = useState(false);
     const [modalPrint, setModalPrint] = useState(false);
     const [confirmUnpublish, setConfirmUnpublish] = useState(false);
-    const movedToFolder = useRef(false);
 
-    // Subject name decides the default score (Ngữ văn 0,3): from ?folder= when creating, from the exam's folder otherwise.
+    // Subject name decides the default score (Ngữ văn 0,3): from the exam's folder.
     const foldersQ = useFolders();
     const folders = foldersQ.data;
     const [loadError, setLoadError] = useState<string | null>(null);
     const [tries, setTries] = useState(0);
-    const folderId = new URLSearchParams(location.search).get('folder') || (exam as {folder?: string} | null)?.folder;
+    const folderId = (exam as {folder?: string} | null)?.folder;
     const subject = folders?.find(f => f.id === folderId)?.name ?? null;
-
-    // New exam: duration follows the subject (SPT: Toán/Ngữ văn 90, others 60) until the teacher types their own.
-    const durationTouched = useRef(false);
-    useEffect(() => {
-        if (!examId && ready && subject && !durationTouched.current) patchExam({duration: suggestedMinutes(subject)});
-    }, [examId, ready, subject, patchExam]);
 
     useEffect(() => {
         let cancelled = false;
@@ -67,10 +58,8 @@ export default function CreateExam() {
         setLoadError(null);
         (async () => {
             try {
-                // With an examId = editing an exam, without = creating a new one.
-                const draft: Exam = examId
-                    ? await Api.get<Exam>('exam/info/' + examId)
-                    : Default.exam();
+                // New exams are made from Word / the bank (SPT-173); this editor only edits (/edit-exam/:examId).
+                const draft = await Api.get<Exam>('exam/info/' + examId);
                 if (cancelled) return;
                 draft.user = user?.id;
                 setExam(draft);
@@ -112,15 +101,6 @@ export default function CreateExam() {
                 else toast.error(errorText(e, 'Lưu thất bại'));
             }
             return false;
-        }
-
-        // ponytail: exam/create does NOT accept a folder field (the BE keeps the old
-        // version's folder; a new exam -> null). Call the existing move_to_folder instead of changing the BE.
-        // Runs only once: after that the folder is set, and later saves keep it on the BE.
-        const folder = new URLSearchParams(location.search).get('folder');
-        if (folder && !movedToFolder.current) {
-            await Api.post('exam/move_to_folder', {examId: current.id, folderId: folder});
-            movedToFolder.current = true;
         }
 
         if (successMsg) toast.success(successMsg);
@@ -318,7 +298,7 @@ export default function CreateExam() {
                                     label='Phút'
                                     placeholder='0 = không giới hạn'
                                     value={exam.duration === undefined ? Default.DURATION : exam.duration}
-                                    onChange={(_e, {value}) => { durationTouched.current = true; patchExam({duration: parseInt(value, 10) || 0}); }}
+                                    onChange={(_e, {value}) => { patchExam({duration: parseInt(value, 10) || 0}); }}
                                 />
                             </Grid.Column>
                         </Grid.Row>

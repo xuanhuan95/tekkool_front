@@ -171,12 +171,12 @@ describe('desktop: master–detail', () => {
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('exam/move_to_folder', {examId: 'T2', folderId: 'S4'}));
     });
 
-    it('an empty subject offers the three ways to make an exam; a hidden one says so', async () => {
+    it('an empty subject offers the two ways to make an exam; a hidden one says so', async () => {
         open('/subject/S4');
         const ways = await screen.findByText('Môn Lịch sử chưa có đề nào');
         const card = ways.closest('div')!;
         expect(within(card).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(
-            ['/create-exam?folder=S4', '/import-exam?folder=S4', '/create-from-bank?folder=S4']);
+            ['/import-exam?folder=S4', '/create-from-bank?folder=S4']);
     });
 
     it('a hidden subject shows the notice', async () => {

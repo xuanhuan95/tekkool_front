@@ -80,7 +80,7 @@ export default function AuthenticateView() {
               <Route path='/review/:id' element={<ReviewPage/>}/>
               <Route path='/history' element={<HistoryPage/>}/>
               <Route path='/edit-exam/:examId' element={<CreateExam/>}/>
-              <Route path='/create-exam' element={<CreateExam/>}/>
+              <Route path='/create-exam' element={<Navigate to='/' replace/>}/>
               <Route path='/import-exam' element={<ImportExam/>}/>
               <Route path='/import-exam/loi-thuong-gap' element={<ImportGuide/>}/>
               <Route path='/create-from-bank' element={<CreateFromBank/>}/>
