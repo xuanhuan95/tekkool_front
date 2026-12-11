@@ -91,7 +91,7 @@ Viền: `2px solid #1c1917`. Không dùng bo đều (trừ hình tròn và viên
 
 - Học sinh: Minh Anh (avatar "MA"), còn **7 lượt** (lượt **không hết hạn**), 20 sao, danh hiệu "Học sinh chăm".
 - Giáo viên: Cô Thu Hà ("TH"). Admin: "Quản trị viên".
-- Môn SPT (12): Toán, Ngữ văn, Tiếng Anh, Vật lí, Hóa học, Sinh học, Lịch sử, Địa lí, Tin học, GD KT&PL, Công nghệ (CN), Công nghệ (NN). Mặc định thời gian: Toán, Ngữ văn 90 phút; môn khác 60 phút — **giáo viên chỉnh được**.
+- Môn SPT (12): Toán, Ngữ văn, Tiếng Anh, Vật lí, Hóa học, Sinh học, Lịch sử, Địa lí, Tin học, GD KT&PL, Công nghệ (CN), Công nghệ (NN). Tạo đề từ ngân hàng mặc định 60 phút, không đoán theo tên môn (SPT-179) — **giáo viên chỉnh được**.
 - Đề mẫu: "Toán — Đề thi thử SPT số 3" (90 phút, 4 phần), "Ngữ văn — Đề số 2", "Tiếng Anh — Đề số 5".
 - Điểm thang 10, dấu phẩy thập phân kiểu Việt (7,75). Tiền: "99.000đ".
 - Gói mẫu (giá là ví dụ, do Admin cấu hình): "Gói 5 lượt", "Gói 10 lượt", "Gói 30 lượt".

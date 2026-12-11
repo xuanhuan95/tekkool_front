@@ -19,7 +19,7 @@ import {TIERS, nextTierName, tierIndex, tierName} from '../hs/league';
 import {IconCrown} from '../../components/ui/icons';
 import {formatMinutes, formatPoints, formatScore, formatShortDateTime, minutesLeft, score10, withSubject} from '../../lib/format';
 import {
-    chainGeometry, greetingWord, sameSubject, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip,
+    chainGeometry, greetingWord, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip,
 } from './homeLogic';
 import type {SubjectStat} from './homeLogic';
 import './home.css';
@@ -154,7 +154,7 @@ function SubjectSections({chosen}: {chosen: string[]}) {
     const stats = subjectStats(subs.data ?? []);
     const {practising, more} = splitSubjects(q.data, chosen, stats);
     const anyAttempt = practising.some(s => (stats.get(s.id)?.count ?? 0) > 0);
-    const doingFor = (s: Subj) => doing && sameSubject(doing.subject, s.name) ? doing : null;
+    const doingFor = (s: Subj) => doing && doing.subject_id === s.id ? doing : null;
     // The running attempt always has a card, even when its subject is not among the chosen ones.
     const orphan = doing && !practising.some(s => doingFor(s)) ? doing : null;
     return <>

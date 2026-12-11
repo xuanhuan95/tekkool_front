@@ -15,14 +15,14 @@ export function useBanks() {
 }
 
 export function useBankSubjects() {
-    return useQuery({queryKey: bankKeys.subjects(), queryFn: () => Api.get<string[]>('question_bank/subjects'), staleTime: 5 * 60_000});
+    return useQuery({queryKey: bankKeys.subjects(), queryFn: () => Api.get<{id: string; name: string}[]>('question_bank/subject_options')});
 }
 
 /** BE answers `{error}` (200) on a refused create, e.g. unknown subject. */
 export function useCreateBank() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async (v: {name: string; subject: string; kind?: BankKind}) => {
+        mutationFn: async (v: {name: string; subject_id: string; kind?: BankKind}) => {
             const r = await Api.post<{error?: string}>('question_bank/create', v);
             if (r && r.error) throw new Error(r.error);
             return r;

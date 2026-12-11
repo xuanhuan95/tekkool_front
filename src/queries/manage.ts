@@ -17,6 +17,8 @@ export interface Teacher {
     id: string;
     name: string;
     email: string;
+    /** Admin subject ids (SPT-179) and their current names. */
+    subject_ids: string[];
     subjects: string[];
     locked: boolean;
     must_change_password: boolean;
@@ -150,7 +152,7 @@ export function qs(params: Record<string, string | number | null | undefined>): 
 const id = (s: string) => encodeURIComponent(s);
 
 // ---------- Teachers (SPT-27) ----------
-export interface TeacherFilter { q?: string; subject?: string; status?: string; page?: number; limit?: number }
+export interface TeacherFilter { q?: string; subject_id?: string; status?: string; page?: number; limit?: number }
 
 export function useTeachers(f: TeacherFilter) {
     return useQuery({
@@ -163,7 +165,7 @@ export function useTeachers(f: TeacherFilter) {
 export function useCreateTeacher() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (body: {name: string; email: string; password: string; subjects: string[]}) =>
+        mutationFn: (body: {name: string; email: string; password: string; subject_ids: string[]}) =>
             Api.post<Teacher>('admin/create_teacher', body),
         onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
     });
@@ -172,8 +174,8 @@ export function useCreateTeacher() {
 export function useUpdateTeacherSubjects() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: ({userId, subjects}: {userId: string; subjects: string[]}) =>
-            Api.post<Teacher>('admin/update_teacher_subjects/' + id(userId), {subjects}),
+        mutationFn: ({userId, subject_ids}: {userId: string; subject_ids: string[]}) =>
+            Api.post<Teacher>('admin/update_teacher_subjects/' + id(userId), {subject_ids}),
         onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
     });
 }

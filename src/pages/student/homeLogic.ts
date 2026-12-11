@@ -5,7 +5,7 @@
 import {score10} from '../../lib/format';
 import type {Streak, SubjectSummary} from '../../types/student';
 import type {Submission} from '../../types/submission';
-import {subjectKey, sortSubjects} from '../hs/subjects';
+import {sortSubjects} from '../hs/subjects';
 
 const VN_MS = 7 * 3600 * 1000;
 
@@ -96,13 +96,6 @@ export function splitSubjects(subjects: SubjectSummary[], chosen: string[], stat
         // open subjects first (they are the live part of the chain), then "Sắp có"
         more: [...sortSubjects(more.filter(s => s.exams > 0)), ...sortSubjects(more.filter(s => s.exams === 0))],
     };
-}
-
-/** True when a free-text subject name (in-progress attempt) is this subject. */
-export function sameSubject(a?: string | null, b?: string | null): boolean {
-    if (!a || !b) return false;
-    const ka = subjectKey(a), kb = subjectKey(b);
-    return ka && kb ? ka === kb : a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 export type ChainNode = {left: string; top: number};

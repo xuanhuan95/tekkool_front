@@ -347,7 +347,7 @@ export default function ImportExam() {
     const paperBank = bankInfo?.kind === 'paper';   // whole exams go in as they are: no blocks
     const standard = useBankStandard(paperBank ? bankId! : '');
     // BF-04: the whole-exam bank of the same subject, where a «Cho biết» file belongs
-    const paperTarget = bankInfo && !paperBank ? banks?.find(b => b.kind === 'paper' && b.subject === bankInfo.subject) || null : null;
+    const paperTarget = bankInfo && !paperBank ? banks?.find(b => b.kind === 'paper' && !!b.subject_id && b.subject_id === bankInfo.subject_id) || null : null;
     const [result, setResult] = useState<PaperResult | null>(null);
     const folder = folderId ? folders?.find(f => f.id === folderId) : undefined;
 
@@ -749,7 +749,7 @@ export default function ImportExam() {
     const blocksAll = chosen.reduce((n, e) => n + blocksOf(e).length, 0);
     const label = bankId && retry && left > 0 ? `Nhập lại ${left} đề` : desktop ? `Nhập ${chosen.length} đề vào ngân hàng` : `Nhập ${chosen.length} đề`;
     const startAgain = () => { clearAll(); setFiles([]); setPreviewing(false); };
-    const noPaperSubject = bankInfo?.subject ? ` môn ${bankInfo.subject.replace(/^môn\s+/i, '')}` : ' môn này';
+    const noPaperSubject = bankInfo?.subject_name ? ` môn ${bankInfo.subject_name.replace(/^môn\s+/i, '')}` : ' môn này';
     return <div className={cx('vt-imp', bankId && 'vt-imp--wide')}>
         <input type='file' accept='.docx' multiple ref={fileRef} onChange={upload} hidden/>
 

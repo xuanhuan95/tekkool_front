@@ -7,7 +7,7 @@ import {mockApi, renderAt} from '../manage/testutil';
 
 afterEach(() => vi.restoreAllMocks());
 
-const bank = {id: 'P1', name: 'Đề SPT Hoá', subject: 'Hoá học', kind: 'paper' as const, items: 2, blocks: 0};
+const bank = {id: 'P1', name: 'Đề SPT Hoá', subject_id: 'F2', subject_name: 'Hoá học', kind: 'paper' as const, items: 2, blocks: 0};
 const mc = (id: string) => ({id, type: 'MultipleChoice', data: {question: '<p>Chất điện li mạnh?</p>', max_score: 0.25, correctAnswerId: 'b',
     answers: [{id: 'a', value: 'CH3COOH'}, {id: 'b', value: 'NaCl'}]}});
 const paper = {id: 'e1', name: 'Đề 01', bank: 'P1', duration: 50, shared_info: ['<p>H = 1; C = 12</p>'],

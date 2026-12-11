@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 
-import {chainGeometry, greetingWord, sameSubject, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip} from './homeLogic';
+import {chainGeometry, greetingWord, scoreLevel, splitSubjects, streakState, subjectStats, weekStrip} from './homeLogic';
 import type {Submission} from '../../types/submission';
 
 // 2026-11-18 is a Wednesday. Vietnam = UTC+7.
@@ -82,15 +82,6 @@ describe('splitSubjects', () => {
     it('nothing chosen (old account): falls back to subjects already attempted', () => {
         expect(splitSubjects(all, [], new Map()).practising.map(s => s.id)).toEqual(['math']);
         expect(splitSubjects(all, [], new Map()).more).toHaveLength(3);
-    });
-});
-
-describe('sameSubject', () => {
-    it('matches by design key, then by plain name', () => {
-        expect(sameSubject('Toán', 'Toán')).toBe(true);
-        expect(sameSubject('Hoa hoc', 'Hóa học')).toBe(true);
-        expect(sameSubject('Toán', 'Vật lý')).toBe(false);
-        expect(sameSubject(null, 'Toán')).toBe(false);
     });
 });
 

@@ -65,7 +65,7 @@ const saveButton = () => document.querySelector('.vt-imp-bar .vt-bk-bar-main') a
 beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(Api, 'get').mockImplementation(async (url: string) =>
-        url === 'question_bank/list' ? [{id: 'B1', name: 'NH Toán 12', subject: 'Toán', blocks: 0, items: 11}]
+        url === 'question_bank/list' ? [{id: 'B1', name: 'NH Toán 12', subject_id: 'M', subject_name: 'Toán', blocks: 0, items: 11}]
             : url === 'folder/list' ? [{id: 'F1', name: 'Toán', parent: null}, {id: 'F2', name: 'Văn', parent: null}] : []);
     vi.spyOn(notify, 'success').mockImplementation(() => undefined as never);
     vi.spyOn(notify, 'error').mockImplementation(() => undefined as never);
@@ -99,7 +99,7 @@ describe('ImportExam: feedback', () => {
 
     it('whole-exam bank: ONE save request carries every exam; the answer shows what was saved and refused', async () => {
         vi.mocked(Api.get).mockImplementation(async (url: string) =>
-            url === 'question_bank/list' ? [{id: 'B1', name: 'SPT Hoá', subject: 'Hoá học', kind: 'paper', items: 0, blocks: 0}]
+            url === 'question_bank/list' ? [{id: 'B1', name: 'SPT Hoá', subject_id: 'H', subject_name: 'Hoá học', kind: 'paper', items: 0, blocks: 0}]
                 : url.startsWith('question_bank/papers') ? {items: [], total: 0} : []);
         const sent: any[] = [];
         mockPost({'question_bank/save': (b: any) => (sent.push(b), {saved: 1, total: 1, papers: [{id: 'E1', name: 'Đề thử 1', question_count: 1, total_score: 10}],
@@ -821,7 +821,7 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
 
     it('the saved screen adds up like its rows; blocks that were overwritten are said so (not counted as new)', async () => {
         vi.spyOn(Api, 'get').mockImplementation(async (url: string) =>
-            url === 'question_bank/list' ? [{id: 'B1', name: 'NH Toán 12', subject: 'Toán', blocks: 20, items: 20}] : []);
+            url === 'question_bank/list' ? [{id: 'B1', name: 'NH Toán 12', subject_id: 'M', subject_name: 'Toán', blocks: 20, items: 20}] : []);
         mockPost({'question_bank/save': () => ({saved: 2, stats: {total: 21}})});
         renderScreen();
         await loadFile(TWO_BLOCKS());
@@ -926,7 +926,7 @@ describe('ImportExam: bank import flow v2 (BF-01, BF-07, BF-12, BF-15, B7)', () 
     });
 
     it('BF-11: a whole-exam bank explains itself instead of offering block actions', async () => {
-        (Api.get as any).mockImplementation(async (url: string) => url === 'question_bank/list' ? [{id: 'B1', name: 'NH đề', subject: 'Toán', kind: 'paper', items: 0}] : url.startsWith('question_bank/papers') ? {items: [], total: 0} : []);
+        (Api.get as any).mockImplementation(async (url: string) => url === 'question_bank/list' ? [{id: 'B1', name: 'NH đề', subject_id: 'M', subject_name: 'Toán', kind: 'paper', items: 0}] : url.startsWith('question_bank/papers') ? {items: [], total: 0} : []);
         mockPost();
         renderScreen();
         await loadFile();
@@ -941,7 +941,7 @@ describe('ImportExam: BF-04 «Cho biết» into a block bank', () => {
 
     it('the file is refused with the reason and a button to the whole-exam bank of the same subject; nothing is saved', async () => {
         (Api.get as any).mockImplementation(async (url: string) => url === 'question_bank/list'
-            ? [{id: 'B1', name: 'Toán — theo khối', subject: 'Toán', blocks: 0}, {id: 'B2', name: 'Toán — nguyên đề', subject: 'Toán', kind: 'paper', items: 3, blocks: 0}] : []);
+            ? [{id: 'B1', name: 'Toán — theo khối', subject_id: 'M', subject_name: 'Toán', blocks: 0}, {id: 'B2', name: 'Toán — nguyên đề', subject_id: 'M', subject_name: 'Toán', kind: 'paper', items: 3, blocks: 0}] : []);
         vi.spyOn(Api, 'upload').mockResolvedValue({exams: [withInfo], issues: []});
         const sent = mockPost();
         renderScreen();
