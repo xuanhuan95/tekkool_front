@@ -1,13 +1,13 @@
 import {useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {Link, useNavigate, useParams} from 'react-router-dom';
 
-import {Button, ErrorState, IconButton, WaveLine, icons, Loading} from '../../components/ui';
+import {Badge, Button, ErrorState, IconButton, WaveLine, buttonClass, icons, Loading} from '../../components/ui';
 import Api from '../../services/api';
 import {usePackages} from '../../queries/payment';
 import {useWallet} from '../../queries/wallet';
 import type {CheckoutForm} from '../../types/payment';
 import {errorText, formatMoney} from '../../lib/format';
-import {TicketSticker, packageDecos, stickerOf} from '../pay/packageDeco';
+import {TicketSticker, packageDecos, packageLabel, stickerOf} from '../pay/packageDeco';
 import '../pay/pay.css';
 
 /**
@@ -38,6 +38,8 @@ export default function Payment() {
         } catch (e) {
             setRedirecting(false);
             setError(errorText(e, 'Không tạo được đơn thanh toán'));
+            // 400 "Gói này chưa mở bán": reload the list so the page switches to the locked footer.
+            if ((e as {code?: number} | null)?.code === 400) refetch();
             return;
         }
 
@@ -58,6 +60,7 @@ export default function Payment() {
     };
 
     // Wallet may not be a valid object (still loading / failed) — then just skip the "after" line.
+    const soon = !!pkg?.coming_soon;
     const after = pkg && wallet && typeof wallet.remaining === 'number' ? wallet.remaining + pkg.turns : null;
 
     // On the white order card a white sticker would vanish: use the action blue instead.
@@ -79,7 +82,8 @@ export default function Payment() {
                         <TicketSticker {...sticker!} fill={sticker!.fill === '#ffffff' ? 'var(--vt-action)' : sticker!.fill}/>
                         <span className='vt-pay-sum-name'>{pkg.name}</span>
                     </span>
-                    {pkg.featured && <span className='pk-tape pk-tape--inline'>Phổ biến</span>}
+                    {soon ? <Badge tone='sun-strong'>Sắp mở bán</Badge>
+                        : pkg.featured && <span className='pk-tape pk-tape--inline'>Phổ biến</span>}
                 </div>
                 <div className='vt-pay-row'><span>Số lượt</span><b className='vt-num'>+{pkg.turns} lượt</b></div>
                 <div className='vt-pay-row'><span>Giá gói</span><b className='vt-num'>{formatMoney(pkg.price)}</b></div>
@@ -120,10 +124,19 @@ export default function Payment() {
             {body}
         </main>
         {pkg && <footer className='vt-pay-foot'>
-            <Button variant='primary' block loading={redirecting} loadingText='Đang chuyển sang trang thanh toán…' onClick={pay}>
-                Thanh toán {formatMoney(pkg.price)}
-            </Button>
-            <Button variant='secondary' block disabled={redirecting} onClick={() => navigate('/packages')}>Huỷ</Button>
+            {soon
+                ? <>
+                    <Button variant='primary' block disabled aria-label={packageLabel(pkg.name) + ' sắp mở bán, chưa thanh toán được'}>
+                        <icons.IconLock size={16}/>Sắp mở bán
+                    </Button>
+                    <Link to='/packages' className={buttonClass({variant: 'secondary', block: true})}>Chọn gói khác</Link>
+                </>
+                : <>
+                    <Button variant='primary' block loading={redirecting} loadingText='Đang chuyển sang trang thanh toán…' onClick={pay}>
+                        Thanh toán {formatMoney(pkg.price)}
+                    </Button>
+                    <Button variant='secondary' block disabled={redirecting} onClick={() => navigate('/packages')}>Huỷ</Button>
+                </>}
         </footer>}
     </div>;
 }

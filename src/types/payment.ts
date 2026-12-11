@@ -7,6 +7,8 @@ export type Package = {
     description?: string;
     /** false = hidden from the sales page. Only `package/list?all=1` (teacher) returns hidden packages. */
     active?: boolean;
+    /** true (with `active`) = students see the package but cannot buy it yet (SPT-177). */
+    coming_soon?: boolean;
     /** Display order on the sales page. BE sorts by `[order, price]`. */
     order?: number;
     /** "Phổ biến" label on the sales page. */

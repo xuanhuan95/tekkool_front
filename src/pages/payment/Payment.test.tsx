@@ -126,4 +126,28 @@ describe('Payment — pushing the order to SePay', () => {
         await screen.findByText('Không tìm thấy gói này');
         expect(screen.queryByRole('button', {name: /Thanh toán/})).toBeNull();
     });
+
+    it('checkout 400 "chưa mở bán": shows the error, reloads the packages, footer becomes locked + "Chọn gói khác"', async () => {
+        let soon = false;
+        vi.spyOn(Api, 'get').mockImplementation(async () => [{...PACKAGE, coming_soon: soon}] as any);
+        vi.spyOn(Api, 'post').mockImplementation(async () => { soon = true; throw {code: 400, error: 'Gói này chưa mở bán'}; });
+        renderPage();
+        await screen.findByText('Nâng cao');
+        fireEvent.click(payButton());
+        await screen.findByText('Chưa tạo được đơn');
+        await waitFor(() => expect(screen.getByRole('button', {name: /sắp mở bán, chưa thanh toán được/})).toHaveProperty('disabled', true));
+        expect(screen.getByRole('link', {name: 'Chọn gói khác'}).getAttribute('href')).toBe('/packages');
+        expect(screen.getAllByText('Sắp mở bán').length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', {name: 'Huỷ'})).toBeNull();
+        expect(submitCount).toBe(0);
+    });
+
+    it('opening a coming-soon package directly: locked footer, no error box', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue([{...PACKAGE, coming_soon: true}] as any);
+        renderPage();
+        await screen.findByRole('link', {name: 'Chọn gói khác'});
+        expect(screen.getByRole('button', {name: /sắp mở bán, chưa thanh toán được/})).toHaveProperty('disabled', true);
+        expect(screen.queryByText('Chưa tạo được đơn')).toBeNull();
+        expect(Api.post).not.toHaveBeenCalled();
+    });
 });
