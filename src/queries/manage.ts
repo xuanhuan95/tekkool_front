@@ -250,7 +250,7 @@ export function useAdminPackages() {
 }
 
 export type PackageInput = {name: string; turns: number; price: number; description: string; order?: number;
-    active: boolean; featured: boolean};
+    active: boolean; coming_soon: boolean; featured: boolean};
 
 export function usePackageMutations() {
     const qc = useQueryClient();

@@ -119,6 +119,26 @@ describe('Packages (HS-Goi)', () => {
         expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).className).toContain('vt-btn--primary');
     });
 
+    it('coming-soon package: badge, locked button, no purchase link; primary button only among those on sale', async () => {
+        const soon = {id: 'P20', name: 'Gói 20 lượt', turns: 20, price: 179000, coming_soon: true};
+        mockGet({'package/list': [PKGS[0], soon, PKGS[1]], 'payment/wallet': {bought: 1, used: 0, remaining: 1}});
+        wrap(<Packages/>, '/packages');
+        await screen.findByText('Gói 20 lượt');
+        const card = screen.getByLabelText('Gói 20 lượt, sắp mở bán');
+        expect(card.textContent).toContain('Sắp mở bán');
+        const btn = screen.getByRole('button', {name: 'Gói 20 lượt sắp mở bán, chưa mua được'});
+        expect(btn).toHaveProperty('disabled', true);
+        expect(card.querySelector('a')).toBeNull();
+        expect(screen.queryByRole('link', {name: /Chọn Gói 20/})).toBeNull();
+        expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).className).toContain('vt-btn--primary');
+        // no featured on sale -> the middle ON-SALE package, never the locked one
+        mockGet({'package/list': [soon, PKGS[0], {...PKGS[1], featured: false}], 'payment/wallet': {remaining: 1}});
+        wrap(<Packages/>, '/packages');
+        await waitFor(() => expect(screen.getAllByRole('link', {name: 'Chọn Gói 10 lượt'}).length).toBe(1));
+        expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).className).toContain('vt-btn--primary');
+        expect(screen.getByRole('link', {name: 'Chọn Gói 5 lượt'}).className).toContain('vt-btn--secondary');
+    });
+
     it('turns the turns card red with 0 turns or ?het-luot=1', async () => {
         mockGet({'package/list': PKGS, 'payment/wallet': {bought: 0, used: 0, remaining: 0}});
         const {unmount} = wrap(<Packages/>, '/packages');

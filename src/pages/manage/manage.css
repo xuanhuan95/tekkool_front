@@ -118,3 +118,12 @@
 .vt-mg-back { align-self: flex-start; }
 /* Tooltip của hàng đang trỏ nằm trên ô sticky của hàng kế (hàng đầu dùng tooltip phía dưới). */
 td:has(.pk-acts .vt-tip:is(:hover, :focus-visible)) { z-index: 6 !important; overflow: visible; }
+
+/* SPT-177: trạng thái gói (Đang bán / Chưa mở bán / Ẩn) */
+.pk-status .vt-pill { padding: 3px 10px; }
+.pk-st-m { display: none; }
+@media (max-width: 640px) {
+    .pk-status .vt-pill { padding: 3px 6px; }
+    .pk-col-st { display: none; }
+    .pk-st-m { display: flex; margin-top: 6px; }
+}

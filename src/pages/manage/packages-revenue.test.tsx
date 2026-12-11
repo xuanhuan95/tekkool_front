@@ -12,6 +12,7 @@ const PKGS = [
     {id: 'p5', name: 'Gói 5 lượt', turns: 5, price: 59000, description: '', active: true, featured: false, order: 1, sold: 128},
     {id: 'p10', name: 'Gói 10 lượt', turns: 10, price: 99000, description: 'Đủ 2–3 môn', active: true, featured: true, order: 2, sold: 342},
     {id: 'p3', name: 'Gói thử 3 lượt', turns: 3, price: 39000, description: '', active: false, featured: false, order: 3, sold: 0},
+    {id: 'p20', name: 'Gói 20 lượt', turns: 20, price: 179000, description: '', active: true, coming_soon: true, featured: false, order: 4, sold: 0},
 ];
 
 describe('package form logic', () => {
@@ -22,7 +23,7 @@ describe('package form logic', () => {
     });
 
     it('validates like the BE', () => {
-        const ok = {name: 'Gói 10', turns: '10', price: '99.000', description: '', order: '', active: true, featured: false};
+        const ok = {name: 'Gói 10', turns: '10', price: '99.000', description: '', order: '', status: 'sale' as const, featured: false};
         expect(validatePackage(ok)).toEqual({});
         expect(Object.keys(validatePackage({...ok, name: '  '}))).toEqual(['name']);
         expect(Object.keys(validatePackage({...ok, turns: '0'}))).toEqual(['turns']);
@@ -34,8 +35,16 @@ describe('package form logic', () => {
 
     it('round-trips a package into the request body', () => {
         expect(toInput(draftOf(PKGS[1] as any))).toEqual({name: 'Gói 10 lượt', turns: 10, price: 99000,
-            description: 'Đủ 2–3 môn', order: 2, active: true, featured: true});
+            description: 'Đủ 2–3 môn', order: 2, active: true, coming_soon: false, featured: true});
         expect(toInput(draftOf())).not.toHaveProperty('order');
+    });
+
+    it('maps the 3 statuses to the two flags and back', () => {
+        const d = draftOf();
+        expect(toInput({...d, name: 'A', status: 'sale'})).toMatchObject({active: true, coming_soon: false});
+        expect(toInput({...d, name: 'A', status: 'soon'})).toMatchObject({active: true, coming_soon: true});
+        expect(toInput({...d, name: 'A', status: 'hidden'})).toMatchObject({active: false, coming_soon: false});
+        expect([PKGS[0], PKGS[3], PKGS[2]].map(p => draftOf(p as any).status)).toEqual(['sale', 'soon', 'hidden']);
     });
 
     it('moves ids', () => {
@@ -51,8 +60,35 @@ describe('AdminPackages (AD-Goi)', () => {
         const table = within(await screen.findByRole('table'));
         expect(table.getByText('Gói 10 lượt')).toBeTruthy();
         expect(table.getByText('342')).toBeTruthy();
-        expect(table.getByText('Ngừng bán')).toBeTruthy();
+        expect(table.getAllByText('Ẩn').length).toBeGreaterThan(0);
+        expect(table.getAllByText('Chưa mở bán').length).toBeGreaterThan(0);
         expect(api.get).toHaveBeenCalledWith('package/list?all=1');
+    });
+
+    it('picking "Chưa mở bán" sends both flags and the preview shows the locked card', async () => {
+        const api = mockApi({'package/list': PKGS}, {'package/update/': (_p: string, b: any) => ({...PKGS[1], ...b})});
+        renderAt(<AdminPackages/>);
+        fireEvent.click(await screen.findByRole('button', {name: 'Sửa gói Gói 10 lượt'}));
+        const form = within(screen.getByRole('dialog', {name: 'Sửa gói'}));
+        expect(form.getByRole('radio', {name: 'Đang bán'}).getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(form.getByRole('radio', {name: 'Chưa mở bán'}));
+        expect(form.getByText('Học sinh thấy gói, chưa mua được.')).toBeTruthy();
+        expect(within(form.getByLabelText('Xem trước')).getByRole('button', {name: /sắp mở bán/})).toHaveProperty('disabled', true);
+        fireEvent.click(form.getByRole('button', {name: 'Lưu thay đổi'}));
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/update/p10',
+            expect.objectContaining({active: true, coming_soon: true})));
+    });
+
+    it('picking "Ẩn" sends active=false, coming_soon=false', async () => {
+        const api = mockApi({'package/list': PKGS}, {'package/update/': (_p: string, b: any) => ({...PKGS[3], ...b})});
+        renderAt(<AdminPackages/>);
+        fireEvent.click(await screen.findByRole('button', {name: 'Sửa gói Gói 20 lượt'}));
+        const form = within(screen.getByRole('dialog', {name: 'Sửa gói'}));
+        expect(form.getByRole('radio', {name: 'Chưa mở bán'}).getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(form.getByRole('radio', {name: 'Ẩn'}));
+        fireEvent.click(form.getByRole('button', {name: 'Lưu thay đổi'}));
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/update/p20',
+            expect.objectContaining({active: false, coming_soon: false})));
     });
 
     it('edits a package and shows the student preview', async () => {
@@ -65,7 +101,7 @@ describe('AdminPackages (AD-Goi)', () => {
         expect(form.queryByText(/\/ lượt/)).toBeNull();
         fireEvent.click(form.getByRole('button', {name: 'Lưu thay đổi'}));
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/update/p10',
-            expect.objectContaining({price: 89000, turns: 10, active: true, featured: true})));
+            expect.objectContaining({price: 89000, turns: 10, active: true, coming_soon: false, featured: true})));
     });
 
     it('create validates before calling the API', async () => {
@@ -82,7 +118,7 @@ describe('AdminPackages (AD-Goi)', () => {
         const api = mockApi({'package/list': PKGS}, {'package/reorder': PKGS});
         renderAt(<AdminPackages/>);
         fireEvent.click(await screen.findByRole('button', {name: 'Đưa Gói 10 lượt lên'}));
-        await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/reorder', {ids: ['p10', 'p5', 'p3']}));
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith('package/reorder', {ids: ['p10', 'p5', 'p3', 'p20']}));
     });
 
     it('delete asks first, then calls the remove endpoint; Huỷ does nothing', async () => {

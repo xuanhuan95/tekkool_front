@@ -114,3 +114,7 @@
 /* Out of turns (HS-HetLuot) */
 .vt-out-body { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .vt-out-icon { width: 56px; height: 56px; box-sizing: border-box; border: var(--vt-border); border-radius: 999px; background: var(--vt-action); display: flex; align-items: center; justify-content: center; }
+
+/* SPT-177: gói chưa mở bán */
+.pk-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pk-card-head .vt-badge { margin-top: 8px; }
