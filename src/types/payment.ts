@@ -42,6 +42,8 @@ export type Payment = {
     amount?: number;
     created_at?: string;
     items?: OrderItem[];
+    /** 'admin_grant' = turns given free by Admin (amount 0). Absent / other = a purchase. */
+    source?: string;
 };
 
 /** One line of an order. name/price/turns are SNAPSHOTS taken at checkout (SPT-21). */

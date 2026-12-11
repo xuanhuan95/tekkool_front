@@ -37,10 +37,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Bu
  */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     {variant = 'secondary', size = 'md', block, iconOnly, loading = false, loadingText, icon,
-     className, children, onClick, disabled, type = 'button', ...rest}, ref) {
+     className, children, onClick, disabled, type = 'button', 'aria-disabled': ariaDisabled, ...rest}, ref) {
 
     const click = (e: MouseEvent<HTMLButtonElement>) => {
-        if (loading) { e.preventDefault(); return; }
+        if (loading || ariaDisabled === true || ariaDisabled === 'true') { e.preventDefault(); return; }
         onClick?.(e);
     };
 
@@ -48,7 +48,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
                    className={cx(buttonClass({variant, size, block, iconOnly}), loading && 'vt-btn--loading', className)}
                    disabled={disabled}
                    aria-busy={loading || undefined}
-                   aria-disabled={loading || disabled || undefined}
+                   aria-disabled={loading || disabled || ariaDisabled || undefined}
                    onClick={click}>
         {loading ? <Spinner/> : icon}
         {loading && loadingText !== undefined ? loadingText : children}

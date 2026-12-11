@@ -127,3 +127,12 @@ td:has(.pk-acts .vt-tip:is(:hover, :focus-visible)) { z-index: 6 !important; ove
     .pk-col-st { display: none; }
     .pk-st-m { display: flex; margin-top: 6px; }
 }
+
+/* Free turns (SPT-174) */
+.vt-grant-turns .vt-input { max-width: 160px; appearance: textfield; -moz-appearance: textfield; }
+.vt-grant-turns .vt-input::-webkit-inner-spin-button, .vt-grant-turns .vt-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.vt-grant-intro b { color: var(--vt-ink); }
+.vt-grant-alert > svg { flex-shrink: 0; margin-top: 1px; }
+.vt-grant-failed { margin: 4px 0 0; padding: 0; list-style: none; max-height: 240px; overflow-y: auto; overflow-wrap: anywhere; }
+.vt-mg-bulk { justify-content: flex-start; flex-wrap: wrap; background: var(--vt-paper); }
+@media (max-width: 640px) { .vt-mg-bulk > span:first-child { flex-basis: 100%; } }

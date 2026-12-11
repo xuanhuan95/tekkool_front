@@ -15,6 +15,8 @@ export interface Column<T> {
     sticky?: boolean;
     /** Extra class on the column's th/td (e.g. to hide it on phones). */
     className?: string;
+    /** Fixed column width in px (a checkbox column); otherwise the browser decides. */
+    width?: number;
 }
 
 /**
@@ -88,7 +90,7 @@ export default function Table<T>({columns, rows, rowKey, caption, showCaption, m
             <table className='vt-table' style={{minWidth}}>
                 <caption className={showCaption ? undefined : 'vt-sr-only'}>{caption}</caption>
                 <thead>
-                    <tr>{columns.map(c => <th key={c.key} scope='col' className={cell({...c, emphasis: undefined})}>{c.header}</th>)}</tr>
+                    <tr>{columns.map(c => <th key={c.key} scope='col' className={cell({...c, emphasis: undefined})} style={c.width ? {width: c.width} : undefined}>{c.header}</th>)}</tr>
                 </thead>
                 <tbody>
                     {rows.length === 0

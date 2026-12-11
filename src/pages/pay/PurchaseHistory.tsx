@@ -7,15 +7,19 @@ import {errorText, formatDateTime, formatMoney} from '../../lib/format';
 import {orderName, orderStatus, orderTurns} from './order';
 import './pay.css';
 
-/** "Đã mua 3 gói · 25 lượt": PAID orders only; turns from the checkout snapshot (OrderItem.turns). */
-export function purchaseSummary(orders: Payment[]): {count: number; turns: number; unknown: boolean} {
-    const paid = orders.filter(o => o.status === 'PAID');
+/** Turns given free by Admin (SPT-174): shown in the list but never counted as a purchase. */
+export const isGrant = (o: Pick<Payment, 'source'>) => o.source === 'admin_grant';
+
+/** "Đã mua 3 gói · 25 lượt · Được tặng 8 lượt": PAID purchases only; turns from the checkout snapshot (OrderItem.turns). */
+export function purchaseSummary(orders: Payment[]): {count: number; turns: number; unknown: boolean; granted: number} {
+    const paid = orders.filter(o => o.status === 'PAID' && !isGrant(o));
     let turns = 0, unknown = false;
     for (const o of paid) {
         const t = orderTurns(o);
         if (t === null) unknown = true; else turns += t;
     }
-    return {count: paid.length, turns, unknown};
+    const granted = orders.filter(o => o.status === 'PAID' && isGrant(o)).reduce((n, o) => n + (orderTurns(o) ?? 0), 0);
+    return {count: paid.length, turns, unknown, granted};
 }
 
 /**
@@ -35,7 +39,9 @@ export default function PurchaseHistory() {
         </Link>
         <div className='vt-pay-head-text'>
             <PageTitle>Lịch sử mua gói</PageTitle>
-            {sum && sum.count > 0 && <MetaChips items={[`Đã mua ${sum.count} gói`, `${sum.turns} lượt${sum.unknown ? ' (chưa gồm đơn cũ)' : ''}`]}/>}
+            {sum && (sum.count > 0 || sum.granted > 0) && <MetaChips items={[
+                ...sum.count > 0 ? [`Đã mua ${sum.count} gói`, `${sum.turns} lượt${sum.unknown ? ' (chưa gồm đơn cũ)' : ''}`] : [],
+                ...sum.granted > 0 ? [`Được tặng ${sum.granted} lượt`] : []]}/>}
         </div>
 
         {error
@@ -47,7 +53,7 @@ export default function PurchaseHistory() {
                     : <>
                         <ul className='vt-pay-list' aria-label='Đơn mua gói'>
                             {orders.map(o => {
-                                const st = orderStatus(o.status);
+                                const st = isGrant(o) ? {tone: 'title' as const, label: 'Lượt tặng'} : orderStatus(o.status);
                                 const t = orderTurns(o);
                                 return <li key={o.invoice_number} className='vt-card vt-card--md vt-pay-order'>
                                     <div className='vt-pay-order-top'>

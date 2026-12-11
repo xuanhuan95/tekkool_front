@@ -94,8 +94,33 @@ describe('format', () => {
             {invoice_number: 'C', status: 'FAILED', items: [{turns: 5}]},
             {invoice_number: 'D', status: 'PAID', items: [{turns: 5}]},
         ];
-        expect(purchaseSummary(orders)).toEqual({count: 2, turns: 15, unknown: false});
+        expect(purchaseSummary(orders)).toEqual({count: 2, turns: 15, unknown: false, granted: 0});
         expect(purchaseSummary([{invoice_number: 'E', status: 'PAID', items: [{turns: null}]}]).unknown).toBe(true);
+    });
+
+    it('purchase summary leaves Admin grants out of the purchase count and sums them apart (SPT-174)', () => {
+        const orders: Payment[] = [
+            {invoice_number: 'A', status: 'PAID', items: [{turns: 10}]},
+            {invoice_number: 'GR1', status: 'PAID', source: 'admin_grant', amount: 0, items: [{name: 'Được tặng 5 lượt', turns: 5}]},
+            {invoice_number: 'GR2', status: 'PAID', source: 'admin_grant', amount: 0, items: [{name: 'Được tặng 3 lượt', turns: 3}]},
+        ];
+        expect(purchaseSummary(orders)).toEqual({count: 1, turns: 10, unknown: false, granted: 8});
+    });
+
+    it('purchase history marks a grant "Lượt tặng", 0đ, and keeps the chips apart', async () => {
+        mockGet({'payment/history': [
+            {invoice_number: 'GR1', status: 'PAID', source: 'admin_grant', amount: 0, created_at: '2026-12-11T07:20:00', items: [{name: 'Được tặng 3 lượt', turns: 3}]},
+            {invoice_number: 'TK1', status: 'PAID', amount: 99000, created_at: '2026-11-03T16:52:00', items: [{name: 'Gói Tăng tốc', turns: 10}]},
+        ]});
+        wrap(<PurchaseHistory/>, '/billing');
+        await screen.findByText('Lượt tặng');
+        expect(screen.getByText('Lượt tặng')).toBeTruthy();
+        expect(screen.getByText('0đ')).toBeTruthy();
+        expect(screen.getByText('+3 lượt')).toBeTruthy();
+        expect(screen.getByText('Thành công')).toBeTruthy();   // only the purchase
+        expect(screen.getByText('Đã mua 1 gói')).toBeTruthy();
+        expect(screen.getByText('10 lượt')).toBeTruthy();
+        expect(screen.getAllByText('Được tặng 3 lượt')).toHaveLength(2);   // the order name and the chip
     });
 });
 
