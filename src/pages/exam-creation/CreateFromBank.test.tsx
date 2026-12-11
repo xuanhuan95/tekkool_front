@@ -416,6 +416,28 @@ it('a change made in the frame box (not only a typed text) also asks before the 
     expect(screen.getByText(/Phần I thành/)).toBeTruthy();
 });
 
+it.each([[90, 90], [null, 60], [undefined, 60]])('SPT-179: sample file duration %s → %i minutes', async (duration, expected) => {
+    const post = mock(undefined, [{...VAN, duration}]);
+    renderPage();
+    await pickSample();
+    expect(screen.getByRole('textbox', {name: 'Thời gian làm bài (phút)'}).textContent).toBe(String(expected));
+    await waitFor(() => expect(createBtn().disabled).toBe(false));
+    fireEvent.click(createBtn());
+    await screen.findByText('TRANG NGÂN HÀNG');
+    expect(body(post).duration).toBe(expected);
+});
+
+it('SPT-179: the teacher overrides the duration of the sample file', async () => {
+    const post = mock(undefined, [{...VAN, duration: 90}]);
+    renderPage();
+    await pickSample();
+    typeInto(screen.getByRole('textbox', {name: 'Thời gian làm bài (phút)'}), '45');
+    await waitFor(() => expect(createBtn().disabled).toBe(false));
+    fireEvent.click(createBtn());
+    await screen.findByText('TRANG NGÂN HÀNG');
+    expect(body(post).duration).toBe(45);
+});
+
 // SPT-179: banks are linked to the Admin subject by id, so renaming the subject changes nothing.
 it.each(['Sinh học', 'Khoa học sự sống'])('?folder= lists only the banks carrying that subject id, subject named "%s"', async folderName => {
     const banks = [

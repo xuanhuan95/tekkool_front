@@ -79,4 +79,11 @@ describe('BankList (GV-NganHang)', () => {
         renderAt(<BankList/>);
         expect(await screen.findByText('Không tải được danh sách ngân hàng.')).toBeTruthy();
     });
+
+    it('SPT-179: a bank not yet migrated keeps its old subject label', async () => {
+        mockApi({'question_bank/list': [{id: 'o', name: 'NH cũ', subject: 'Lí', subject_id: null, subject_name: null, blocks: 1}],
+            'question_bank/subject_options': []});
+        renderAt(<BankList/>);
+        expect(await screen.findByText('Lí')).toBeTruthy();
+    });
 });

@@ -22,7 +22,7 @@ import './create-from-bank.css';
 /** Lower case without accents: only to pick which sample file to offer. */
 const normalize = (s?: string) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-/** The sample file carries no duration (SPT-179: never guessed from the subject name); the teacher can change it. */
+/** Used when the sample file gives no duration (SPT-179: never guessed from the subject name). */
 const DEFAULT_MINUTES = 60;
 
 /** A template from the BE may omit optional fields; the sheet wants all of them. `{n}` replaces the ordinal typed in a title ("I.2" → "I.{n}"). */
@@ -108,8 +108,8 @@ export default function CreateFromBank() {
 
     const statsQ = useBankStats(bank && !paper ? bank.id : '');
     const stock = statsQ.data?.per_type || {};
-    const minutes = typedMinutes ?? DEFAULT_MINUTES;
     const template = src?.status === 'ok' ? src.templates[src.pick] : undefined;
+    const minutes = typedMinutes ?? (template?.duration || DEFAULT_MINUTES);
     const base = useMemo(() => template ? fromTemplate(template) : null, [template]);   // what "Như đề mẫu" compares with
     const infos = useMemo(() => (src?.templates || []).map(summary), [src]);
     const chosen = blank || !!template;

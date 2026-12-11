@@ -46,7 +46,7 @@ export default function BankList() {
                             {banks.map(b => <Card key={b.id} as='article' className='vt-qb-card'>
                                 <div className='vt-qb-top'>
                                     <h2 className='vt-qb-name'>{b.name}</h2>
-                                    {b.subject_name && <Badge tone='title'>{b.subject_name}</Badge>}
+                                    {(b.subject_name || b.subject) && <Badge tone='title'>{b.subject_name || b.subject}</Badge>}
                                 </div>
                                 <div className='vt-qb-count'><b>{bankCount(b)}</b> {b.kind === 'paper' ? 'đề' : 'khối câu hỏi'}</div>
                                 <div className='vt-qb-actions'>

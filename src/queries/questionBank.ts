@@ -50,7 +50,9 @@ export type CreateFromBankInput = {
 };
 
 /** A sample exam read from a .docx the teacher uploads (`import_docx/layout`): the frame only, nothing is saved. */
-export type FileTemplate = {name: string; layout: Layout; block_count: number; block_types: Record<string, number>};
+export type FileTemplate = {name: string; layout: Layout; block_count: number; block_types: Record<string, number>;
+    /** Minutes written in the file; null/absent when it has none. */
+    duration?: number | null};
 export const readTemplateFile = (file: File) => Api.upload<{templates: FileTemplate[]}>('import_docx/layout', file);
 
 export function useCreateFromBank() {
