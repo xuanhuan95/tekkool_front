@@ -88,7 +88,7 @@
 .vt-pay-method { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; }
 .vt-pay-method p { font-size: 14px; line-height: 1.5; margin-top: 4px; }
 .vt-pay-method-ic { width: 40px; height: 40px; flex-shrink: 0; box-sizing: border-box; border: var(--vt-border); border-radius: var(--vt-r-btn); background: var(--vt-action); display: flex; align-items: center; justify-content: center; }
-.vt-pay-note { font-size: 14px; line-height: 1.5; padding: 0 4px; }
+.vt-pay-note { font-size: 14px; line-height: 1.5; margin: 0; padding: 0 4px; }
 
 /* Waiting / done / failed (HS-ThanhToanCho, HS-ThanhToanXong) */
 .vt-pay-state { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 28px 22px 24px; }
@@ -114,3 +114,7 @@
 /* Out of turns (HS-HetLuot) */
 .vt-out-body { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .vt-out-icon { width: 56px; height: 56px; box-sizing: border-box; border: var(--vt-border); border-radius: 999px; background: var(--vt-action); display: flex; align-items: center; justify-content: center; }
+
+/* SPT-177: gói chưa mở bán */
+.pk-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pk-card-head .vt-badge { margin-top: 8px; }

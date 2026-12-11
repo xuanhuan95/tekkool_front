@@ -225,6 +225,40 @@ export function useResetPassword() {
     });
 }
 
+// ---------- Free turns from Admin (SPT-174) ----------
+export interface Grant { invoice_number: string; date: string; turns: number; note: string }
+export interface BulkGrantResult {
+    granted: Array<{user_id: string; email: string; invoice_number: string; remaining: number}>;
+    /** `email` is null when the account was not found. */
+    failed: Array<{user_id: string; email: string | null; reason: string}>;
+}
+
+export function useGrants(userId: string | null) {
+    return useQuery({
+        queryKey: ['manage', 'grants', userId],
+        queryFn: () => Api.get<Grant[]>('admin_users/grants/' + id(userId!)),
+        enabled: !!userId,
+    });
+}
+
+export function useGrantTurns() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({userId, turns, note}: {userId: string; turns: number; note: string}) =>
+            Api.post<{invoice_number: string; turns: number; remaining: number}>('admin_users/grant_turns/' + id(userId), {turns, note}),
+        onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
+    });
+}
+
+export function useGrantTurnsBulk() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({userIds, turns, note}: {userIds: string[]; turns: number; note: string}) =>
+            Api.post<BulkGrantResult>('admin_users/grant_turns_bulk', {user_ids: userIds, turns, note}),
+        onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
+    });
+}
+
 // ---------- Emails blocked from sign-up (SPT-167) ----------
 export interface BlockedEmail { email: string; blocked_at: string; reason: string }
 
@@ -252,7 +286,7 @@ export function useAdminPackages() {
 }
 
 export type PackageInput = {name: string; turns: number; price: number; description: string; order?: number;
-    active: boolean; featured: boolean};
+    active: boolean; coming_soon: boolean; featured: boolean};
 
 export function usePackageMutations() {
     const qc = useQueryClient();

@@ -94,8 +94,33 @@ describe('format', () => {
             {invoice_number: 'C', status: 'FAILED', items: [{turns: 5}]},
             {invoice_number: 'D', status: 'PAID', items: [{turns: 5}]},
         ];
-        expect(purchaseSummary(orders)).toEqual({count: 2, turns: 15, unknown: false});
+        expect(purchaseSummary(orders)).toEqual({count: 2, turns: 15, unknown: false, granted: 0});
         expect(purchaseSummary([{invoice_number: 'E', status: 'PAID', items: [{turns: null}]}]).unknown).toBe(true);
+    });
+
+    it('purchase summary leaves Admin grants out of the purchase count and sums them apart (SPT-174)', () => {
+        const orders: Payment[] = [
+            {invoice_number: 'A', status: 'PAID', items: [{turns: 10}]},
+            {invoice_number: 'GR1', status: 'PAID', source: 'admin_grant', amount: 0, items: [{name: 'Được tặng 5 lượt', turns: 5}]},
+            {invoice_number: 'GR2', status: 'PAID', source: 'admin_grant', amount: 0, items: [{name: 'Được tặng 3 lượt', turns: 3}]},
+        ];
+        expect(purchaseSummary(orders)).toEqual({count: 1, turns: 10, unknown: false, granted: 8});
+    });
+
+    it('purchase history marks a grant "Lượt tặng", 0đ, and keeps the chips apart', async () => {
+        mockGet({'payment/history': [
+            {invoice_number: 'GR1', status: 'PAID', source: 'admin_grant', amount: 0, created_at: '2026-12-11T07:20:00', items: [{name: 'Được tặng 3 lượt', turns: 3}]},
+            {invoice_number: 'TK1', status: 'PAID', amount: 99000, created_at: '2026-11-03T16:52:00', items: [{name: 'Gói Tăng tốc', turns: 10}]},
+        ]});
+        wrap(<PurchaseHistory/>, '/billing');
+        await screen.findByText('Lượt tặng');
+        expect(screen.getByText('Lượt tặng')).toBeTruthy();
+        expect(screen.getByText('0đ')).toBeTruthy();
+        expect(screen.getByText('+3 lượt')).toBeTruthy();
+        expect(screen.getByText('Thành công')).toBeTruthy();   // only the purchase
+        expect(screen.getByText('Đã mua 1 gói')).toBeTruthy();
+        expect(screen.getByText('10 lượt')).toBeTruthy();
+        expect(screen.getAllByText('Được tặng 3 lượt')).toHaveLength(2);   // the order name and the chip
     });
 });
 
@@ -117,6 +142,26 @@ describe('Packages (HS-Goi)', () => {
         expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).getAttribute('href')).toBe('/payment/P10');
         // the featured package gets the primary button
         expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).className).toContain('vt-btn--primary');
+    });
+
+    it('coming-soon package: badge, locked button, no purchase link; primary button only among those on sale', async () => {
+        const soon = {id: 'P20', name: 'Gói 20 lượt', turns: 20, price: 179000, coming_soon: true};
+        mockGet({'package/list': [PKGS[0], soon, PKGS[1]], 'payment/wallet': {bought: 1, used: 0, remaining: 1}});
+        wrap(<Packages/>, '/packages');
+        await screen.findByText('Gói 20 lượt');
+        const card = screen.getByLabelText('Gói 20 lượt, sắp mở bán');
+        expect(card.textContent).toContain('Sắp mở bán');
+        const btn = screen.getByRole('button', {name: 'Gói 20 lượt sắp mở bán, chưa mua được'});
+        expect(btn).toHaveProperty('disabled', true);
+        expect(card.querySelector('a')).toBeNull();
+        expect(screen.queryByRole('link', {name: /Chọn Gói 20/})).toBeNull();
+        expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).className).toContain('vt-btn--primary');
+        // no featured on sale -> the middle ON-SALE package, never the locked one
+        mockGet({'package/list': [soon, PKGS[0], {...PKGS[1], featured: false}], 'payment/wallet': {remaining: 1}});
+        wrap(<Packages/>, '/packages');
+        await waitFor(() => expect(screen.getAllByRole('link', {name: 'Chọn Gói 10 lượt'}).length).toBe(1));
+        expect(screen.getByRole('link', {name: 'Chọn Gói 10 lượt'}).className).toContain('vt-btn--primary');
+        expect(screen.getByRole('link', {name: 'Chọn Gói 5 lượt'}).className).toContain('vt-btn--secondary');
     });
 
     it('turns the turns card red with 0 turns or ?het-luot=1', async () => {

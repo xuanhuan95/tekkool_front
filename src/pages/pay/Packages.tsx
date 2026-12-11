@@ -24,7 +24,9 @@ export default function Packages() {
     const list = packages || [];
     const decos = packageDecos(list);
     // The featured one gets the primary (blue) button; with none featured, the middle one does.
-    const primaryId = (list.find(p => p.featured) || list[Math.min(1, list.length - 1)])?.id;
+    // Only packages on sale compete: a locked "Sắp mở bán" button is never the primary one.
+    const onSale = list.filter(p => !p.coming_soon);
+    const primaryId = (onSale.find(p => p.featured) || onSale[Math.min(1, onSale.length - 1)])?.id;
 
     if (!packages && !error) return <Loading/>; // lần đầu: cả vùng nội dung là khối tải
 

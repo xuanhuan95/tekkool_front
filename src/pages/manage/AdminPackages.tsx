@@ -1,7 +1,7 @@
 import {useId, useState} from 'react';
 import type {FormEvent} from 'react';
 
-import {Badge, IconButton, Button, ConfirmDialog, EmptyState, ErrorState, Modal, PageTitle, Switch, Table, TextArea, TextField, buttonClass, icons, notify, Loading} from '../../components/ui';
+import {Badge, IconButton, Button, ConfirmDialog, EmptyState, ErrorState, Modal, PageTitle, SegmentedControl, Switch, Table, TextArea, TextField, buttonClass, icons, notify, Loading} from '../../components/ui';
 import type {Column} from '../../components/ui';
 import {useAdminPackages, usePackageMutations} from '../../queries/manage';
 import type {PackageInput} from '../../queries/manage';
@@ -16,7 +16,18 @@ export const MAX_NAME = 100;
 export const MAX_DESC = 1000;
 
 export type PackageDraft = {name: string; turns: string; price: string; description: string; order: string;
-    active: boolean; featured: boolean};
+    status: PackageStatus; featured: boolean};
+
+/** Admin's 3-way choice. Stored as two flags: sale = active, coming-soon = active + coming_soon, hidden = neither. */
+export type PackageStatus = 'sale' | 'soon' | 'hidden';
+
+export const statusOf = (p: Pick<Package, 'active' | 'coming_soon'>): PackageStatus =>
+    p.active === false ? 'hidden' : p.coming_soon ? 'soon' : 'sale';
+
+const STATUS_ITEMS: {value: PackageStatus; label: string}[] = [
+    {value: 'sale', label: 'Đang bán'}, {value: 'soon', label: 'Chưa mở bán'}, {value: 'hidden', label: 'Ẩn'}];
+const STATUS_HINT: Record<PackageStatus, string> = {
+    sale: 'Học sinh thấy và mua được.', soon: 'Học sinh thấy gói, chưa mua được.', hidden: 'Học sinh không thấy gói.'};
 
 /** "99.000" / "99000đ" -> 99000; anything without digits -> NaN. */
 export function parseMoney(s: string): number {
@@ -27,8 +38,8 @@ export function parseMoney(s: string): number {
 export function draftOf(p?: Package): PackageDraft {
     return p
         ? {name: p.name, turns: String(p.turns), price: groupDigits(p.price), description: p.description || '',
-            order: String(p.order ?? 0), active: p.active !== false, featured: !!p.featured}
-        : {name: '', turns: '', price: '', description: '', order: '', active: true, featured: false};
+            order: String(p.order ?? 0), status: statusOf(p), featured: !!p.featured}
+        : {name: '', turns: '', price: '', description: '', order: '', status: 'sale', featured: false};
 }
 
 /** Field errors (Vietnamese, same rules as the BE) — empty object = valid. */
@@ -47,7 +58,7 @@ export function validatePackage(d: PackageDraft): Partial<Record<keyof PackageDr
 
 export function toInput(d: PackageDraft): PackageInput {
     const out: PackageInput = {name: d.name.trim(), turns: Number(d.turns), price: parseMoney(d.price),
-        description: d.description.trim(), active: d.active, featured: d.featured};
+        description: d.description.trim(), active: d.status !== 'hidden', coming_soon: d.status === 'soon', featured: d.featured};
     if (d.order.trim()) out.order = Number(d.order);
     return out;
 }
@@ -59,6 +70,12 @@ export function moveId(ids: string[], i: number, dir: -1 | 1): string[] {
     const out = ids.slice();
     [out[i], out[j]] = [out[j], out[i]];
     return out;
+}
+
+function statusBadge(p: Package) {
+    const s = statusOf(p);
+    return s === 'sale' ? <Badge tone='ok'>Đang bán</Badge>
+        : s === 'soon' ? <Badge tone='sun-strong'>Chưa mở bán</Badge> : <Badge tone='draft'>Ẩn</Badge>;
 }
 
 /** Sửa gói / Gói mới: one modal (760px; a bottom sheet with a sticky footer on phones) — artboard APP-admin-packages-edit-*. */
@@ -87,7 +104,7 @@ function PackageForm({pkg, onDone}: {pkg: Package | null; onDone: () => void}) {
 
     const price = parseMoney(d.price);
     const preview = {name: d.name || 'Tên gói', turns: Number(d.turns) || 0, price: isNaN(price) ? 0 : price,
-        description: d.description, featured: d.featured};
+        description: d.description, featured: d.featured, coming_soon: d.status === 'soon'};
 
     return <Modal open size='lg' mobileSheet showClose className='pk-modal' title={pkg ? 'Sửa gói' : 'Gói mới'}
                   onClose={saving ? undefined : onDone}
@@ -107,11 +124,16 @@ function PackageForm({pkg, onDone}: {pkg: Package | null; onDone: () => void}) {
                            onBlur={() => { const v = parseMoney(d.price); if (!isNaN(v)) setD(x => ({...x, price: groupDigits(v)})); }}/>
                 <TextArea className='pk-span' label='Mô tả' rows={2} value={d.description} error={show('description')}
                           onChange={e => setD({...d, description: e.target.value})}/>
+                <div className='vt-field pk-span'>
+                    <span className='vt-field-label'>Trạng thái</span>
+                    <SegmentedControl block className='pk-status' aria-label='Trạng thái' items={STATUS_ITEMS} value={d.status}
+                                      onChange={status => setD({...d, status})}/>
+                    <span className='vt-field-hint'>{STATUS_HINT[d.status]}</span>
+                </div>
                 <TextField label='Thứ tự' type='number' min={0} inputMode='numeric' value={d.order} error={show('order')}
                            hint='Nhỏ hiển thị trước trên trang “Gói thi” của học sinh.'
                            onChange={e => setD({...d, order: e.target.value})}/>
                 <div className='pk-msw'>
-                    <Switch checked={d.active} onChange={v => setD({...d, active: v})} label='Đang bán'/>
                     <Switch checked={d.featured} onChange={v => setD({...d, featured: v})} label='Gắn nhãn “Phổ biến”'/>
                 </div>
                 <p className='vt-muted vt-mg-small pk-span'>Lượt không hết hạn. Sửa số lượt/giá không đổi đơn đã mua.</p>
@@ -120,6 +142,7 @@ function PackageForm({pkg, onDone}: {pkg: Package | null; onDone: () => void}) {
             <aside className='pk-mprev' aria-label='Xem trước'>
                 <span className='vt-mg-preview-label'>Xem trước — học sinh sẽ thấy</span>
                 <PackageCard pkg={preview}
+                             primary={d.featured}
                              action={<span className={buttonClass({variant: d.featured ? 'primary' : 'secondary', block: true})} aria-hidden='true'>Chọn gói</span>}/>
             </aside>
         </div>
@@ -141,19 +164,19 @@ export default function AdminPackages() {
     });
 
     const columns: Column<Package>[] = [
-        {key: 'name', header: 'Tên gói', emphasis: 'strong', render: p => <span className='vt-mg-person'>
-            {p.name}{p.featured && <Badge tone='popular'>Phổ biến</Badge>}</span>},
+        {key: 'name', header: 'Tên gói', emphasis: 'strong', render: p => <>
+            <span className='vt-mg-person'>{p.name}{p.featured && <Badge tone='popular'>Phổ biến</Badge>}</span>
+            <span className='pk-st-m'>{statusBadge(p)}</span></>},
         {key: 'turns', header: 'Số lượt', align: 'right', render: p => <span className='vt-num'>{p.turns}</span>},
         {key: 'price', header: 'Giá', align: 'right', render: p => <span className='vt-num'>{formatMoney(p.price)}</span>},
         {key: 'order', header: 'Thứ tự', render: (p, i) => <span className='vt-mg-order'>
-            <span className='vt-num' style={{minWidth: 20}}>{p.active ? p.order : '—'}</span>
+            <span className='vt-num' style={{minWidth: 20}}>{p.order}</span>
             <IconButton variant='outline' label={'Đưa ' + p.name + ' lên'} icon={<icons.IconArrowUp/>} disabled={i === 0 || reorder.isPending}
                         onClick={() => move(i, -1)}/>
             <IconButton variant='outline' label={'Đưa ' + p.name + ' xuống'} icon={<icons.IconArrowDown size={18}/>} disabled={i === list.length - 1 || reorder.isPending}
                         onClick={() => move(i, 1)}/>
         </span>},
-        {key: 'active', header: 'Trạng thái', render: p => p.active
-            ? <Badge tone='ok'>Đang bán</Badge> : <Badge tone='draft'>Ngừng bán</Badge>},
+        {key: 'active', header: 'Trạng thái', className: 'pk-col-st', render: statusBadge},
         {key: 'sold', header: <span title='Số đơn thanh toán thành công'>Đã bán</span>, align: 'right', render: p => <span className='vt-num'>{groupDigits(p.sold || 0)}</span>},
         {key: 'actions', header: 'Thao tác', sticky: true, render: (p, i) => <span className='pk-acts'>
             <IconButton variant='outline' tipEnd tipBelow={i === 0 && list.length > 1} label='Sửa gói' aria-label={'Sửa gói ' + p.name} icon={<icons.IconEdit size={18}/>}

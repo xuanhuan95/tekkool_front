@@ -1,10 +1,12 @@
+import {useState} from 'react';
 import {Link, useParams} from 'react-router-dom';
 
-import {Avatar, Badge, Button, Card, ErrorState, PageTitle, buttonClass, Loading} from '../../components/ui';
-import {useUserDetail} from '../../queries/manage';
+import {Avatar, Badge, Button, Card, ErrorState, PageTitle, buttonClass, Loading, notify} from '../../components/ui';
+import {useGrants, useGrantTurns, useUserDetail} from '../../queries/manage';
 import {errorText, formatDate, formatDateTime, formatMoney} from '../../lib/format';
 import {orderName, orderStatus} from '../pay/order';
 import {AccountBadge, useAccountActions} from './shared';
+import GrantTurnsDialog from './GrantTurnsDialog';
 
 /**
  * "Chi tiết học sinh" (AD-HocSinhChiTiet, SPT-77). Route /manage/users/:id. Lock / unlock + reset password live here.
@@ -14,6 +16,10 @@ export default function StudentDetail() {
     const {id = ''} = useParams();
     const {data: u, error, refetch, isFetching} = useUserDetail(id);
     const {askLock, askReset, dialogs} = useAccountActions();
+    const grants = useGrants(id);
+    const grant = useGrantTurns();
+    const [granting, setGranting] = useState(false);
+    const grantedTotal = (grants.data || []).reduce((n, g) => n + g.turns, 0);
 
     if (!u && !error) return <div className='vt-mg-page'><Loading/></div>; // lần đầu: cả vùng nội dung là khối tải
 
@@ -38,13 +44,29 @@ export default function StudentDetail() {
                     <dt>Bài đã làm</dt><dd>{u.submissions.count} bài · {u.submissions.exams} đề</dd>
                 </dl>
 
-                <span className='vt-mg-section-title'>Lượt thi</span>
+                <div className='vt-mg-row'>
+                    <span className='vt-mg-section-title'>Lượt thi</span>
+                    {u.role === 'student' && <Button size='sm' aria-haspopup='dialog' onClick={() => { grant.reset(); setGranting(true); }}>Tặng lượt</Button>}
+                </div>
                 <div className='vt-mg-stats' style={{gridTemplateColumns: 'repeat(3, minmax(0, 1fr))'}}>
-                    <span className='vt-mg-stat'><span className='vt-mg-stat-value vt-num'>{u.turns.bought}</span><span className='vt-mg-stat-sub'>đã mua</span></span>
+                    <span className='vt-mg-stat'><span className='vt-mg-stat-value vt-num'>{u.turns.bought}</span><span className='vt-mg-stat-sub'>đã nhận</span></span>
                     <span className='vt-mg-stat'><span className='vt-mg-stat-value vt-num'>{u.turns.used}</span><span className='vt-mg-stat-sub'>đã dùng</span></span>
                     <span className='vt-mg-stat'><span className='vt-mg-stat-value vt-num'>{u.turns.remaining}</span><span className='vt-mg-stat-sub'>còn lại</span></span>
                 </div>
-                <span className='vt-muted vt-mg-small'>Lượt không hết hạn.</span>
+                <span className='vt-muted vt-mg-small'>Lượt không hết hạn{grantedTotal > 0 && ` · ${grantedTotal} lượt được tặng`}.</span>
+
+                <span className='vt-mg-section-title'>Lượt đã tặng</span>
+                {grants.error && !grants.data
+                    ? <ErrorState title='Không tải được lượt đã tặng' description={errorText(grants.error, 'Thử lại sau.')}
+                                  onRetry={() => grants.refetch()} retrying={grants.isFetching}/>
+                    : !grants.data ? <Loading variant='inline'/>
+                    : !grants.data.length ? <span className='vt-muted'>Chưa tặng lượt nào.</span>
+                    : <ul aria-label='Lượt đã tặng' style={{listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10}}>
+                        {grants.data.map(g => <li key={g.invoice_number} className='vt-mg-row'>
+                            <span>{g.note}<small className='vt-num'>{formatDateTime(g.date)}</small></span>
+                            <b className='vt-num'>+{g.turns} lượt</b>
+                        </li>)}
+                    </ul>}
 
                 <span className='vt-mg-section-title'>Đơn gần đây</span>
                 <span className='vt-muted vt-mg-small vt-num'>{u.order_counts.paid} thành công · {u.order_counts.pending} đang xử lý · {u.order_counts.failed} thất bại · {u.order_counts.cancelled ?? 0} đã huỷ</span>
@@ -71,5 +93,15 @@ export default function StudentDetail() {
                     : <span className='vt-muted vt-mg-small'>Tài khoản Admin chỉ xem, không khoá hay đặt lại mật khẩu ở đây.</span>}
             </Card>}
         {dialogs}
+        {granting && u && <GrantTurnsDialog title='Tặng lượt' sending={grant.isPending}
+            intro={<>Tặng cho <b>{u.email}</b> · đang còn {u.turns.remaining} lượt.</>}
+            error={grant.error ? errorText(grant.error, 'Không tặng được. Thử lại sau.') : null}
+            onClose={() => setGranting(false)}
+            onSubmit={v => grant.mutate({userId: u.id, ...v}, {
+                onSuccess: r => {
+                    setGranting(false);
+                    notify.success(`Đã tặng ${r.turns} lượt cho ${u.email}`, `Còn lại ${r.remaining} lượt.`);
+                },
+            })}/>}
     </div>;
 }
