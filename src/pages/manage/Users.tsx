@@ -109,7 +109,7 @@ function Students({tabs}: {tabs: (meta?: ReactNode) => ReactNode}) {
             {error && !data
                 ? <div className='vt-table-state'><ErrorState title='Không tải được danh sách học sinh' description={errorText(error, 'Kiểm tra mạng rồi thử lại.')}
                               onRetry={() => refetch()} retrying={isFetching}/></div>
-                : <Refreshable><Table bare caption='Danh sách học sinh' columns={columns} rows={data!.items} rowKey={u => u.id} minWidth={720}
+                : <Refreshable><Table bare caption='Danh sách học sinh' columns={columns} rows={data!.items} rowKey={u => u.id} minWidth={760}
                              empty='Không có học sinh khớp bộ lọc'/></Refreshable>}
         </Card>
         {granting && <GrantTurnsDialog title={`Tặng lượt cho ${picked.size} học sinh`} turnsLabel='Số lượt mỗi học sinh' submitLabel={`Tặng cho ${picked.size} học sinh`}
