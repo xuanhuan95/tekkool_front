@@ -52,7 +52,7 @@ export default function GrantTurnsDialog({title, intro, turnsLabel = 'Số lư�
         return <Modal open onClose={onClose} title='Kết quả tặng lượt'
                       footer={<Button variant='primary' onClick={onClose}>Đóng</Button>}>
             <div className='vt-mg-stack'>
-                <p>Đã tặng <b>{result.turns} lượt</b> cho <b>{result.granted}/{result.total}</b> học sinh.</p>
+                <p className='vt-grant-intro vt-num'>Đã tặng <b>{result.turns} lượt</b> cho <b>{result.granted}/{result.total}</b> học sinh.</p>
                 {result.failed.length > 0 && <div role='alert' className='vt-mg-alert vt-grant-alert'>
                     <icons.IconWarn/>
                     <div>
