@@ -4,7 +4,7 @@ import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import Api from '../../services/api';
-import CreateFromBank, {suggestedMinutes} from './CreateFromBank';
+import CreateFromBank, {subjectMatches, suggestedMinutes} from './CreateFromBank';
 
 const BANKS = [
     {id: 'b1', name: 'Văn A', subject: 'Ngữ văn', blocks: 6},
@@ -420,4 +420,15 @@ it('a change made in the frame box (not only a typed text) also asks before the 
     fireEvent.click(screen.getByRole('button', {name: 'Đổi file'}));
     expect(await screen.findByText('Đổi file đề mẫu?')).toBeTruthy();
     expect(screen.getByText(/Phần I thành/)).toBeTruthy();
+});
+
+it('subjectMatches: the folder name may extend the bank subject by whole words (same rule as BE)', () => {
+    expect(subjectMatches('Sinh học', 'Sinh')).toBe(true);
+    expect(subjectMatches('Hoá học', 'Hoá')).toBe(true);
+    expect(subjectMatches('Hóa học', 'Hoá')).toBe(true);
+    expect(subjectMatches('Ngữ văn', 'Ngữ văn')).toBe(true);
+    expect(subjectMatches('Địa Lí', 'Địa Lí')).toBe(true);
+    expect(subjectMatches('Toán', 'Tiếng Anh')).toBe(false);
+    expect(subjectMatches('Sinhhoat', 'Sinh')).toBe(false);
+    expect(subjectMatches('Sinh', 'Sinh học')).toBe(false);
 });

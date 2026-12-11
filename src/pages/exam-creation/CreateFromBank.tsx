@@ -22,6 +22,12 @@ import './create-from-bank.css';
 // Compare folder name with the bank's subject, ignoring accents and case: folder "Văn" still matches "Ngữ văn".
 const normalize = (s?: string) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+/** Same rule as the BE `_folder_of_bank`: the folder name equals the bank subject, or starts with it plus a space ("Sinh học" ↔ "Sinh"). */
+export const subjectMatches = (folderName?: string, subject?: string) => {
+    const f = normalize(folderName), b = normalize(subject);
+    return f === b || f.startsWith(b + ' ');
+};
+
 /** SPT default (design §3.3): Toán and Ngữ văn 90 minutes, other subjects 60. */
 export const suggestedMinutes = (subject?: string) =>
     !subject || ['toan', 'ngu van'].includes(normalize(subject)) ? 90 : 60;
@@ -102,9 +108,9 @@ export default function CreateFromBank() {
     const paper = bank?.kind === 'paper';
     const folderName = (foldersQ.data || []).find(f => f.id === folder)?.name;
     // Only the banks of this subject (a bank without subject has no say, so it stays).
-    const visible = useMemo(() => !banks ? [] : !folderName ? banks : banks.filter(b => !b.subject || normalize(b.subject) === normalize(folderName)), [banks, folderName]);
+    const visible = useMemo(() => !banks ? [] : !folderName ? banks : banks.filter(b => !b.subject || subjectMatches(folderName, b.subject)), [banks, folderName]);
     // Page opened without ?folder=: the subject (and its page) is the chosen bank's.
-    const subjectFolder = folder ? {id: folder, name: folderName} : (foldersQ.data || []).find(f => !f.parent && !!bank?.subject && normalize(f.name) === normalize(bank.subject));
+    const subjectFolder = folder ? {id: folder, name: folderName} : (foldersQ.data || []).find(f => !f.parent && !!bank?.subject && subjectMatches(f.name, bank.subject));
     const subject = subjectFolder?.name || bank?.subject;
 
     const statsQ = useBankStats(bank && !paper ? bank.id : '');
@@ -242,7 +248,7 @@ export default function CreateFromBank() {
         localStorage.removeItem(draftKey);
         // BV2-08: land on Môn & đề › the subject (Nháp filter, "Mới tạo"): the chosen one, else the folder the BE put it in, else the bank's subject.
         const fromBe = typeof made?.folder === 'string' ? made.folder : made?.folder?.id;
-        const target = folder || fromBe || (foldersQ.data || []).find(f => !f.parent && !!bank.subject && normalize(f.name) === normalize(bank.subject))?.id;
+        const target = folder || fromBe || (foldersQ.data || []).find(f => !f.parent && !!bank.subject && subjectMatches(f.name, bank.subject))?.id;
         if (target) {
             navigate('/subject/' + target, {state: {created: made?.id ? [made.id] : [], createdName: name.trim()}});
         } else {
