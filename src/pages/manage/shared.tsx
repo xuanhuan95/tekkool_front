@@ -1,14 +1,25 @@
 import {useEffect, useState} from 'react';
 
-import {Badge, Button, ConfirmDialog, Modal, notify} from '../../components/ui';
+import {Badge, Button, ConfirmDialog, ErrorState, FilterChip, Loading, Modal, notify} from '../../components/ui';
 import type {BadgeTone} from '../../components/ui';
 import {useLockUser, useResetPassword} from '../../queries/manage';
 import type {AccountStatus, AdminUser, Role, TxStatus} from '../../queries/manage';
+import {useSubjects} from '../../queries/student';
 import {errorText, groupDigits} from '../../lib/format';
 
-/** The 12 SPT subjects (design-system.md §7). */
-export const SUBJECTS = ['Toán', 'Ngữ văn', 'Tiếng Anh', 'Vật lí', 'Hóa học', 'Sinh học', 'Lịch sử', 'Địa lí',
-    'Tin học', 'GD KT&PL', 'Công nghệ (CN)', 'Công nghệ (NN)'];
+/** "Môn phụ trách" chips: the Admin's subjects by id (SPT-179). A hidden one shows only while it is still assigned. */
+export function SubjectChips({selected, onChange}: {selected: string[]; onChange: (ids: string[]) => void}) {
+    const q = useSubjects();
+    if (q.isPending) return <Loading variant='inline'/>;
+    if (q.isError) return <ErrorState title='Không tải được danh sách môn' description={errorText(q.error, 'Kiểm tra mạng rồi thử lại.')}
+                                      onRetry={() => q.refetch()} retrying={q.isFetching}/>;
+    const list = q.data.filter(s => !s.hidden || selected.includes(s.id));
+    if (!list.length) return <p className='vt-muted'>Chưa có môn nào.</p>;
+    return <div className='vt-chip-row'>
+        {list.map(s => <FilterChip key={s.id} selected={selected.includes(s.id)}
+                                   onChange={on => onChange(on ? [...selected, s.id] : selected.filter(v => v !== s.id))}>{s.name}</FilterChip>)}
+    </div>;
+}
 
 export const ACCOUNT_STATUS: Record<AccountStatus, {tone: BadgeTone; label: string}> = {
     active: {tone: 'ok', label: 'Hoạt động'},

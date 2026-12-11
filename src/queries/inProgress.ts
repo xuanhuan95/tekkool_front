@@ -7,6 +7,7 @@ export type InProgress = {
     exam_id: string;
     exam_name: string;
     subject?: string | null;
+    subject_id?: string | null;
     remaining_sec: number;
     answered: number;
     total: number;

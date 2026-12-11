@@ -46,7 +46,7 @@ export default function BankList() {
                             {banks.map(b => <Card key={b.id} as='article' className='vt-qb-card'>
                                 <div className='vt-qb-top'>
                                     <h2 className='vt-qb-name'>{b.name}</h2>
-                                    <Badge tone='title'>{b.subject}</Badge>
+                                    {(b.subject_name || b.subject) && <Badge tone='title'>{b.subject_name || b.subject}</Badge>}
                                 </div>
                                 <div className='vt-qb-count'><b>{bankCount(b)}</b> {b.kind === 'paper' ? 'đề' : 'khối câu hỏi'}</div>
                                 <div className='vt-qb-actions'>
@@ -83,20 +83,21 @@ export function defaultBankName(subject: string, taken: string[]): string {
 }
 
 function CreateBankModal({open, onClose, taken}: {open: boolean; onClose: () => void; taken: string[]}) {
-    const {data: subjects = []} = useBankSubjects();
+    const {data: subjects = [], isPending: loadingSubjects, error: subjectsError} = useBankSubjects();
     const create = useCreateBank();
     const [name, setName] = useState('');
-    const [subject, setSubject] = useState('');
+    const [subjectId, setSubjectId] = useState('');
+    const subject = subjects.find(s => s.id === subjectId)?.name || '';
     const [kind, setKind] = useState<BankKind>('block');
     const [errors, setErrors] = useState<{subject?: string; server?: string}>({});
 
-    const close = () => { setName(''); setSubject(''); setKind('block'); setErrors({}); onClose(); };
+    const close = () => { setName(''); setSubjectId(''); setKind('block'); setErrors({}); onClose(); };
     const submit = () => {
-        if (!subject) return setErrors({subject: 'Chưa chọn môn'});
+        if (!subjectId) return setErrors({subject: 'Chưa chọn môn'});
         setErrors({});
         // BE still requires a name -> fill it in here (ponytail: BE untouched).
         const finalName = name.trim() || defaultBankName(subject, taken);
-        create.mutate({name: finalName, subject, kind}, {
+        create.mutate({name: finalName, subject_id: subjectId, kind}, {
             onSuccess: () => { notify.success('Đã tạo ngân hàng', finalName); close(); },
             onError: e => setErrors({server: errorText(e, 'Không tạo được ngân hàng.')}),
         });
@@ -110,9 +111,11 @@ function CreateBankModal({open, onClose, taken}: {open: boolean; onClose: () => 
         <form className='vt-qb-page' onSubmit={e => { e.preventDefault(); submit(); }}>
             <Select label='Loại ngân hàng' value={kind} onChange={e => setKind(e.target.value as BankKind)}
                     options={[{value: 'block', label: 'Theo khối'}, {value: 'paper', label: 'Nguyên đề'}]}/>
-            <Select label='Môn' placeholder='Chọn môn' value={subject} error={errors.subject}
-                    options={subjects.map(s => ({value: s, label: s}))}
-                    onChange={e => setSubject(e.target.value)}/>
+            <Select label='Môn' value={subjectId}
+                    placeholder={loadingSubjects ? 'Đang tải…' : subjects.length ? 'Chọn môn' : 'Chưa có môn nào'}
+                    error={subjectsError ? errorText(subjectsError, 'Không tải được danh sách môn.') : errors.subject}
+                    options={subjects.map(s => ({value: s.id, label: s.name}))}
+                    onChange={e => setSubjectId(e.target.value)}/>
             <TextField label={<>Tên ngân hàng <span className='vt-muted' style={{fontWeight: 400}}>(không bắt buộc)</span></>}
                        placeholder={subject || 'Tên môn đã chọn'} value={name}
                        onChange={e => setName(e.target.value)}/>

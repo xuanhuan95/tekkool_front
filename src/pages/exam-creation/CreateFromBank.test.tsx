@@ -4,11 +4,11 @@ import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import Api from '../../services/api';
-import CreateFromBank, {subjectMatches, suggestedMinutes} from './CreateFromBank';
+import CreateFromBank from './CreateFromBank';
 
 const BANKS = [
-    {id: 'b1', name: 'Văn A', subject: 'Ngữ văn', blocks: 6},
-    {id: 'p1', name: 'SPT Hoá', subject: 'Hoá học', kind: 'paper', items: 6, blocks: 0},
+    {id: 'b1', name: 'Văn A', subject_id: 'F1', subject_name: 'Ngữ văn', blocks: 6},
+    {id: 'p1', name: 'SPT Hoá', subject_id: 'F2', subject_name: 'Hoá học', kind: 'paper', items: 6, blocks: 0},
 ];
 // Sample file "Văn 2027": Phần I = 2 Đọc hiểu (lead has numbers), Phần II restarts at câu 1.
 const LAYOUT = [{title: 'A.', parts: [
@@ -58,12 +58,6 @@ const typeInto = (el: HTMLElement, text: string) => { el.textContent = text; fir
 beforeEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
 afterEach(() => { Object.defineProperty(window, 'matchMedia', {value: undefined, configurable: true, writable: true}); });
 
-it('suggests 90 minutes for Toán and Ngữ văn, 60 for the rest', () => {
-    expect(suggestedMinutes('Ngữ văn')).toBe(90);
-    expect(suggestedMinutes('Toán')).toBe(90);
-    expect(suggestedMinutes('Hoá học')).toBe(60);
-});
-
 it('uploading a sample file puts the sheet on the page at once with its name, numbers and one click to create', async () => {
     const post = mock();
     renderPage();
@@ -78,7 +72,7 @@ it('uploading a sample file puts the sheet on the page at once with its name, nu
     fireEvent.click(createBtn());
     await screen.findByText('TRANG NGÂN HÀNG');
     const sent = body(post);
-    expect(sent).toMatchObject({name: 'Đề luyện Ngữ văn — theo Văn 2027', duration: 90, source_file: 'de-van.docx'});
+    expect(sent).toMatchObject({name: 'Đề luyện Ngữ văn — theo Văn 2027', duration: 60, source_file: 'de-van.docx'});
     expect(sent.layout[0].parts.map(p => p.numbering)).toEqual(['continue', 'restart']);
     expect(sent.layout[0].parts[0].score).toBe(6);
 });
@@ -422,13 +416,40 @@ it('a change made in the frame box (not only a typed text) also asks before the 
     expect(screen.getByText(/Phần I thành/)).toBeTruthy();
 });
 
-it('subjectMatches: the folder name may extend the bank subject by whole words (same rule as BE)', () => {
-    expect(subjectMatches('Sinh học', 'Sinh')).toBe(true);
-    expect(subjectMatches('Hoá học', 'Hoá')).toBe(true);
-    expect(subjectMatches('Hóa học', 'Hoá')).toBe(true);
-    expect(subjectMatches('Ngữ văn', 'Ngữ văn')).toBe(true);
-    expect(subjectMatches('Địa Lí', 'Địa Lí')).toBe(true);
-    expect(subjectMatches('Toán', 'Tiếng Anh')).toBe(false);
-    expect(subjectMatches('Sinhhoat', 'Sinh')).toBe(false);
-    expect(subjectMatches('Sinh', 'Sinh học')).toBe(false);
+it.each([[90, 90], [null, 60], [undefined, 60]])('SPT-179: sample file duration %s → %i minutes', async (duration, expected) => {
+    const post = mock(undefined, [{...VAN, duration}]);
+    renderPage();
+    await pickSample();
+    expect(screen.getByRole('textbox', {name: 'Thời gian làm bài (phút)'}).textContent).toBe(String(expected));
+    await waitFor(() => expect(createBtn().disabled).toBe(false));
+    fireEvent.click(createBtn());
+    await screen.findByText('TRANG NGÂN HÀNG');
+    expect(body(post).duration).toBe(expected);
+});
+
+it('SPT-179: the teacher overrides the duration of the sample file', async () => {
+    const post = mock(undefined, [{...VAN, duration: 90}]);
+    renderPage();
+    await pickSample();
+    typeInto(screen.getByRole('textbox', {name: 'Thời gian làm bài (phút)'}), '45');
+    await waitFor(() => expect(createBtn().disabled).toBe(false));
+    fireEvent.click(createBtn());
+    await screen.findByText('TRANG NGÂN HÀNG');
+    expect(body(post).duration).toBe(45);
+});
+
+// SPT-179: banks are linked to the Admin subject by id, so renaming the subject changes nothing.
+it.each(['Sinh học', 'Khoa học sự sống'])('?folder= lists only the banks carrying that subject id, subject named "%s"', async folderName => {
+    const banks = [
+        {id: 's1', name: 'NH tế bào', subject_id: 'BIO', subject_name: folderName, blocks: 3},
+        {id: 'x1', name: 'Sinh học', subject_id: 'OTHER', subject_name: 'Toán', blocks: 9},   // same name, other subject
+        {id: 'x2', name: 'Sinh', subject_id: null, subject_name: null, blocks: 9},   // no id: never matched by name
+    ];
+    mock();
+    vi.mocked(Api.get).mockImplementation(async (url: string) => url.startsWith('question_bank/stats') ? {per_type: {}}
+        : url === 'folder/list' ? [{id: 'BIO', name: folderName}] : banks);
+    renderPage('/create-from-bank?folder=BIO');
+    const select = await screen.findByLabelText('Ngân hàng') as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('s1'));
+    expect([...select.options].map(o => o.value).filter(Boolean)).toEqual(['s1']);
 });

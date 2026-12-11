@@ -11,10 +11,12 @@ import {mockApi, renderAt} from './testutil';
 afterEach(() => { vi.restoreAllMocks(); useAuthStore.setState({user: null}); });
 
 const T = (over: object = {}) => ({
-    id: 'u1', name: 'Cô Thu Hà', email: 'thuha@vtp.vn', subjects: ['Toán', 'Tin học'], locked: false,
+    id: 'u1', name: 'Cô Thu Hà', email: 'thuha@vtp.vn', subject_ids: ['M', 'I'], subjects: ['Toán', 'Tin học'], locked: false,
     must_change_password: false, last_login_at: '2026-10-20T10:00:00', created_at: '2026-09-02T03:00:00',
     status: 'active', exam_count: 14, ...over,
 });
+const S = (id: string, name: string, hidden = false) => ({id, name, hidden, exams: 0, done: 0});
+const SUBJECTS = [S('M', 'Toán'), S('B', 'Sinh học'), S('H', 'Môn đã ẩn', true)];
 const page = (items: object[], total = items.length) => ({items, total, page: 1, limit: 20});
 
 describe('helpers', () => {
@@ -92,6 +94,14 @@ describe('Teachers (AD-GiaoVien)', () => {
         await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('admin/teachers?status=locked&page=1&limit=20'));
     });
 
+    it('subject filter sends subject_id', async () => {
+        const api = mockApi({'folder/subjects': SUBJECTS, 'admin/teachers': page([T()])});
+        renderAt(<Teachers/>);
+        await screen.findByRole('option', {name: 'Sinh học'});
+        fireEvent.change(screen.getByLabelText('Môn'), {target: {value: 'B'}});
+        await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('admin/teachers?subject_id=B&page=1&limit=20'));
+    });
+
     it('locks after confirmation', async () => {
         const api = mockApi({'admin/teachers': page([T()])}, {'admin/lock_teacher/': T({locked: true, status: 'locked'})});
         renderAt(<Teachers/>);
@@ -102,7 +112,7 @@ describe('Teachers (AD-GiaoVien)', () => {
     });
 
     it('creates a teacher, validates first, then shows the temp password once', async () => {
-        const api = mockApi({'admin/teachers': page([])}, {'admin/create_teacher': (_p: string, b: any) => T({name: b.name, email: b.email})});
+        const api = mockApi({'folder/subjects': SUBJECTS, 'admin/teachers': page([])}, {'admin/create_teacher': (_p: string, b: any) => T({name: b.name, email: b.email})});
         renderAt(<Teachers/>);
         fireEvent.click((await screen.findAllByRole('button', {name: '+ Tạo giáo viên'}))[0]);
         const dlg = screen.getByRole('dialog', {name: 'Tạo tài khoản giáo viên'});
@@ -112,11 +122,12 @@ describe('Teachers (AD-GiaoVien)', () => {
 
         fireEvent.change(within(dlg).getByLabelText('Họ tên'), {target: {value: 'Cô Yến'}});
         fireEvent.change(within(dlg).getByLabelText('Email'), {target: {value: 'yen@vtp.vn'}});
-        fireEvent.click(within(dlg).getByRole('button', {name: 'Sinh học'}));
+        fireEvent.click(await within(dlg).findByRole('button', {name: 'Sinh học'}));
+        expect(within(dlg).queryByRole('button', {name: 'Môn đã ẩn'})).toBeNull();
         fireEvent.change(within(dlg).getByLabelText('Mật khẩu tạm'), {target: {value: 'Abcdefg12'}});
         fireEvent.click(within(dlg).getByRole('button', {name: 'Tạo tài khoản'}));
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('admin/create_teacher',
-            {name: 'Cô Yến', email: 'yen@vtp.vn', password: 'Abcdefg12', subjects: ['Sinh học']}));
+            {name: 'Cô Yến', email: 'yen@vtp.vn', password: 'Abcdefg12', subject_ids: ['B']}));
         const shown = await screen.findByRole('dialog', {name: 'Mật khẩu tạm'});
         expect(within(shown).getByText('Abcdefg12')).toBeTruthy();
     });
@@ -155,12 +166,12 @@ describe('Teachers (AD-GiaoVien)', () => {
 
 describe('Môn phụ trách (04/11)', () => {
     it('unassigned teacher shows "Chưa gán"; edit dialog posts the full subject list (empty allowed)', async () => {
-        const api = mockApi({'admin/teachers': page([T({subjects: []})])}, {'admin/update_teacher_subjects/u1': T()});
+        const api = mockApi({'folder/subjects': SUBJECTS, 'admin/teachers': page([T({subject_ids: [], subjects: []})])}, {'admin/update_teacher_subjects/u1': T()});
         renderAt(<Teachers/>);
         expect(await screen.findByText('Chưa gán')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', {name: 'Sửa môn phụ trách của Cô Thu Hà'}));
         fireEvent.click(await screen.findByRole('button', {name: 'Toán'}));
         fireEvent.click(screen.getByRole('button', {name: 'Lưu'}));
-        await waitFor(() => expect(api.post).toHaveBeenCalledWith('admin/update_teacher_subjects/u1', {subjects: ['Toán']}));
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith('admin/update_teacher_subjects/u1', {subject_ids: ['M']}));
     });
 });

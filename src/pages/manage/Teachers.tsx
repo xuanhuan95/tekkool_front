@@ -1,12 +1,13 @@
 import {useState} from 'react';
 import type {FormEvent} from 'react';
 
-import {Avatar, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, FilterChip, IconButton, MetaChips, Modal, PageTitle, Select, Table, TextField, icons, notify, Loading, Refreshable} from '../../components/ui';
+import {Avatar, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, MetaChips, Modal, PageTitle, Select, Table, TextField, icons, notify, Loading, Refreshable} from '../../components/ui';
 import type {Column} from '../../components/ui';
 import {useCreateTeacher, useLockTeacher, useResetPassword, useTeachers, useUpdateTeacherSubjects} from '../../queries/manage';
 import type {Teacher} from '../../queries/manage';
+import {useSubjects} from '../../queries/student';
 import {errorText, formatDate, groupDigits} from '../../lib/format';
-import {AccountBadge, Pager, SUBJECTS, TempPasswordDialog, generateTempPassword, isValidTempPassword,
+import {AccountBadge, Pager, SubjectChips, TempPasswordDialog, generateTempPassword, isValidTempPassword,
     useDebounced} from './shared';
 
 const LIMIT = 20;
@@ -18,14 +19,14 @@ export function createTeacherError(e: unknown): string {
     return msg;
 }
 
-type Draft = {name: string; email: string; subjects: string[]; password: string};
+type Draft = {name: string; email: string; subject_ids: string[]; password: string};
 
 /** "Tạo tài khoản giáo viên" dialog (AD-TaoGiaoVien). */
 function CreateTeacherDialog({open, onClose, onCreated}: {
     open: boolean; onClose: () => void; onCreated: (t: Teacher, password: string) => void;
 }) {
     const create = useCreateTeacher();
-    const blank = (): Draft => ({name: '', email: '', subjects: [], password: generateTempPassword()});
+    const blank = (): Draft => ({name: '', email: '', subject_ids: [], password: generateTempPassword()});
     const [d, setD] = useState<Draft>(blank);
     const [tried, setTried] = useState(false);
     const [serverError, setServerError] = useState<string | null>(null);
@@ -48,15 +49,12 @@ function CreateTeacherDialog({open, onClose, onCreated}: {
         setTried(true);
         setServerError(null);
         if (!valid || create.isPending) return;
-        const body = {name: d.name.trim(), email: d.email.trim(), password: d.password, subjects: d.subjects};
+        const body = {name: d.name.trim(), email: d.email.trim(), password: d.password, subject_ids: d.subject_ids};
         create.mutate(body, {
             onSuccess: t => { onCreated(t, body.password); setD(blank()); setTried(false); create.reset(); onClose(); },
             onError: err => setServerError(createTeacherError(err)),
         });
     };
-
-    const toggle = (s: string, on: boolean) =>
-        setD(x => ({...x, subjects: on ? [...x.subjects, s] : x.subjects.filter(v => v !== s)}));
 
     return <Modal open={open} onClose={close} size='md' title='Tạo tài khoản giáo viên'
                   footer={<>
@@ -70,9 +68,7 @@ function CreateTeacherDialog({open, onClose, onCreated}: {
                        onChange={e => setD({...d, email: e.target.value})}/>
             <fieldset className='vt-mg-fieldset'>
                 <legend className='vt-field-label'>Môn phụ trách · chọn một hoặc nhiều</legend>
-                <div className='vt-chip-row'>
-                    {SUBJECTS.map(s => <FilterChip key={s} selected={d.subjects.includes(s)} onChange={on => toggle(s, on)}>{s}</FilterChip>)}
-                </div>
+                <SubjectChips selected={d.subject_ids} onChange={subject_ids => setD(x => ({...x, subject_ids}))}/>
             </fieldset>
             <div className='vt-mg-pwrow'>
                 <TextField label='Mật khẩu tạm' value={d.password} autoComplete='off' spellCheck={false}
@@ -91,10 +87,9 @@ function CreateTeacherDialog({open, onClose, onCreated}: {
 /** "Môn phụ trách" dialog: replaces the teacher's subjects; empty is allowed (APP-admin-teachers-v2-edit-subjects). */
 function SubjectsDialog({teacher, onClose}: {teacher: Teacher; onClose: () => void}) {
     const update = useUpdateTeacherSubjects();
-    const [subjects, setSubjects] = useState(teacher.subjects);
+    const [subjectIds, setSubjectIds] = useState(teacher.subject_ids);
     const [err, setErr] = useState<string | null>(null);
-    const toggle = (s: string, on: boolean) => setSubjects(x => on ? [...x, s] : x.filter(v => v !== s));
-    const save = () => update.mutate({userId: teacher.id, subjects}, {
+    const save = () => update.mutate({userId: teacher.id, subject_ids: subjectIds}, {
         onSuccess: () => { notify.success('Đã lưu môn phụ trách', teacher.name); onClose(); },
         onError: e => setErr(errorText(e, 'Không lưu được. Thử lại sau.')),
     });
@@ -107,9 +102,7 @@ function SubjectsDialog({teacher, onClose}: {teacher: Teacher; onClose: () => vo
             <p className='vt-muted'>Giáo viên <b style={{color: 'var(--vt-ink)'}}>{teacher.name}</b> · {teacher.email}</p>
             <fieldset className='vt-mg-fieldset'>
                 <legend className='vt-field-label'>Chọn một hoặc nhiều môn</legend>
-                <div className='vt-chip-row'>
-                    {SUBJECTS.map(s => <FilterChip key={s} selected={subjects.includes(s)} onChange={on => toggle(s, on)}>{s}</FilterChip>)}
-                </div>
+                <SubjectChips selected={subjectIds} onChange={setSubjectIds}/>
             </fieldset>
             {err && <p role='alert' className='vt-mg-err'>{err}</p>}
         </form>
@@ -119,11 +112,12 @@ function SubjectsDialog({teacher, onClose}: {teacher: Teacher; onClose: () => vo
 /** "Tài khoản giáo viên" (AD-GiaoVien). Route /manage/teachers. */
 export default function Teachers() {
     const [q, setQ] = useState('');
-    const [subject, setSubject] = useState('');
+    const [subjectId, setSubjectId] = useState('');
+    const subjects = useSubjects().data ?? [];
     const [status, setStatus] = useState('');
     const [page, setPage] = useState(1);
     const query = useDebounced(q.trim());
-    const {data, error, refetch, isFetching} = useTeachers({q: query, subject, status, page, limit: LIMIT});
+    const {data, error, refetch, isFetching} = useTeachers({q: query, subject_id: subjectId, status, page, limit: LIMIT});
     // Stats line: totals ignore the filters (two 1-row queries; BE has no counts for teachers). Active = everyone not locked.
     const all = useTeachers({limit: 1}).data?.total;
     const locked = useTeachers({status: 'locked', limit: 1}).data?.total;
@@ -170,7 +164,7 @@ export default function Teachers() {
         </span>},
     ];
 
-    const filtered = !!(query || subject || status);
+    const filtered = !!(query || subjectId || status);
 
     if (!data && !error) return <div className='vt-mg-page'><Loading/></div>; // lần đầu: cả vùng nội dung là khối tải
 
@@ -190,8 +184,8 @@ export default function Teachers() {
         <div className='vt-mg-filters'>
             <TextField label='Tìm kiếm' type='search' placeholder='Họ tên hoặc email' value={q}
                        onChange={e => { setQ(e.target.value); setPage(1); }}/>
-            <Select label='Môn' value={subject} onChange={e => filter(setSubject)(e.target.value)}
-                    placeholder='Tất cả môn' options={SUBJECTS.map(s => ({value: s, label: s}))}/>
+            <Select label='Môn' value={subjectId} onChange={e => filter(setSubjectId)(e.target.value)}
+                    placeholder='Tất cả môn' options={subjects.filter(s => !s.hidden).map(s => ({value: s.id, label: s.name}))}/>
             <Select label='Trạng thái' value={status} onChange={e => filter(setStatus)(e.target.value)} placeholder='Tất cả'
                     options={[{value: 'active', label: 'Hoạt động'}, {value: 'locked', label: 'Đã khoá'},
                         {value: 'never_logged_in', label: 'Chưa đăng nhập'}]}/>

@@ -187,7 +187,11 @@ export type TestExam = {
 export type BankKind = 'block' | 'paper';
 
 /** `question_bank/list` row: `items` = blocks (kind block) or whole exams (kind paper). */
-export type BankSummary = {id: string; name: string; subject: string; kind?: BankKind; items?: number; blocks: number;
+export type BankSummary = {id: string; name: string;
+    /** Admin subject (root folder), SPT-179: link by id, `subject_name` is its current name. */
+    subject_id: string | null; subject_name: string | null;
+    /** Old free-text subject: the label of a bank not yet migrated. */
+    subject?: string; kind?: BankKind; items?: number; blocks: number;
     /** Exams imported into a block bank (BE `source_count`); absent on older replies. */
     source_count?: number;
     /** ISO creation time, used to tell same-named banks apart; absent → hidden. */

@@ -94,7 +94,7 @@ export default function BankPapers({bank}: {bank: BankSummary}) {
                 <PageTitle>{bank.name}</PageTitle>
                 <div className='vt-chip-row'>
                     <span className='nb-kind nb-kind--paper'>Nguyên đề</span>
-                    <Badge tone='title'>{bank.subject}</Badge>
+                    {(bank.subject_name || bank.subject) && <Badge tone='title'>{bank.subject_name || bank.subject}</Badge>}
                     <Badge tone='draft'>{total} đề</Badge>
                 </div>
             </div>

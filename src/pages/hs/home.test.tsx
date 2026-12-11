@@ -68,10 +68,12 @@ describe('StudentHome (phone)', () => {
     it('live streak with an empty week: keep state and the running attempt card', async () => {
         setup({
             'me/profile': profile({streak: {current: 3, best: 3, this_week_done: false, this_week: Array(7).fill(false)}}),
-            'exam/in_progress': {attempt: {exam_id: 'TOAN3', exam_name: 'Toán 3', subject: 'Toán', remaining_sec: 5400, answered: 6, total: 35}},
+            'exam/in_progress': {attempt: {exam_id: 'TOAN3', exam_name: 'Toán 3', subject: 'Tên cũ của môn', subject_id: 'math', remaining_sec: 5400, answered: 6, total: 35}},
         });
         expect(await screen.findByText('Làm 1 bài tuần này để giữ chuỗi')).toBeInTheDocument();
         expect(await screen.findByText('6/35 câu · còn 90 phút')).toBeInTheDocument();
+        // matched by id, not name: the card sits on subject 'math', no extra card for the attempt's subject text
+        expect(screen.queryByText('Tên cũ của môn')).toBeNull();
         expect(screen.getByRole('link', {name: /Làm tiếp/})).toHaveAttribute('href', '/do-exam/TOAN3');
         expect(screen.getByRole('progressbar', {name: 'Số câu đã làm'})).toHaveAttribute('aria-valuenow', '6');
     });

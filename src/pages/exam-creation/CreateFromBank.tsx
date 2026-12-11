@@ -19,18 +19,11 @@ import type {Layout} from './layoutRules';
 import './import-exam.css';   // .vt-bk-alert, .vt-imp-bar styles shared with the import screen
 import './create-from-bank.css';
 
-// Compare folder name with the bank's subject, ignoring accents and case: folder "Văn" still matches "Ngữ văn".
+/** Lower case without accents: only to pick which sample file to offer. */
 const normalize = (s?: string) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-/** Same rule as the BE `_folder_of_bank`: the folder name equals the bank subject, or starts with it plus a space ("Sinh học" ↔ "Sinh"). */
-export const subjectMatches = (folderName?: string, subject?: string) => {
-    const f = normalize(folderName), b = normalize(subject);
-    return f === b || f.startsWith(b + ' ');
-};
-
-/** SPT default (design §3.3): Toán and Ngữ văn 90 minutes, other subjects 60. */
-export const suggestedMinutes = (subject?: string) =>
-    !subject || ['toan', 'ngu van'].includes(normalize(subject)) ? 90 : 60;
+/** Used when the sample file gives no duration (SPT-179: never guessed from the subject name). */
+const DEFAULT_MINUTES = 60;
 
 /** A template from the BE may omit optional fields; the sheet wants all of them. `{n}` replaces the ordinal typed in a title ("I.2" → "I.{n}"). */
 export const fromTemplate = (t: FileTemplate): Layout => (t.layout || []).map(g => ({
@@ -107,16 +100,16 @@ export default function CreateFromBank() {
     const bank = banks?.find(b => b.id === bankId);
     const paper = bank?.kind === 'paper';
     const folderName = (foldersQ.data || []).find(f => f.id === folder)?.name;
-    // Only the banks of this subject (a bank without subject has no say, so it stays).
-    const visible = useMemo(() => !banks ? [] : !folderName ? banks : banks.filter(b => !b.subject || subjectMatches(folderName, b.subject)), [banks, folderName]);
+    // Only the banks of this subject, linked by id (SPT-179).
+    const visible = useMemo(() => !banks ? [] : !folder ? banks : banks.filter(b => b.subject_id === folder), [banks, folder]);
     // Page opened without ?folder=: the subject (and its page) is the chosen bank's.
-    const subjectFolder = folder ? {id: folder, name: folderName} : (foldersQ.data || []).find(f => !f.parent && !!bank?.subject && subjectMatches(f.name, bank.subject));
-    const subject = subjectFolder?.name || bank?.subject;
+    const subjectFolder = folder ? {id: folder, name: folderName} : (foldersQ.data || []).find(f => f.id === bank?.subject_id);
+    const subject = subjectFolder?.name || bank?.subject_name || undefined;
 
     const statsQ = useBankStats(bank && !paper ? bank.id : '');
     const stock = statsQ.data?.per_type || {};
-    const minutes = typedMinutes ?? suggestedMinutes(bank?.subject);
     const template = src?.status === 'ok' ? src.templates[src.pick] : undefined;
+    const minutes = typedMinutes ?? (template?.duration || DEFAULT_MINUTES);
     const base = useMemo(() => template ? fromTemplate(template) : null, [template]);   // what "Như đề mẫu" compares with
     const infos = useMemo(() => (src?.templates || []).map(summary), [src]);
     const chosen = blank || !!template;
@@ -246,9 +239,9 @@ export default function CreateFromBank() {
             return setFormError(errorText(e, 'Lưu đề thất bại, thử lại.'));
         }
         localStorage.removeItem(draftKey);
-        // BV2-08: land on Môn & đề › the subject (Nháp filter, "Mới tạo"): the chosen one, else the folder the BE put it in, else the bank's subject.
+        // BV2-08: land on Môn & đề › the subject (Nháp filter, "Mới tạo"): the chosen one, else the folder the BE put it in, else the bank's subject (by id).
         const fromBe = typeof made?.folder === 'string' ? made.folder : made?.folder?.id;
-        const target = folder || fromBe || (foldersQ.data || []).find(f => !f.parent && !!bank.subject && subjectMatches(f.name, bank.subject))?.id;
+        const target = folder || fromBe || subjectFolder?.id;
         if (target) {
             navigate('/subject/' + target, {state: {created: made?.id ? [made.id] : [], createdName: name.trim()}});
         } else {
