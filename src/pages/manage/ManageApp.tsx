@@ -4,6 +4,8 @@ import {AdminLayout, ErrorState, WebLayout, buttonClass} from '../../components/
 import {useAuthStore} from '../../stores/authStore';
 import AdminPackages from './AdminPackages';
 import AdminSubjects from './AdminSubjects';
+import Attempts from './Attempts';
+import ExamAttempts from './ExamAttempts';
 import Revenue from './Revenue';
 import Teachers from './Teachers';
 import Transactions from './Transactions';
@@ -31,6 +33,8 @@ export default function ManageApp() {
             <Route path='/manage/teachers' element={<Teachers/>}/>
             <Route path='/manage/subjects' element={<AdminSubjects/>}/>
             <Route path='/manage/packages' element={<AdminPackages/>}/>
+            <Route path='/manage/attempts' element={<Attempts/>}/>
+            <Route path='/manage/exams/:id' element={<ExamAttempts/>}/>
             <Route path='/manage/revenue' element={<Revenue/>}/>
             <Route path='/manage/users' element={<Users/>}/>
             <Route path='/manage/users/:id' element={<StudentDetail/>}/>

@@ -27,6 +27,8 @@ export const IconFlagFilled = ({size = 14}: P) =>
          strokeLinejoin='round' aria-hidden='true' focusable='false'><path d='M5 21V4h11l-2 4 2 4H5'/></svg>;
 export const IconGrid = ({size = 14}: P) =>
     <Line size={size} w={2.2}><path d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'/></Line>;
+export const IconRefresh = ({size = 18}: P) =>
+    <Line size={size} w={2.2}><path d='M20 12a8 8 0 1 1-8-8c2.2 0 4.3.9 5.9 2.4L20 8.5'/><path d='M20 3.5v5h-5'/></Line>;
 export const IconBack = ({size = 20}: P) => <Line size={size} w={2.4}><path d='M15 6l-6 6 6 6'/></Line>;
 export const IconClose = ({size = 20}: P) => <Line size={size} w={2.4}><path d='M6 6l12 12M18 6L6 18'/></Line>;
 export const IconCheck = ({size = 13, color}: P) => <Line size={size} w={3} color={color}><path d='M5 12l4 4 10-10'/></Line>;

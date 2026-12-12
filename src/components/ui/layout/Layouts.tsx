@@ -93,7 +93,7 @@ export interface AdminLayoutProps {
     nav?: NavItem[];
 }
 
-/** Admin: Giáo viên · Học sinh · Gói thi · Doanh thu · Giao dịch; "Admin" role badge + avatar + icon sign-out (no name text, SPT-77). */
+/** Admin: Giáo viên · Học sinh · Gói thi · Lượt thi · Doanh thu · Giao dịch; "Admin" role badge + avatar + icon sign-out (no name text, SPT-77). */
 export function AdminLayout({children, name = 'Quản trị viên', nav = ADMIN_NAV}: AdminLayoutProps) {
     const signOut = useAuthStore(s => s.signOut);
     return <WebLayout nav={nav} navLabel='Menu quản trị'

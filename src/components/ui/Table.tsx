@@ -17,6 +17,8 @@ export interface Column<T> {
     className?: string;
     /** Fixed column width in px (a checkbox column); otherwise the browser decides. */
     width?: number;
+    /** Set on the column the rows are sorted by (screen readers announce it). */
+    ariaSort?: 'ascending' | 'descending';
 }
 
 /**
@@ -90,7 +92,7 @@ export default function Table<T>({columns, rows, rowKey, caption, showCaption, m
             <table className='vt-table' style={{minWidth}}>
                 <caption className={showCaption ? undefined : 'vt-sr-only'}>{caption}</caption>
                 <thead>
-                    <tr>{columns.map(c => <th key={c.key} scope='col' className={cell({...c, emphasis: undefined})} style={c.width ? {width: c.width} : undefined}>{c.header}</th>)}</tr>
+                    <tr>{columns.map(c => <th key={c.key} scope='col' aria-sort={c.ariaSort} className={cell({...c, emphasis: undefined})} style={c.width ? {width: c.width} : undefined}>{c.header}</th>)}</tr>
                 </thead>
                 <tbody>
                     {rows.length === 0
