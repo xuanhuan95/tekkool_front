@@ -136,3 +136,29 @@ td:has(.pk-acts .vt-tip:is(:hover, :focus-visible)) { z-index: 6 !important; ove
 .vt-grant-failed { margin: 4px 0 0; padding: 0; list-style: none; max-height: 240px; overflow-y: auto; overflow-wrap: anywhere; }
 .vt-mg-bulk { justify-content: flex-start; flex-wrap: wrap; background: var(--vt-paper); }
 @media (max-width: 640px) { .vt-mg-bulk > span:first-child { flex-basis: 100%; } }
+
+/* Số học sinh đang làm bài (SPT-184, sửa 12/12 (4)) */
+.vt-mg-live { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin-top: 4px; font-size: 14px; }
+.vt-mg-live b { font-weight: 700; }
+.vt-mg-live-at { font-size: 13px; color: var(--vt-muted); }
+.vt-mg-live-at--err { color: var(--vt-sun-ink); font-weight: 600; }
+.vt-mg-title--flush { margin: 0; }   /* artboard: h1 margin 0 */
+
+/* Lượt thi (SPT-184, AD-LuotThi): khoảng ngày, bảng sắp xếp được, cột đôi (lượt + học sinh). */
+.vt-mg-range { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.vt-mg-range .vt-pills { flex-wrap: wrap; }
+@media (max-width: 640px) { .vt-mg-range .vt-pills { border-radius: 22px; } }
+.vt-mg-range > .vt-field { flex: 0 1 168px; }
+
+.vt-mg-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+th[aria-sort] .vt-mg-sort { color: var(--vt-ink); font-weight: 600; }
+.vt-table td small { display: block; font-size: 12px; color: var(--vt-muted); font-weight: 400; }
+.vt-mg-bar-group { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; gap: 2px; }
+.vt-mg-bar-group--link { cursor: pointer; border-radius: 6px 6px 0 0; }
+.vt-mg-bar-group--link:hover { background: var(--vt-track); }
+.vt-mg-bar--alt { background: var(--vt-title-bg); }
+.vt-mg-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--vt-muted); }
+.vt-mg-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.vt-mg-legend i { width: 12px; height: 12px; border: var(--vt-border); border-radius: 3px; background: var(--vt-action); }
+.vt-mg-legend i.alt { background: var(--vt-title-bg); }
+.vt-mg-tabs { align-self: flex-start; }

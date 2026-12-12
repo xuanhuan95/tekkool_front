@@ -48,6 +48,7 @@ export const ADMIN_NAV: NavItem[] = [
     {to: '/manage/users', label: 'Học sinh'},
     {to: '/manage/subjects', label: 'Môn học'},
     {to: '/manage/packages', label: 'Gói thi'},
+    {to: '/manage/attempts', label: 'Lượt thi', also: ['/manage/exams']},
     {to: '/manage/revenue', label: 'Doanh thu'},
     {to: '/manage/transactions', label: 'Giao dịch'},
 ];
