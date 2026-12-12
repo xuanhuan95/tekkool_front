@@ -136,3 +136,13 @@ td:has(.pk-acts .vt-tip:is(:hover, :focus-visible)) { z-index: 6 !important; ove
 .vt-grant-failed { margin: 4px 0 0; padding: 0; list-style: none; max-height: 240px; overflow-y: auto; overflow-wrap: anywhere; }
 .vt-mg-bulk { justify-content: flex-start; flex-wrap: wrap; background: var(--vt-paper); }
 @media (max-width: 640px) { .vt-mg-bulk > span:first-child { flex-basis: 100%; } }
+
+/* Admin adds students (SPT-183) */
+.vt-mg-actions.vt-mg-actions--wide { gap: 10px; }
+.vt-add-sum { font-size: 14px; color: var(--vt-muted); }
+.vt-add-sum b { color: var(--vt-ink); }
+.vt-add-group { gap: 8px; color: var(--vt-ink); }
+.vt-add-head { justify-content: flex-start; flex-wrap: wrap; }
+.vt-add-list { list-style: none; margin: 0; padding: 0; gap: 8px; overflow-wrap: anywhere; }
+.vt-add-alert { min-width: 0; flex: 1; }
+.vt-add-alert ul { margin: 4px 0; padding: 0; list-style: none; max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; }

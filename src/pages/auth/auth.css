@@ -11,6 +11,9 @@
 .vt-auth-form { display: flex; flex-direction: column; gap: 16px; margin: 0; }
 .vt-auth-pw { display: flex; flex-direction: column; gap: 6px; }
 .vt-auth-forgot { display: flex; justify-content: flex-end; }
+.vt-auth-lead { overflow-wrap: anywhere; }
+.vt-auth-lead b { color: var(--vt-ink); }
+.vt-auth-done { display: flex; align-items: center; gap: 10px; }
 .vt-auth-note { font-size: 13px; color: var(--vt-muted); margin: 0; }
 .vt-auth-footer { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 14px; }
 /* hàng link pháp lý ở chân khung đăng nhập / đăng ký (SPT-162) */

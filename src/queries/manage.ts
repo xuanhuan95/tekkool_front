@@ -43,6 +43,8 @@ export interface AdminUser {
     turns_remaining: number | null;
     /** false = Admin account: view only, no lock / reset. */
     manageable: boolean;
+    /** Student added by Admin who has not set a password / signed in with Google yet (SPT-183). `status` stays never_logged_in. */
+    invite_pending?: boolean;
 }
 
 export interface AdminUserDetail extends AdminUser {
@@ -255,6 +257,39 @@ export function useGrantTurnsBulk() {
     return useMutation({
         mutationFn: ({userIds, turns, note}: {userIds: string[]; turns: number; note: string}) =>
             Api.post<BulkGrantResult>('admin_users/grant_turns_bulk', {user_ids: userIds, turns, note}),
+        onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
+    });
+}
+
+// ---------- Admin adds students by email (SPT-183) ----------
+export interface AddStudentsPreview {
+    new: Array<{email: string; name: string}>;
+    existing: Array<{email: string; role: Role}>;
+    invalid: Array<{email: string; reason: string}>;
+}
+export interface AddStudentsResult {
+    created: Array<{email: string; user_id: string}>;
+    /** Account created but the invite mail failed: Admin resends it from the student's page. */
+    mail_failed: Array<{email: string; user_id: string}>;
+    skipped: Array<{email: string; reason: string}>;
+}
+
+export function useAddStudentsPreview() {
+    return useMutation({mutationFn: (emails: string) => Api.post<AddStudentsPreview>('admin_users/add_students_preview', {emails})});
+}
+
+export function useAddStudents() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (emails: string) => Api.post<AddStudentsResult>('admin_users/add_students', {emails}),
+        onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
+    });
+}
+
+export function useResendInvite() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (userId: string) => Api.post<AdminUser & {mail_sent: boolean}>('admin_users/resend_invite/' + id(userId), {}),
         onSuccess: () => { qc.invalidateQueries({queryKey: ['manage']}); },
     });
 }

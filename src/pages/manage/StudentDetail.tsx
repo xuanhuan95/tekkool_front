@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {Link, useParams} from 'react-router-dom';
 
 import {Avatar, Badge, Button, Card, ErrorState, PageTitle, buttonClass, Loading, notify} from '../../components/ui';
-import {useGrants, useGrantTurns, useUserDetail} from '../../queries/manage';
+import {useGrants, useGrantTurns, useResendInvite, useUserDetail} from '../../queries/manage';
 import {errorText, formatDate, formatDateTime, formatMoney} from '../../lib/format';
 import {orderName, orderStatus} from '../pay/order';
 import {AccountBadge, useAccountActions} from './shared';
@@ -18,6 +18,7 @@ export default function StudentDetail() {
     const {askLock, askReset, dialogs} = useAccountActions();
     const grants = useGrants(id);
     const grant = useGrantTurns();
+    const resend = useResendInvite();
     const [granting, setGranting] = useState(false);
     const grantedTotal = (grants.data || []).reduce((n, g) => n + g.turns, 0);
 
@@ -34,7 +35,7 @@ export default function StudentDetail() {
                     <Avatar name={u.name} size={40}/>
                     <div>
                         <div className='vt-mg-section-title'>{u.name}</div>
-                        <AccountBadge status={u.status}/>
+                        <AccountBadge status={u.status} pending={u.invite_pending}/>
                     </div>
                 </div>
                 <dl className='vt-mg-dl'>
@@ -84,10 +85,18 @@ export default function StudentDetail() {
                 {u.manageable
                     ? <>
                         <div className='vt-mg-actions'>
-                            <Button onClick={() => askReset(u)}>Đặt lại mật khẩu</Button>
+                            {u.invite_pending
+                                // Admin never sets a password for this student (SPT-183): he sends a fresh invite link instead.
+                                ? <Button loading={resend.isPending} loadingText='Đang gửi…' onClick={() => resend.mutate(u.id, {
+                                    onSuccess: r => r.mail_sent ? notify.success('Đã gửi lại mail mời', 'Link mới dùng được 7 ngày.')
+                                        : notify.error('Chưa gửi được mail', 'Thử lại sau.'),
+                                    onError: () => notify.error('Chưa gửi được mail', 'Thử lại sau.'),
+                                })}>Gửi lại mail mời</Button>
+                                : <Button onClick={() => askReset(u)}>Đặt lại mật khẩu</Button>}
                             <Button variant={u.locked ? 'secondary' : 'danger'} onClick={() => askLock(u)}>
                                 {u.locked ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}</Button>
                         </div>
+                        {u.invite_pending && <span className='vt-muted vt-mg-small'>Gửi lại: link cũ hết hiệu lực, link mới dùng được 7 ngày.</span>}
                         <span className='vt-muted vt-mg-small'>Khoá: học sinh không đăng nhập được, lượt còn lại được giữ nguyên.</span>
                     </>
                     : <span className='vt-muted vt-mg-small'>Tài khoản Admin chỉ xem, không khoá hay đặt lại mật khẩu ở đây.</span>}
