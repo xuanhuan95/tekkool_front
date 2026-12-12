@@ -42,7 +42,7 @@ const avgCell = (avg: number | null, pending: number) => <>
 const when = (iso: string | null) => iso ? <span className='vt-muted'>{formatShortDateTime(iso)}</span> : dash;
 
 type Set = (patch: Record<string, string | null>) => void;
-type PanelProps = {params: URLSearchParams; set: Set; from: string; to: string; today: string};
+type PanelProps = {params: URLSearchParams; set: Set; from: string; to: string; today: string; empty?: boolean};
 type Props = PanelProps & {
     tab: StatsTab;
     /** The whole range has no attempt at all. */
@@ -93,9 +93,11 @@ function Frame<T>({toolbar, query, columns, rowKey, caption, minWidth, noMatch, 
 }) {
     const {data, error, isFetching, refetch} = query;
     return <>
-        {above}
         <Card flush className='vt-table-card'>
-            <div className='vt-table-toolbar'><div className='vt-mg-filters'>{toolbar}</div></div>
+            {(above || toolbar) && <div className={'vt-table-toolbar' + (above ? ' vt-mg-stack' : '')} style={above ? {gap: 10} : undefined}>
+                {above}
+                {toolbar && <div className='vt-mg-filters'>{toolbar}</div>}
+            </div>}
             {error && !data
                 ? <div className='vt-table-state'><ErrorState title='Không tải được danh sách' description={errorText(error, 'Kiểm tra mạng rồi thử lại.')}
                                                               onRetry={() => refetch()} retrying={isFetching}/></div>
@@ -148,10 +150,10 @@ function AttemptsPanel({params, set, from, to}: PanelProps) {
     ];
     return <Frame set={set} query={q} columns={columns} rowKey={a => a.id} minWidth={900} unit='lượt'
                   caption={`Lượt thi ${formatIsoDay(from)} – ${formatIsoDay(to)}, mới nhất trước`} noMatch='Không có lượt thi khớp bộ lọc'
-                  above={student && <div className='vt-mg-chiprow'>
-                      <span className='vt-muted'>Học sinh</span>
+                  above={student && <div className='vt-mg-row' style={{justifyContent: 'flex-start', flexWrap: 'wrap'}}>
+                      <span className='vt-field-label'>Học sinh</span>
                       <Badge tone='title'>{who ? `${who.name} · ${who.email}` : 'Đang tải…'}</Badge>
-                      <Button size='sm' variant='ghost' onClick={() => set({student: null, page: null})}>Bỏ lọc học sinh</Button>
+                      <Button variant='ghost' onClick={() => set({student: null, page: null})}>Bỏ lọc học sinh</Button>
                   </div>}
                   toolbar={<>
                       <SubjectFilter params={params} set={set}/>
@@ -160,8 +162,9 @@ function AttemptsPanel({params, set, from, to}: PanelProps) {
                   </>}/>;
 }
 
-function ExamsPanel({params, set, from, to}: PanelProps) {
+function ExamsPanel({params, set, from, to, empty}: PanelProps) {
     const search = useSearch(params, set);
+    const filtering = !!(search.text || params.get('subject')); // an active filter stays visible so it can be cleared
     const {sort, order, col} = useSort(params, set, ['attempts', 'submitted', 'abandoned', 'students', 'avg_score', 'last_attempt_at']);
     const q = useExamStats({from, to, subject_id: params.get('subject') || undefined, q: search.query || undefined, sort, order, page: pageOf(params), limit: LIMIT});
     const columns: Column<ExamStat>[] = [
@@ -178,7 +181,7 @@ function ExamsPanel({params, set, from, to}: PanelProps) {
     ];
     return <Frame set={set} query={q} columns={columns} rowKey={e => e.id} minWidth={1000} unit='đề'
                   caption={`Thống kê lượt thi theo đề, ${formatIsoDay(from)} – ${formatIsoDay(to)}`} noMatch='Không có đề khớp bộ lọc'
-                  toolbar={<>
+                  toolbar={empty && !filtering ? null : <>
                       <TextField label='Tìm' placeholder='Tên đề' value={search.text} onChange={e => search.onChange(e.target.value)}/>
                       <SubjectFilter params={params} set={set}/>
                   </>}/>;
@@ -197,7 +200,7 @@ export function AttemptsTabs({tab, empty, onToday, onTab, ...p}: Props) {
                                 description={`${from === to ? 'Ngày ' + formatIsoDay(from) : 'Khoảng ' + formatIsoDay(from) + ' – ' + formatIsoDay(to)} chưa có học sinh nào vào thi.`}
                                 action={from === to && from === today ? undefined : <Button variant='secondary' onClick={onToday}>Về hôm nay</Button>}/>
                 </Card>
-                : tab === 'students' ? <StudentsPanel {...p}/> : tab === 'attempts' ? <AttemptsPanel {...p}/> : <ExamsPanel {...p}/>}
+                : tab === 'students' ? <StudentsPanel {...p}/> : tab === 'attempts' ? <AttemptsPanel {...p}/> : <ExamsPanel {...p} empty={empty}/>}
         </div>
     </>;
 }

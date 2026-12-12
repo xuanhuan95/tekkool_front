@@ -116,7 +116,7 @@ export default function Attempts() {
     return <div className='vt-mg-page'>
         <div className='vt-mg-head'>
             <div>
-                <PageTitle>Lượt thi</PageTitle>
+                <PageTitle className='vt-mg-title--flush'>Lượt thi</PageTitle>
                 <LiveStudents/>
             </div>
             <div className='vt-mg-range'>
