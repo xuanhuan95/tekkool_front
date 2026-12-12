@@ -45,6 +45,9 @@ export interface AdminUser {
     manageable: boolean;
     /** Student added by Admin who has not set a password / signed in with Google yet (SPT-183). `status` stays never_logged_in. */
     invite_pending?: boolean;
+    /** ISO times of the latest invite mail and its expiry (pending students only). */
+    invite_sent_at?: string | null;
+    invite_expires_at?: string | null;
 }
 
 export interface AdminUserDetail extends AdminUser {

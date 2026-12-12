@@ -105,14 +105,14 @@ export default function SetPassword() {
     if (phase.k === 'subjects') return <InviteSubjects onDone={() => setPhase({k: 'done'})}/>;
 
     if (phase.k === 'done') {
-        return <AuthFrame tagline={TAGLINE} title={<span className='vt-auth-done'><IconOk size={28}/>Đã đặt mật khẩu</span>}>
+        return <AuthFrame noLegal tagline={TAGLINE} title={<span className='vt-auth-done'><IconOk size={28}/>Đã đặt mật khẩu</span>}>
             <p role='status'>Bạn đã đăng nhập. Đang vào trang chủ…</p>
             <Button variant='primary' block onClick={home}>Vào trang chủ</Button>
         </AuthFrame>;
     }
 
     if (phase.k === 'expired') {
-        return <AuthFrame tagline={TAGLINE} title='Link đã hết hạn'>
+        return <AuthFrame noLegal tagline={TAGLINE} title='Link đã hết hạn'>
             <p>Link đặt mật khẩu đã hết hạn hoặc đã được dùng. Nhờ quản trị viên gửi lại mail mời cho bạn.</p>
             <p className='vt-muted vt-auth-note'>Email là Gmail? Bạn vẫn vào được bằng “Đăng nhập bằng Google”.</p>
             <Link to='/' className={buttonClass({variant: 'primary', block: true})}>Đến trang đăng nhập</Link>
@@ -120,13 +120,13 @@ export default function SetPassword() {
     }
 
     if (phase.k !== 'form') {
-        return <AuthFrame tagline={TAGLINE} title='Đặt mật khẩu'>
+        return <AuthFrame noLegal tagline={TAGLINE} title='Đặt mật khẩu'>
             {phase.k === 'checking' ? <Loading variant='inline'/>
                 : <ErrorState title='Chưa mở được link' description={phase.message} onRetry={check}/>}
         </AuthFrame>;
     }
 
-    return <AuthFrame tagline={TAGLINE} title='Đặt mật khẩu' lead={<>Cho tài khoản <b>{phase.email}</b></>} footer={signInLink}>
+    return <AuthFrame noLegal tagline={TAGLINE} title='Đặt mật khẩu' lead={<>Cho tài khoản <b>{phase.email}</b></>} footer={signInLink}>
         <form className='vt-auth-form' onSubmit={submit} noValidate>
             {err && <div role='alert' className='vt-auth-alert'><IconAlert size={18}/><span>{err}</span></div>}
             <PasswordField label='Mật khẩu mới' name='password' autoComplete='new-password' value={password} autoFocus

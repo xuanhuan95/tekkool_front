@@ -42,6 +42,7 @@ export default function StudentDetail() {
                     <dt>Email</dt><dd>{u.email}</dd>
                     <dt>Tham gia</dt><dd className='vt-num'>{formatDate(u.created_at)}</dd>
                     <dt>Đăng nhập</dt><dd className='vt-num'>{u.last_login_at ? formatDateTime(u.last_login_at) : 'Chưa đăng nhập'}</dd>
+                    {u.invite_pending && <><dt>Mail mời</dt><dd className='vt-num'>Đã gửi {formatDateTime(u.invite_sent_at)}, hết hạn {formatDate(u.invite_expires_at)}</dd></>}
                     <dt>Bài đã làm</dt><dd>{u.submissions.count} bài · {u.submissions.exams} đề</dd>
                 </dl>
 
@@ -88,7 +89,7 @@ export default function StudentDetail() {
                             {u.invite_pending
                                 // Admin never sets a password for this student (SPT-183): he sends a fresh invite link instead.
                                 ? <Button loading={resend.isPending} loadingText='Đang gửi…' onClick={() => resend.mutate(u.id, {
-                                    onSuccess: r => r.mail_sent ? notify.success('Đã gửi lại mail mời', 'Link mới dùng được 7 ngày.')
+                                    onSuccess: r => r.mail_sent ? notify.success('Đã gửi lại mail mời', `Link mới dùng được đến ${formatDate(r.invite_expires_at)}.`)
                                         : notify.error('Chưa gửi được mail', 'Thử lại sau.'),
                                     onError: () => notify.error('Chưa gửi được mail', 'Thử lại sau.'),
                                 })}>Gửi lại mail mời</Button>

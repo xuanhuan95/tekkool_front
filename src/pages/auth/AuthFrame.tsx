@@ -5,7 +5,7 @@ import Card from '../../components/ui/Card';
 import './auth.css';
 
 /** Shared frame of HS-DangNhap / HS-DangKy: big hand-drawn logo + wave, white card, footer link row. */
-export default function AuthFrame({tagline, title, lead, footer, children, step, stepLabel, wide}: {
+export default function AuthFrame({tagline, title, lead, footer, children, step, stepLabel, wide, noLegal}: {
     tagline?: string; title: ReactNode; footer?: ReactNode; children: ReactNode;
     /** Muted line under the title (SPT-183: "Cho tài khoản …"). */
     lead?: ReactNode;
@@ -15,6 +15,8 @@ export default function AuthFrame({tagline, title, lead, footer, children, step,
     stepLabel?: string;
     /** Wider column for the subject picker (SPT-135). */
     wide?: boolean;
+    /** Hide the Terms / Privacy / Contact row (set-password artboard has none). */
+    noLegal?: boolean;
 }) {
     return <div className='vt-paper vt-auth'>
         <div className={'vt-auth-col' + (wide ? ' wide' : '')}>
@@ -36,11 +38,11 @@ export default function AuthFrame({tagline, title, lead, footer, children, step,
                 {children}
             </Card>
             {footer && <div className='vt-auth-footer'>{footer}</div>}
-            <nav className='vt-auth-legal' aria-label='Thông tin pháp lý'>
+            {!noLegal && <nav className='vt-auth-legal' aria-label='Thông tin pháp lý'>
                 <Link to='/terms'>Điều khoản sử dụng</Link><span aria-hidden='true'>·</span>
                 <Link to='/privacy'>Chính sách bảo mật</Link><span aria-hidden='true'>·</span>
                 <Link to='/contact'>Liên hệ</Link>
-            </nav>
+            </nav>}
         </div>
     </div>;
 }
