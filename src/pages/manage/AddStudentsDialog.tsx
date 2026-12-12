@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 
 import {Badge, Button, Modal, TextArea, icons, notify} from '../../components/ui';
@@ -43,6 +43,7 @@ export default function AddStudentsDialog({onClose}: {onClose: () => void}) {
     const [result, setResult] = useState<AddStudentsResult | null>(null);
     const previewing = useAddStudentsPreview();
     const adding = useAddStudents();
+    const submitting = useRef(false);
 
     const {emails, merged} = splitEmails(text);
     const over = emails.length - MAX_ADD;
@@ -77,12 +78,16 @@ export default function AddStudentsDialog({onClose}: {onClose: () => void}) {
 
     if (preview) {
         const n = preview.new.length, skipped = preview.existing.length + preview.invalid.length;
-        const submit = () => adding.mutate(text, {onSuccess: r => {
-            if (r.mail_failed.length || !r.created.length) return setResult(r);
-            onClose();   // all mails sent: the corner notice is enough, the admin has seen the skipped list in the preview
-            notify.success(`Đã thêm ${r.created.length} học sinh`,
-                `Mail mời đã gửi cho ${r.created.length} em.` + (r.skipped.length ? ` Bỏ qua ${r.skipped.length} email.` : ''));
-        }});
+        const submit = () => {
+            if (submitting.current) return;   // a second click in the same tick comes before `isPending` re-renders
+            submitting.current = true;
+            adding.mutate(text, {onSuccess: r => {
+                if (r.mail_failed.length || !r.created.length) return setResult(r);
+                onClose();   // all mails sent: the corner notice is enough, the admin has seen the skipped list in the preview
+                notify.success(`Đã thêm ${r.created.length} học sinh`,
+                    `Mail mời đã gửi cho ${r.created.length} em.` + (r.skipped.length ? ` Bỏ qua ${r.skipped.length} email.` : ''));
+            }, onSettled: () => { submitting.current = false; }});
+        };
         const close = adding.isPending ? undefined : onClose;
         return <Modal open onClose={close} size='md' title='Thêm học sinh'
                       footer={<>

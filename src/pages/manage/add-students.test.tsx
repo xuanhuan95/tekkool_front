@@ -93,6 +93,21 @@ describe('AddStudentsDialog (SPT-183)', () => {
         expect(screen.getByText('Bỏ qua 1 email')).toBeTruthy();
         expect(screen.getByText('Email bị chặn')).toBeTruthy();
     });
+
+    it('double click on "Thêm N học sinh" sends one request and keeps the first result', async () => {
+        const {post} = mockApi({}, {
+            'admin_users/add_students_preview': PREVIEW,
+            'admin_users/add_students': {created: [{email: 'an@gmail.com', user_id: '1'}], mail_failed: [{email: 'binh@gmail.com', user_id: '2'}], skipped: []},
+        });
+        renderAt(<AddStudentsDialog onClose={() => {}}/>);
+        fireEvent.change(screen.getByLabelText('Email học sinh'), {target: {value: 'an@gmail.com\nbinh@gmail.com'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Xem trước'}));
+        const btn = await screen.findByRole('button', {name: 'Thêm 2 học sinh'});
+        fireEvent.click(btn);
+        fireEvent.click(btn);
+        expect(await screen.findByText('1 em chưa nhận được mail')).toBeTruthy();
+        expect(post.mock.calls.filter(c => c[0] === 'admin_users/add_students')).toHaveLength(1);
+    });
 });
 
 describe('Chưa kích hoạt (SPT-183)', () => {
