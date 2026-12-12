@@ -86,6 +86,19 @@ describe('Attempts page', () => {
         expect(await screen.findByText('Không có lượt thi nào')).toBeTruthy();
         expect(screen.getByRole('button', {name: 'Về hôm nay'})).toBeTruthy();
     });
+
+    it('the empty day keeps the search box (students) and the filters (attempts) above the empty state', async () => {
+        mockApi({...API, 'admin_exams/summary': {...API['admin_exams/summary'], ...{students: 0, attempts: 0, submitted: 0, abandoned: 0}, series: []}});
+        show(`/manage/attempts?from=2026-12-01&to=2026-12-01`);
+        expect(await screen.findByPlaceholderText('Tên hoặc email học sinh')).toBeTruthy();
+        expect(screen.getByText('Không có lượt thi nào')).toBeTruthy();
+        expect(document.querySelector('table')).toBeNull();
+        cleanup();
+        mockApi({...API, 'admin_exams/summary': {...API['admin_exams/summary'], ...{students: 0, attempts: 0, submitted: 0, abandoned: 0}, series: []}});
+        show(`/manage/attempts?from=2026-12-01&to=2026-12-01&tab=attempts`);
+        expect(await screen.findByLabelText('Trạng thái')).toBeTruthy();
+        expect(screen.getByText('Không có lượt thi nào')).toBeTruthy();
+    });
 });
 
 describe('live students (đang làm bài)', () => {

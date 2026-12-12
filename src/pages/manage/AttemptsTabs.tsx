@@ -42,7 +42,9 @@ const avgCell = (avg: number | null, pending: number) => <>
 const when = (iso: string | null) => iso ? <span className='vt-muted'>{formatShortDateTime(iso)}</span> : dash;
 
 type Set = (patch: Record<string, string | null>) => void;
-type PanelProps = {params: URLSearchParams; set: Set; from: string; to: string; today: string; empty?: boolean};
+type PanelProps = {params: URLSearchParams; set: Set; from: string; to: string; today: string; empty?: boolean;
+    /** Whole range is empty: keep the toolbar in the card, show this under the divider instead of the table. */
+    blank?: ReactNode};
 type Props = PanelProps & {
     tab: StatsTab;
     /** The whole range has no attempt at all. */
@@ -86,10 +88,10 @@ function SubjectFilter({params, set}: {params: URLSearchParams; set: Set}) {
 }
 
 /** Filters row + table (loading / error / data) + pager: the same frame for all three tabs. */
-function Frame<T>({toolbar, query, columns, rowKey, caption, minWidth, noMatch, unit, set, above}: {
+function Frame<T>({toolbar, query, columns, rowKey, caption, minWidth, noMatch, unit, set, above, blank}: {
     toolbar: ReactNode;
     query: {data?: {items: T[]; total: number; page: number; limit: number}; error: unknown; isFetching: boolean; refetch: () => unknown};
-    columns: Column<T>[]; rowKey: (r: T) => string; caption: string; minWidth: number; noMatch: string; unit: string; set: Set; above?: ReactNode;
+    columns: Column<T>[]; rowKey: (r: T) => string; caption: string; minWidth: number; noMatch: string; unit: string; set: Set; above?: ReactNode; blank?: ReactNode;
 }) {
     const {data, error, isFetching, refetch} = query;
     return <>
@@ -98,17 +100,18 @@ function Frame<T>({toolbar, query, columns, rowKey, caption, minWidth, noMatch, 
                 {above}
                 {toolbar && <div className='vt-mg-filters'>{toolbar}</div>}
             </div>}
-            {error && !data
+            {blank ? <div style={{padding: 24}}>{blank}</div>
+                : error && !data
                 ? <div className='vt-table-state'><ErrorState title='Không tải được danh sách' description={errorText(error, 'Kiểm tra mạng rồi thử lại.')}
                                                               onRetry={() => refetch()} retrying={isFetching}/></div>
                 : !data ? <Loading/>
                     : <Refreshable><Table bare caption={caption} columns={columns} rows={data.items} rowKey={rowKey} minWidth={minWidth} empty={noMatch}/></Refreshable>}
         </Card>
-        {data && <Pager page={data.page} limit={data.limit} total={data.total} unit={unit} onPage={p => set({page: String(p)})}/>}
+        {data && !blank && <Pager page={data.page} limit={data.limit} total={data.total} unit={unit} onPage={p => set({page: String(p)})}/>}
     </>;
 }
 
-function StudentsPanel({params, set, from, to}: PanelProps) {
+function StudentsPanel({params, set, from, to, blank}: PanelProps) {
     const search = useSearch(params, set);
     const {sort, order, col} = useSort(params, set, ['attempts', 'submitted', 'abandoned', 'exams', 'avg_score', 'last_attempt_at']);
     const q = useStudentStats({from, to, q: search.query || undefined, sort, order, page: pageOf(params), limit: LIMIT});
@@ -125,32 +128,32 @@ function StudentsPanel({params, set, from, to}: PanelProps) {
         col('avg_score', 'Điểm TB', {render: r => avgCell(r.avg_score, r.pending_grading)}),
         col('last_attempt_at', 'Lượt gần nhất', {align: undefined, render: r => when(r.last_attempt_at)}),
     ];
-    return <Frame set={set} query={q} columns={columns} rowKey={r => r.student.id} minWidth={860} unit='học sinh'
+    return <Frame set={set} blank={blank} query={q} columns={columns} rowKey={r => r.student.id} minWidth={860} unit='học sinh'
                   caption={`Thống kê theo học sinh, ${formatIsoDay(from)} – ${formatIsoDay(to)}`} noMatch='Không có học sinh nào khớp'
                   toolbar={<TextField label='Tìm' placeholder='Tên hoặc email học sinh' value={search.text} onChange={e => search.onChange(e.target.value)}/>}/>;
 }
 
 const STATUS_OPTIONS = (['in_progress', 'submitted', 'abandoned'] as const).map(v => ({value: v, label: ATTEMPT_STATUS[v].label}));
 
-function AttemptsPanel({params, set, from, to}: PanelProps) {
+function AttemptsPanel({params, set, from, to, blank}: PanelProps) {
     const student = params.get('student') || '';
     const status = params.get('status') || '';
     const q = useAttemptList({from, to, subject_id: params.get('subject') || undefined, student_id: student || undefined,
         status: status || undefined, page: pageOf(params), limit: LIMIT});
     const who = student ? q.data?.items[0]?.student : null;
     const columns: Column<AttemptRow>[] = [
-        {key: 'started', header: 'Bắt đầu', render: a => formatShortDateTime(a.started_at)},
+        {key: 'started', header: 'Bắt đầu', render: a => <span className='vt-muted'>{formatShortDateTime(a.started_at)}</span>},
         {key: 'student', header: 'Học sinh', render: a => <PersonCell p={a.student}/>},
         {key: 'exam', header: 'Đề', render: a => a.exam
             ? <Link to={`/manage/exams/${encodeURIComponent(a.exam.id)}?from=${from}&to=${to}`} className='vt-mg-link'>{a.exam.name}</Link> : dash},
         {key: 'subject', header: 'Môn', render: a => a.subject?.name || dash},
-        {key: 'submitted', header: 'Nộp lúc', render: a => a.submitted_at ? formatShortDateTime(a.submitted_at) : dash},
+        {key: 'submitted', header: 'Nộp lúc', render: a => when(a.submitted_at)},
         {key: 'score', header: 'Điểm', align: 'right', render: a => <ScoreCell a={a}/>},
         {key: 'status', header: 'Trạng thái', render: a => <AttemptStatusBadge status={a.status}/>},
     ];
-    return <Frame set={set} query={q} columns={columns} rowKey={a => a.id} minWidth={900} unit='lượt'
+    return <Frame set={set} blank={blank} query={q} columns={columns} rowKey={a => a.id} minWidth={900} unit='lượt'
                   caption={`Lượt thi ${formatIsoDay(from)} – ${formatIsoDay(to)}, mới nhất trước`} noMatch='Không có lượt thi khớp bộ lọc'
-                  above={student && <div className='vt-mg-row' style={{justifyContent: 'flex-start', flexWrap: 'wrap'}}>
+                  above={student && <div className='vt-mg-row' style={{justifyContent: 'flex-start', flexWrap: 'wrap', rowGap: 4}}>
                       <span className='vt-field-label'>Học sinh</span>
                       <Badge tone='title'>{who ? `${who.name} · ${who.email}` : 'Đang tải…'}</Badge>
                       <Button variant='ghost' onClick={() => set({student: null, page: null})}>Bỏ lọc học sinh</Button>
@@ -190,17 +193,13 @@ function ExamsPanel({params, set, from, to, empty}: PanelProps) {
 /** "Xem theo" tabs + the panel of the chosen tab. Each panel is its own component, so its local state resets on switch. */
 export function AttemptsTabs({tab, empty, onToday, onTab, ...p}: Props) {
     const {from, to, today} = p;
-    const quiet = empty && tab !== 'exams';
+    const blank = empty ? <EmptyState bare title='Không có lượt thi nào'
+                                      description={`${from === to ? 'Ngày ' + formatIsoDay(from) : 'Khoảng ' + formatIsoDay(from) + ' – ' + formatIsoDay(to)} chưa có học sinh nào vào thi.`}
+                                      action={from === to && from === today ? undefined : <Button variant='secondary' onClick={onToday}>Về hôm nay</Button>}/> : undefined;
     return <>
         <Tabs idPrefix='att' aria-label='Xem theo' className='vt-mg-tabs' value={tab} items={TABS} onChange={onTab}/>
         <div role='tabpanel' id={'att-panel-' + tab} aria-labelledby={'att-tab-' + tab} className='vt-mg-stack'>
-            {quiet
-                ? <Card flush className='vt-table-card'>
-                    <EmptyState bare title='Không có lượt thi nào'
-                                description={`${from === to ? 'Ngày ' + formatIsoDay(from) : 'Khoảng ' + formatIsoDay(from) + ' – ' + formatIsoDay(to)} chưa có học sinh nào vào thi.`}
-                                action={from === to && from === today ? undefined : <Button variant='secondary' onClick={onToday}>Về hôm nay</Button>}/>
-                </Card>
-                : tab === 'students' ? <StudentsPanel {...p}/> : tab === 'attempts' ? <AttemptsPanel {...p}/> : <ExamsPanel {...p} empty={empty}/>}
+            {tab === 'students' ? <StudentsPanel {...p} blank={blank}/> : tab === 'attempts' ? <AttemptsPanel {...p} blank={blank}/> : <ExamsPanel {...p} empty={empty}/>}
         </div>
     </>;
 }
