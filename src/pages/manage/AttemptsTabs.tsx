@@ -151,7 +151,7 @@ function AttemptsPanel({params, set, from, to, blank}: PanelProps) {
         {key: 'score', header: 'Điểm', align: 'right', render: a => <ScoreCell a={a}/>},
         {key: 'status', header: 'Trạng thái', render: a => <AttemptStatusBadge status={a.status}/>},
     ];
-    return <Frame set={set} blank={blank} query={q} columns={columns} rowKey={a => a.id} minWidth={900} unit='lượt'
+    return <Frame set={set} blank={blank} query={q} columns={columns} rowKey={a => a.id} minWidth={960} unit='lượt'
                   caption={`Lượt thi ${formatIsoDay(from)} – ${formatIsoDay(to)}, mới nhất trước`} noMatch='Không có lượt thi khớp bộ lọc'
                   above={student && <div className='vt-mg-row' style={{justifyContent: 'flex-start', flexWrap: 'wrap', rowGap: 4}}>
                       <span className='vt-field-label'>Học sinh</span>
@@ -182,7 +182,7 @@ function ExamsPanel({params, set, from, to, empty}: PanelProps) {
         col('avg_score', 'Điểm TB', {render: e => avgCell(e.avg_score, e.pending_grading)}),
         col('last_attempt_at', 'Lượt thi gần nhất', {align: undefined, render: e => when(e.last_attempt_at)}),
     ];
-    return <Frame set={set} query={q} columns={columns} rowKey={e => e.id} minWidth={1000} unit='đề'
+    return <Frame set={set} query={q} columns={columns} rowKey={e => e.id} minWidth={1060} unit='đề'
                   caption={`Thống kê lượt thi theo đề, ${formatIsoDay(from)} – ${formatIsoDay(to)}`} noMatch='Không có đề khớp bộ lọc'
                   toolbar={empty && !filtering ? null : <>
                       <TextField label='Tìm' placeholder='Tên đề' value={search.text} onChange={e => search.onChange(e.target.value)}/>
