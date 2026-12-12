@@ -374,3 +374,105 @@ export function useSubjectMutations() {
         }),
     };
 }
+
+// ---------- Exam attempts stats (SPT-184, apis/admin_exams.py; read only) ----------
+export type AttemptStatus = 'submitted' | 'abandoned' | 'in_progress';
+export interface PersonRef { id: string; name: string; email: string }
+type Counts = {students: number; attempts: number; submitted: number; abandoned: number};
+
+export interface AttemptsSummary extends Counts {
+    date_from: string;
+    date_to: string;
+    /** hour: key = 0–23; day: 'YYYY-MM-DD'; month: 'YYYY-MM'. */
+    bucket: 'hour' | 'day' | 'month';
+    series: Array<{key: number | string; attempts: number; students: number}>;
+    prev: Counts;
+    change_pct: Record<keyof Counts, number | null>;
+}
+
+export interface ExamStat {
+    id: string;
+    name: string;
+    subject: {id: string | null; name: string} | null;
+    source: 'web' | 'word' | 'bank' | null;
+    attempts: number;
+    submitted: number;
+    abandoned: number;
+    students: number;
+    /** Scale 10, graded work only; null = none graded yet. */
+    avg_score: number | null;
+    pending_grading: number;
+    last_attempt_at: string | null;
+}
+
+export interface StudentStat {
+    student: PersonRef;
+    attempts: number;
+    submitted: number;
+    abandoned: number;
+    exams: number;
+    avg_score: number | null;
+    pending_grading: number;
+    last_attempt_at: string | null;
+}
+
+export interface AttemptRow {
+    id: string;
+    student: PersonRef | null;
+    started_at: string | null;
+    submitted_at: string | null;
+    auto_submitted: boolean;
+    status: AttemptStatus;
+    score10: number | null;
+    pending_grading: boolean;
+    /** Only on the all-exams list. */
+    exam?: {id: string; name: string};
+    subject?: {id: string | null; name: string} | null;
+}
+
+export interface DayRange { from: string; to: string }
+export interface StatsPaging { sort?: string; order?: string; page?: number; limit?: number }
+
+export function useAttemptsSummary(r: DayRange) {
+    return useQuery({
+        queryKey: ['manage', 'attempts', 'summary', r],
+        queryFn: () => Api.get<AttemptsSummary>('admin_exams/summary' + qs({...r})),
+        placeholderData: keepPreviousData,
+    });
+}
+
+export function useStudentStats(f: DayRange & StatsPaging & {q?: string}, enabled = true) {
+    return useQuery({
+        queryKey: ['manage', 'attempts', 'students', f],
+        queryFn: () => Api.get<Paged<StudentStat>>('admin_exams/students' + qs({...f})),
+        enabled,
+        placeholderData: keepPreviousData,
+    });
+}
+
+export function useAttemptList(f: DayRange & StatsPaging & {subject_id?: string; student_id?: string; status?: string}, enabled = true) {
+    return useQuery({
+        queryKey: ['manage', 'attempts', 'list', f],
+        queryFn: () => Api.get<Paged<AttemptRow>>('admin_exams/attempts' + qs({...f})),
+        enabled,
+        placeholderData: keepPreviousData,
+    });
+}
+
+export function useExamStats(f: DayRange & StatsPaging & {subject_id?: string; q?: string}, enabled = true) {
+    return useQuery({
+        queryKey: ['manage', 'attempts', 'exams', f],
+        queryFn: () => Api.get<Paged<ExamStat> & {totals: {attempts: number; submitted: number; students: number}}>('admin_exams/list' + qs({...f})),
+        enabled,
+        placeholderData: keepPreviousData,
+    });
+}
+
+/** One exam: `exam` is a row of the list above (same shape), then its attempts, newest first. */
+export function useExamAttempts(examId: string, f: Partial<DayRange> & StatsPaging) {
+    return useQuery({
+        queryKey: ['manage', 'attempts', 'exam', examId, f],
+        queryFn: () => Api.get<Paged<AttemptRow> & {exam: ExamStat}>('admin_exams/attempts/' + id(examId) + qs({...f})),
+        placeholderData: keepPreviousData,
+    });
+}
