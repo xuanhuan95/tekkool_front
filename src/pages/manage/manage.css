@@ -137,6 +137,12 @@ td:has(.pk-acts .vt-tip:is(:hover, :focus-visible)) { z-index: 6 !important; ove
 .vt-mg-bulk { justify-content: flex-start; flex-wrap: wrap; background: var(--vt-paper); }
 @media (max-width: 640px) { .vt-mg-bulk > span:first-child { flex-basis: 100%; } }
 
+/* Số học sinh đang làm bài (SPT-184, sửa 12/12 (4)) */
+.vt-mg-live { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin-top: 4px; font-size: 14px; }
+.vt-mg-live b { font-weight: 700; }
+.vt-mg-live-at { font-size: 13px; color: var(--vt-muted); }
+.vt-mg-live-at--err { color: var(--vt-sun-ink); font-weight: 600; }
+
 /* Lượt thi (SPT-184, AD-LuotThi): khoảng ngày, bảng sắp xếp được, cột đôi (lượt + học sinh). */
 .vt-mg-range { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .vt-mg-range .vt-pills { flex-wrap: wrap; }

@@ -1,11 +1,11 @@
 import {useSearchParams} from 'react-router-dom';
 
-import {Card, CardTitle, DateField, ErrorState, Loading, MetaChips, PageTitle, Tabs} from '../../components/ui';
-import {useAttemptsSummary} from '../../queries/manage';
+import {Card, CardTitle, DateField, ErrorState, Loading, PageTitle, icons, Tabs} from '../../components/ui';
+import {useAttemptsSummary, useLiveStudents} from '../../queries/manage';
 import type {AttemptsSummary} from '../../queries/manage';
-import {errorText, groupDigits, todayVn, vnClock} from '../../lib/format';
+import {errorText, formatTime, groupDigits, todayVn, vnClock} from '../../lib/format';
 import {niceScale} from './chart';
-import {PRESET_ITEMS, activePreset, barLabel, barName, barRange, changeText, dayCount, presetRange, rangeTitle, runningKey} from './attempts-range';
+import {PRESET_ITEMS, activePreset, barLabel, barName, barRange, changeText, dayCount, presetRange, runningKey} from './attempts-range';
 import type {Preset} from './attempts-range';
 import {AttemptsTabs} from './AttemptsTabs';
 import type {StatsTab} from './AttemptsTabs';
@@ -58,6 +58,23 @@ function AttemptsChart({s, today, onPick}: {s: AttemptsSummary; today: string; o
     </div>;
 }
 
+/** "N học sinh đang làm bài" + refresh button + last update time. Keeps the old number when a refresh fails. */
+function LiveStudents() {
+    const {data, isError, isFetching, refetch} = useLiveStudents();
+    const n = data?.in_progress_students;
+    const at = isError ? 'chưa cập nhật được' : data ? 'cập nhật ' + formatTime(data.at).slice(0, 5) : '';
+    return <div className='vt-mg-live'>
+        {n === undefined ? <span className='vt-muted'>Số học sinh đang làm bài</span>
+            : n === 0 ? <span>Chưa có học sinh nào đang làm bài</span>
+            : <span><b className='vt-num'>{groupDigits(n)}</b> học sinh đang làm bài</span>}
+        <button type='button' className='vt-iconbtn' aria-label='Làm mới số học sinh đang làm bài' title='Làm mới'
+                aria-busy={isFetching} aria-disabled={isFetching} onClick={() => { if (!isFetching) refetch(); }}>
+            {isFetching ? <span className='vt-spin' style={{display: 'inline-flex'}}><icons.IconRefresh/></span> : <icons.IconRefresh/>}
+        </button>
+        {at && <span className={'vt-mg-live-at vt-num' + (isError ? ' vt-mg-live-at--err' : '')}>{at}</span>}
+    </div>;
+}
+
 /** "Lượt thi" (AD-LuotThi, SPT-184). Route /manage/attempts?from=&to=&tab=students|attempts|exams&student=&subject=&status=&q=&sort=&dir=&page=. */
 export default function Attempts() {
     const today = todayVn();
@@ -100,7 +117,7 @@ export default function Attempts() {
         <div className='vt-mg-head'>
             <div>
                 <PageTitle>Lượt thi</PageTitle>
-                <MetaChips items={[rangeTitle(from, to, today)]}/>
+                <LiveStudents/>
             </div>
             <div className='vt-mg-range'>
                 <Tabs aria-label='Khoảng thời gian' items={PRESET_ITEMS} value={activePreset(from, to, today)} onChange={pick}/>

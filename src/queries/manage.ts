@@ -441,6 +441,19 @@ export function useAttemptsSummary(r: DayRange) {
     });
 }
 
+export interface LiveStats { in_progress_students: number; in_progress_attempts: number; at: string }
+
+/** Students taking an exam right now (not filtered by date). Polls every 30s, pauses while the tab is hidden, refetches on focus. */
+export function useLiveStudents() {
+    return useQuery({
+        queryKey: ['manage', 'attempts', 'live'],
+        queryFn: () => Api.get<LiveStats>('admin_exams/live'),
+        refetchInterval: 30_000,
+        refetchIntervalInBackground: false,
+        refetchOnWindowFocus: 'always',
+    });
+}
+
 export function useStudentStats(f: DayRange & StatsPaging & {q?: string}, enabled = true) {
     return useQuery({
         queryKey: ['manage', 'attempts', 'students', f],

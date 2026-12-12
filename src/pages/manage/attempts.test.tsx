@@ -16,6 +16,7 @@ const API = {
     'admin_exams/students': {items: [{student, attempts: 3, submitted: 2, abandoned: 1, exams: 2, avg_score: 7.4, pending_grading: 0, last_attempt_at: null}], total: 1, page: 1, limit: 20},
     'admin_exams/attempts': {items: [], total: 0, page: 1, limit: 20},
     'admin_exams/list': {totals: {attempts: 3, submitted: 2, students: 2}, items: [], total: 0, page: 1, limit: 20},
+    'admin_exams/live': {in_progress_students: 3, in_progress_attempts: 4, at: new Date().toISOString()},
     'folder/subjects': [],
 };
 const Probe = () => <output data-testid='url'>{useLocation().search}</output>;
@@ -84,5 +85,44 @@ describe('Attempts page', () => {
         show(`/manage/attempts?from=2026-12-01&to=2026-12-01`);
         expect(await screen.findByText('Không có lượt thi nào')).toBeTruthy();
         expect(screen.getByRole('button', {name: 'Về hôm nay'})).toBeTruthy();
+    });
+});
+
+describe('live students (đang làm bài)', () => {
+    const liveCalls = (get: {mock: {calls: unknown[][]}}) => get.mock.calls.filter(c => String(c[0]).startsWith('admin_exams/live')).length;
+
+    it('shows the count', async () => {
+        mockApi(API);
+        show('/manage/attempts');
+        expect(await screen.findByText(/^cập nhật \d\d:\d\d$/)).toBeTruthy();
+        expect(document.querySelector('.vt-mg-live b')?.textContent).toBe('3');
+    });
+
+    it('zero shows the empty sentence', async () => {
+        mockApi({...API, 'admin_exams/live': {in_progress_students: 0, in_progress_attempts: 0, at: new Date().toISOString()}});
+        show('/manage/attempts');
+        expect(await screen.findByText('Chưa có học sinh nào đang làm bài')).toBeTruthy();
+    });
+
+    it('a failed refresh keeps the old number and says so', async () => {
+        let fail = false;
+        const {get} = mockApi({...API, 'admin_exams/live': () => fail ? new Error('x') : API['admin_exams/live']});
+        show('/manage/attempts');
+        await screen.findByText(/^cập nhật \d\d:\d\d$/);
+        fail = true;
+        fireEvent.click(screen.getByRole('button', {name: 'Làm mới số học sinh đang làm bài'}));
+        expect(await screen.findByText('chưa cập nhật được')).toBeTruthy();
+        expect(document.querySelector('.vt-mg-live b')?.textContent).toBe('3');
+        expect(liveCalls(get)).toBe(2);
+    });
+
+    it('the refresh button fetches again and is busy while waiting', async () => {
+        const {get} = mockApi(API);
+        show('/manage/attempts');
+        await screen.findByText(/^cập nhật \d\d:\d\d$/);
+        const btn = screen.getByRole('button', {name: 'Làm mới số học sinh đang làm bài'});
+        expect(liveCalls(get)).toBe(1);
+        fireEvent.click(btn);
+        await waitFor(() => expect(liveCalls(get)).toBe(2));
     });
 });
