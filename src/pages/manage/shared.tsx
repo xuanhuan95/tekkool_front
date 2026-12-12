@@ -27,7 +27,9 @@ export const ACCOUNT_STATUS: Record<AccountStatus, {tone: BadgeTone; label: stri
     never_logged_in: {tone: 'sun', label: 'Chưa đăng nhập'},
 };
 
-export function AccountBadge({status}: {status: AccountStatus}) {
+/** `pending` = student Admin added who has not activated yet (SPT-183): grey, not the yellow "Chưa đăng nhập". */
+export function AccountBadge({status, pending}: {status: AccountStatus; pending?: boolean}) {
+    if (pending && status !== 'locked') return <Badge tone='draft'>Chưa kích hoạt</Badge>;
     const s = ACCOUNT_STATUS[status] || {tone: 'draft' as BadgeTone, label: status};
     return <Badge tone={s.tone}>{s.label}</Badge>;
 }
