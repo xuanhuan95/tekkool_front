@@ -9,6 +9,7 @@ import type {AdminUser} from '../../queries/manage';
 import {errorText, formatDate, groupDigits} from '../../lib/format';
 import {AccountBadge, Pager, useDebounced} from './shared';
 import BlockedEmails from './BlockedEmails';
+import AddStudentsDialog from './AddStudentsDialog';
 import GrantTurnsDialog from './GrantTurnsDialog';
 import type {GrantResult} from './GrantTurnsDialog';
 
@@ -25,17 +26,24 @@ export default function Users() {
     const blocked = params.get('tab') === 'blocked';
     // "Email bị chặn (N)": one cheap request for the count, shared by both tabs through the query cache
     const count = useBlockedEmails({limit: 1}).data?.total;
+    const [adding, setAdding] = useState(false);   // "Thêm học sinh" dialog (SPT-183)
     const tabs = (meta?: ReactNode) => <div className='vt-mg-head'>
         <div>
             <PageTitle>Học sinh</PageTitle>
             {meta}
         </div>
-        <Tabs aria-label='Học sinh hoặc email bị chặn' idPrefix='us' value={blocked ? 'blocked' : 'students'}
-              items={[{value: 'students', label: 'Học sinh'}, {value: 'blocked', label: count === undefined ? 'Email bị chặn' : `Email bị chặn (${groupDigits(count)})`}]}
-              onChange={v => setParams(v === 'blocked' ? {tab: 'blocked'} : {}, {replace: true})}/>
+        <div className='vt-mg-actions vt-mg-actions--wide'>
+            <Tabs aria-label='Học sinh hoặc email bị chặn' idPrefix='us' value={blocked ? 'blocked' : 'students'}
+                  items={[{value: 'students', label: 'Học sinh'}, {value: 'blocked', label: count === undefined ? 'Email bị chặn' : `Email bị chặn (${groupDigits(count)})`}]}
+                  onChange={v => setParams(v === 'blocked' ? {tab: 'blocked'} : {}, {replace: true})}/>
+            {!blocked && <Button variant='primary' aria-haspopup='dialog' onClick={() => setAdding(true)}>+ Thêm học sinh</Button>}
+        </div>
     </div>;
     if (blocked) return <BlockedEmails head={tabs()}/>;
-    return <Students tabs={tabs}/>;
+    return <>
+        <Students tabs={tabs}/>
+        {adding && <AddStudentsDialog onClose={() => setAdding(false)}/>}
+    </>;
 }
 
 function Students({tabs}: {tabs: (meta?: ReactNode) => ReactNode}) {
@@ -80,7 +88,7 @@ function Students({tabs}: {tabs: (meta?: ReactNode) => ReactNode}) {
         {key: 'email', header: 'Email', emphasis: 'muted'},
         {key: 'turns', header: 'Lượt còn', align: 'right', render: u => <span className='vt-num'>{u.turns_remaining ?? '—'}</span>},
         {key: 'created', header: 'Ngày tham gia', emphasis: 'muted', render: u => <span className='vt-num'>{formatDate(u.created_at)}</span>},
-        {key: 'status', header: 'Trạng thái', render: u => <AccountBadge status={u.status}/>},
+        {key: 'status', header: 'Trạng thái', render: u => <AccountBadge status={u.status} pending={u.invite_pending}/>},
         {key: 'actions', header: 'Thao tác', sticky: true, render: u =>
             <IconButton to={'/manage/users/' + u.id} tipEnd label={'Xem chi tiết ' + u.name} icon={<icons.IconArrowRight/>}/>},
     ];

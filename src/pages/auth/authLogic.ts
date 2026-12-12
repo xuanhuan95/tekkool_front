@@ -69,14 +69,34 @@ export const MIN_PASSWORD = 8;   // BE: apis/user.py, apis/me.py
 export type RegisterForm = {name: string; email: string; password: string; password2: string; agree: boolean};
 export type RegisterErrors = Partial<Record<keyof RegisterForm, string>>;
 
+/** Same two password rules for sign-up and for the invite link page (SPT-183). */
+export function validatePasswords(password: string, password2: string): Pick<RegisterErrors, 'password' | 'password2'> {
+    const err: Pick<RegisterErrors, 'password' | 'password2'> = {};
+    if (password.length < MIN_PASSWORD) err.password = 'Mật khẩu cần ít nhất ' + MIN_PASSWORD + ' ký tự.';
+    if (password2 !== password) err.password2 = 'Mật khẩu nhập lại chưa khớp';
+    return err;
+}
+
 /** Client-side checks before calling BE (BE re-checks; this only saves a round trip). */
 export function validateRegister(f: RegisterForm): RegisterErrors {
     const err: RegisterErrors = {};
     if (!f.name.trim()) err.name = 'Nhập họ và tên.';
     if (!f.email.trim()) err.email = 'Nhập email.';
     else if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) err.email = 'Email chưa đúng định dạng.';
-    if (f.password.length < MIN_PASSWORD) err.password = 'Mật khẩu cần ít nhất ' + MIN_PASSWORD + ' ký tự.';
-    if (f.password2 !== f.password) err.password2 = 'Mật khẩu nhập lại chưa khớp';
+    Object.assign(err, validatePasswords(f.password, f.password2));
     if (!f.agree) err.agree = 'Cần đồng ý điều khoản để tạo tài khoản.';
     return err;
+}
+
+/** BE answers every bad invite link (wrong, expired, used, replaced) with 400 `reason: invite_invalid` (SPT-183). */
+export function isInviteInvalid(e: unknown): boolean {
+    return codeOf(e) === 400 && (e as {reason?: unknown}).reason === 'invite_invalid';
+}
+
+/** Any other failure of invite_check / invite_set_password → one Vietnamese sentence (never the raw English). */
+export function inviteErrorMessage(e: unknown): string {
+    const code = codeOf(e);
+    if (code === 429) return 'Bạn thử quá nhiều lần. Thử lại sau ít phút.';
+    if (code === undefined) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+    return textOf(e) || 'Không đặt được mật khẩu. Thử lại sau.';
 }

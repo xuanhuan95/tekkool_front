@@ -10,6 +10,7 @@ import {useAuthStore, watchSessionExpiry} from '../stores/authStore';
 import AuthenticateView from './AuthenticateView';
 import AnonymousView from './AnonymousView';
 import VisitorView from './VisitorView';
+import SetPassword from './auth/SetPassword';
 import LegalPage, {LEGAL_PATHS} from './legal/LegalPage';
 import type {LegalKey} from './legal/LegalPage';
 
@@ -57,6 +58,8 @@ function AppRoutes() {
     // Điều khoản / Chính sách / Liên hệ (SPT-162): trang tĩnh, xem được cả khi chưa đăng nhập.
     if (LEGAL_PATHS.includes(pathname)) return <LegalPage page={pathname.slice(1) as LegalKey}/>;
     if (!ready) return <Loading variant='boot'/>;
+    // Link in the invite mail (SPT-183): open to anyone, even while another account is signed in (the page signs it out).
+    if (pathname === '/set-password') return <div id='App'><SetPassword/></div>;
 
     return <div id='App'>
         <Toaster position='bottom-right'/>
