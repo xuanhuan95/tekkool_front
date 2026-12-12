@@ -114,7 +114,7 @@ export default function SetPassword() {
     if (phase.k === 'expired') {
         return <AuthFrame noLegal tagline={TAGLINE} title='Link đã hết hạn'>
             <p>Link đặt mật khẩu đã hết hạn hoặc đã được dùng. Nhờ quản trị viên gửi lại mail mời cho bạn.</p>
-            <p className='vt-muted vt-auth-note'>Email là Gmail? Bạn vẫn vào được bằng “Đăng nhập bằng Google”.</p>
+            <p className='vt-muted' style={{fontSize: 14}}>Email là Gmail? Bạn vẫn vào được bằng “Đăng nhập bằng Google”.</p>
             <Link to='/' className={buttonClass({variant: 'primary', block: true})}>Đến trang đăng nhập</Link>
         </AuthFrame>;
     }

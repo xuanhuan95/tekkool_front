@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import {Link, useParams} from 'react-router-dom';
 
 import {Avatar, Badge, Button, Card, ErrorState, PageTitle, buttonClass, Loading, notify} from '../../components/ui';
@@ -19,6 +19,7 @@ export default function StudentDetail() {
     const grants = useGrants(id);
     const grant = useGrantTurns();
     const resend = useResendInvite();
+    const sending = useRef(false);
     const [granting, setGranting] = useState(false);
     const grantedTotal = (grants.data || []).reduce((n, g) => n + g.turns, 0);
 
@@ -88,11 +89,16 @@ export default function StudentDetail() {
                         <div className='vt-mg-actions'>
                             {u.invite_pending
                                 // Admin never sets a password for this student (SPT-183): he sends a fresh invite link instead.
-                                ? <Button loading={resend.isPending} loadingText='Đang gửi…' onClick={() => resend.mutate(u.id, {
-                                    onSuccess: r => r.mail_sent ? notify.success('Đã gửi lại mail mời', `Link mới dùng được đến ${formatDate(r.invite_expires_at)}.`)
-                                        : notify.error('Chưa gửi được mail', 'Thử lại sau.'),
-                                    onError: () => notify.error('Chưa gửi được mail', 'Thử lại sau.'),
-                                })}>Gửi lại mail mời</Button>
+                                ? <Button loading={resend.isPending} loadingText='Đang gửi…' onClick={() => {
+                                    if (sending.current) return;   // a second click in the same tick comes before `isPending` re-renders
+                                    sending.current = true;
+                                    resend.mutate(u.id, {
+                                        onSuccess: r => r.mail_sent ? notify.success('Đã gửi lại mail mời', `Link mới dùng được đến ${formatDate(r.invite_expires_at)}.`)
+                                            : notify.error('Chưa gửi được mail', 'Thử lại sau.'),
+                                        onError: () => notify.error('Chưa gửi được mail', 'Thử lại sau.'),
+                                        onSettled: () => { sending.current = false; },
+                                    });
+                                }}>Gửi lại mail mời</Button>
                                 : <Button onClick={() => askReset(u)}>Đặt lại mật khẩu</Button>}
                             <Button variant={u.locked ? 'secondary' : 'danger'} onClick={() => askLock(u)}>
                                 {u.locked ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}</Button>

@@ -69,9 +69,9 @@ describe('SetPassword (SPT-183)', () => {
 
     it('rejects a short password locally, then signs in with the returned token', async () => {
         const {post} = mockApi({'me/profile': {exam_subjects: ['m1', 'm2', 'm3']}},
-            {'user/invite_check': {email: 'an***@x.vn'}, 'user/invite_set_password': STUDENT});
+            {'user/invite_check': {email: 'an@x.vn'}, 'user/invite_set_password': STUDENT});
         renderPage();
-        expect(await screen.findByText('an***@x.vn')).toBeTruthy();
+        expect(await screen.findByText('an@x.vn')).toBeTruthy();
         fill('1234567');
         expect(await screen.findByText('Mật khẩu cần ít nhất 8 ký tự.')).toBeTruthy();
         expect(post).not.toHaveBeenCalledWith('user/invite_set_password', expect.anything());
@@ -85,9 +85,9 @@ describe('SetPassword (SPT-183)', () => {
 
     it('a student with no exam subjects picks them before the home page', async () => {
         const {post} = mockApi({'me/profile': {exam_subjects: []}, 'user/exam_subjects_options': SUBJECTS},
-            {'user/invite_check': {email: 'an***@x.vn'}, 'user/invite_set_password': STUDENT, 'me/update_exam_subjects': {exam_subjects: ['m1', 'm2', 'm3']}});
+            {'user/invite_check': {email: 'an@x.vn'}, 'user/invite_set_password': STUDENT, 'me/update_exam_subjects': {exam_subjects: ['m1', 'm2', 'm3']}});
         renderPage();
-        await screen.findByText('an***@x.vn');
+        await screen.findByText('an@x.vn');
         fill('matkhau123');
         expect(await screen.findByRole('heading', {name: 'Chọn môn em thi'})).toBeTruthy();
         const next = await screen.findByRole('button', {name: /Vào trang chủ/});
@@ -100,9 +100,9 @@ describe('SetPassword (SPT-183)', () => {
     });
 
     it('a link that dies between check and submit ends on the expired screen', async () => {
-        mockApi({}, {'user/invite_check': {email: 'an***@x.vn'}, 'user/invite_set_password': () => { throw INVALID; }});
+        mockApi({}, {'user/invite_check': {email: 'an@x.vn'}, 'user/invite_set_password': () => { throw INVALID; }});
         renderPage();
-        await screen.findByText('an***@x.vn');
+        await screen.findByText('an@x.vn');
         fill('matkhau123');
         expect(await screen.findByRole('heading', {name: 'Link đã hết hạn'})).toBeTruthy();
     });
@@ -111,9 +111,9 @@ describe('SetPassword (SPT-183)', () => {
         useAuthStore.setState({user: {id: 'a1', name: 'Admin', email: 'a@x.vn', group: 'admin'}, token: 'OLD'});
         const calls: string[] = [];
         const {get} = mockApi({'session/logout': () => { calls.push('logout'); return {}; }, 'session/init': () => { calls.push('init'); return {id: 'VISITOR', user: null}; }},
-            {'user/invite_check': () => { calls.push('check'); return {email: 'an***@x.vn'}; }});
+            {'user/invite_check': () => { calls.push('check'); return {email: 'an@x.vn'}; }});
         renderPage();
-        expect(await screen.findByText('an***@x.vn')).toBeTruthy();
+        expect(await screen.findByText('an@x.vn')).toBeTruthy();
         expect(calls).toEqual(['logout', 'init', 'check']);
         expect(get).toHaveBeenCalledWith('session/logout');
         expect(useAuthStore.getState().user).toBeNull();

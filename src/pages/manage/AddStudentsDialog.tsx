@@ -20,6 +20,9 @@ export function splitEmails(text: string): {emails: string[]; merged: number} {
     return {emails, merged: all.length - emails.length};
 }
 
+/** BE reasons are wordier than the artboard's ("Đã có tài khoản học sinh", "Email không hợp lệ"): shorten them. */
+const reasonText = (r: string) => r.startsWith('Đã có tài khoản') ? 'Đã có tài khoản' : r === 'Email không hợp lệ' ? 'Email sai' : r;
+
 const List = ({children}: {children: ReactNode}) => <ul className='vt-mg-stack vt-add-list'>{children}</ul>;
 const Row = ({email, note}: {email: string; note: string}) => <li className='vt-mg-row'><span>{email}<small>{note}</small></span></li>;
 
@@ -66,7 +69,7 @@ export default function AddStudentsDialog({onClose}: {onClose: () => void}) {
                 </div>}
                 {result.skipped.length > 0 && <section aria-labelledby='add-skip' className='vt-mg-stack vt-add-group'>
                     <h3 id='add-skip' className='vt-mg-section-title vt-num'>Bỏ qua {result.skipped.length} email</h3>
-                    <List>{result.skipped.map(s => <Row key={s.email} email={s.email} note={s.reason}/>)}</List>
+                    <List>{result.skipped.map(s => <Row key={s.email} email={s.email} note={reasonText(s.reason)}/>)}</List>
                 </section>}
             </div>
         </Modal>;
@@ -90,16 +93,14 @@ export default function AddStudentsDialog({onClose}: {onClose: () => void}) {
             <div className='vt-mg-stack'>
                 <p className='vt-add-sum vt-num'>{n + skipped} email: <b>{n} sẽ thêm</b>, {skipped} bỏ qua.{merged > 0 && ` Đã gộp ${merged} email lặp.`}</p>
                 <Group id='g-new' title='Sẽ thêm' tone='ok' count={n}>
-                    {preview.new.map(u => {
-                        const local = u.email.split('@')[0];
-                        return <Row key={u.email} email={u.email} note={!u.name || u.name === local ? `${local} · chưa có họ tên` : u.name}/>;
-                    })}
+                    {/* BE gives the part before @ when no name was pasted: show it as the name (Q7) */}
+                    {preview.new.map(u => <Row key={u.email} email={u.email} note={u.name || u.email.split('@')[0]}/>)}
                 </Group>
                 <Group id='g-exist' title='Đã có tài khoản' tone='sun' count={preview.existing.length} skip>
                     {preview.existing.map(u => <Row key={u.email} email={u.email} note={'Tài khoản ' + (ROLE_LABEL[u.role] ?? '').toLowerCase()}/>)}
                 </Group>
                 <Group id='g-bad' title='Email sai hoặc bị chặn' tone='err' count={preview.invalid.length} skip>
-                    {preview.invalid.map(u => <Row key={u.email} email={u.email} note={u.reason}/>)}
+                    {preview.invalid.map(u => <Row key={u.email} email={u.email} note={reasonText(u.reason)}/>)}
                 </Group>
                 {!n && <span id='add-none' className='vt-field-error'>Không có email mới để thêm.</span>}
                 {adding.error && <div role='alert' className='vt-mg-alert'><icons.IconAlert size={18}/>

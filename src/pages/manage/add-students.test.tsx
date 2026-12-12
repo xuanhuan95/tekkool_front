@@ -56,7 +56,7 @@ describe('AddStudentsDialog (SPT-183)', () => {
         expect(await screen.findByText('Sẽ thêm')).toBeTruthy();
         expect(screen.getByText('Đã có tài khoản')).toBeTruthy();
         expect(screen.getByText('Email sai hoặc bị chặn')).toBeTruthy();
-        expect(screen.getByText('an · chưa có họ tên')).toBeTruthy();
+        expect(screen.getByText('an')).toBeTruthy();
         expect(screen.getByText('Tài khoản giáo viên')).toBeTruthy();
         expect(screen.getByText(/Đã gộp 1 email lặp/)).toBeTruthy();
         fireEvent.click(screen.getByRole('button', {name: 'Thêm 2 học sinh'}));
@@ -118,5 +118,17 @@ describe('Chưa kích hoạt (SPT-183)', () => {
         await waitFor(() => expect(toast).toHaveBeenCalledWith('Đã gửi lại mail mời', expect.any(String)));
         expect(post).toHaveBeenCalledWith('admin_users/resend_invite/u1', {});
         expect(screen.queryByRole('button', {name: 'Đặt lại mật khẩu'})).toBeNull();
+    });
+
+    it('double click on "Gửi lại mail mời" sends one request', async () => {
+        const {post} = mockApi({'admin_users/detail/': DETAIL, 'admin_users/grants/': []}, {'admin_users/resend_invite/': {...DETAIL, mail_sent: true}});
+        render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
+            <MemoryRouter initialEntries={['/manage/users/u1']}><Routes><Route path='/manage/users/:id' element={<StudentDetail/>}/></Routes></MemoryRouter>
+        </QueryClientProvider>);
+        const btn = await screen.findByRole('button', {name: 'Gửi lại mail mời'});
+        fireEvent.click(btn);
+        fireEvent.click(btn);
+        await waitFor(() => expect(post).toHaveBeenCalledWith('admin_users/resend_invite/u1', {}));
+        expect(post.mock.calls.filter(c => String(c[0]).startsWith('admin_users/resend_invite/'))).toHaveLength(1);
     });
 });

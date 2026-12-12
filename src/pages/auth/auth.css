@@ -7,11 +7,14 @@
 .vt-auth-card.vt-card { padding: 24px 20px; display: flex; flex-direction: column; gap: 18px; }
 .vt-auth-head { display: flex; flex-direction: column; gap: 4px; }
 .vt-auth-head p { font-size: 14px; }
+.vt-auth--invite .vt-auth-card > p { margin: 0; line-height: 1.5; }
 .vt-auth-title { font-family: var(--vt-font-hand); font-weight: 700; font-size: 32px; line-height: 1.05; }
+.vt-auth--invite .vt-auth-title { margin: 0; }   /* artboard has no heading margin (semantic h1 adds 14px); login / sign-up stay as shipped */
 .vt-auth-form { display: flex; flex-direction: column; gap: 16px; margin: 0; }
 .vt-auth-pw { display: flex; flex-direction: column; gap: 6px; }
 .vt-auth-forgot { display: flex; justify-content: flex-end; }
-.vt-auth-lead { overflow-wrap: anywhere; }
+.vt-auth.vt-auth--invite { padding-top: 56px; }   /* artboard: same top gap at 390 as at 1280 (home.css cuts it to 32px under 1024) */
+.vt-auth-lead { overflow-wrap: anywhere; line-height: 1.5; }
 .vt-auth-lead b { color: var(--vt-ink); }
 .vt-auth-done { display: flex; align-items: center; gap: 10px; }
 .vt-auth-note { font-size: 13px; color: var(--vt-muted); margin: 0; }

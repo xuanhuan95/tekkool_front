@@ -18,7 +18,7 @@ export default function AuthFrame({tagline, title, lead, footer, children, step,
     /** Hide the Terms / Privacy / Contact row (set-password artboard has none). */
     noLegal?: boolean;
 }) {
-    return <div className='vt-paper vt-auth'>
+    return <div className={'vt-paper vt-auth' + (noLegal ? ' vt-auth--invite' : '')}>
         <div className={'vt-auth-col' + (wide ? ' wide' : '')}>
             <div className='vt-auth-brand'>
                 <span className='vt-auth-logo'>viettestpro</span>
