@@ -179,7 +179,7 @@
 .v3-anchor:hover + .v3-addslot, .v3-addslot:hover, .v3-addslot:focus-within, .v3-addslot.is-shown { opacity: 1; }
 .v3-addslot--end { margin: -10px 0 0; padding-top: 0; justify-content: flex-start; }
 .v3-addslot--end .vt-btn { min-height: 28px; padding: 1px 10px; }
-.v3-paper:hover .v3-addslot--end, .v3-paper:focus-within .v3-addslot--end, .v3-addslot--end.is-shown { opacity: 1; height: auto; margin: 0; }   /* shown: the card grows, so the row keeps the 28px padding below it */
+.v3-paper:hover .v3-addslot--end, .v3-addslot--end.is-shown { opacity: 1; height: auto; margin: 0; }   /* shown: the card grows, so the row keeps the 28px padding below it. Never grows on focus: focus moves at mousedown, the card shrinks and the click lands elsewhere (SPT-185); a focused slot is shown by the opacity rule above */
 .v3-total { text-align: center; }
 .v3-total--warn { margin: 0; padding: 6px 12px; border-radius: 8px; background: var(--vt-sun-soft); font-size: 14px; text-align: center; }
 @media (hover: none), (max-width: 1023.98px) { .v3-addslot { opacity: 1; height: auto; margin: 0; justify-content: flex-start; } .v3-addslot .v3-add { min-height: 40px; padding: 6px 12px; font-size: 13px; } }
