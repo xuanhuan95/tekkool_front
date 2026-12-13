@@ -34,7 +34,7 @@ const PARTS = [
     {id: 'phan-1', title: 'Phần I · Trắc nghiệm', grid: 'Phần I · Trắc nghiệm', from: 1, to: 12,
      note: 'Câu 1–12 · 0,25 điểm/câu · chọn 1 trong 4 đáp án'},
     {id: 'phan-2', title: 'Phần II · Đúng / Sai', grid: 'Phần II · Đúng/Sai', from: 13, to: 16,
-     note: 'Câu 13–16 · tối đa 1 điểm/câu · đúng 1 ý 0,1đ · 2 ý 0,25đ · 3 ý 0,5đ · 4 ý 1đ'},
+     note: 'Câu 13–16 · tối đa 1 điểm/câu · mỗi ý đúng 0,25đ'},
     {id: 'phan-3', title: 'Phần III · Trả lời ngắn', grid: 'Phần III · Trả lời ngắn', from: 17, to: 22,
      note: 'Câu 17–22 · 0,25 điểm/câu · chỉ ghi kết quả'},
     {id: 'phan-4', title: 'Phần IV · Tự luận', grid: 'Phần IV · Tự luận', from: 23, to: 23,
