@@ -9,6 +9,7 @@ vi.mock('./inApp', async orig => ({...await orig<typeof import('./inApp')>(), go
 
 import Login from './Login';
 import Register from './Register';
+import {resetOpened} from './InAppNotice';
 
 const ZALO_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Zalo iOS/20.1.1';
 const ZALO_ANDROID = 'Mozilla/5.0 (Linux; Android 13; SM-S901B) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 Zalo/20.1.1';
@@ -27,7 +28,7 @@ function show(ua: string, path = '/') {
 
 describe('In-app browser block (SPT-189)', () => {
     beforeEach(() => {
-        go.mockClear();
+        go.mockClear(); resetOpened();
         vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'cid');
         (window as unknown as {google: unknown}).google = {accounts: {id: {initialize: vi.fn(), renderButton: vi.fn()}}};
     });
@@ -67,10 +68,18 @@ describe('In-app browser block (SPT-189)', () => {
         expect(go).toHaveBeenCalledTimes(2);
         expect(go.mock.calls[1][0]).toBe('com-apple-mobilesafari-tab:' + window.location.href);
 
-        go.mockClear();
+        go.mockClear(); resetOpened();   // a new page load
         show(ZALO_IPHONE, '/register');
         vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);   // Safari took over
         act(() => { vi.advanceTimersByTime(1000); });
+        expect(go).toHaveBeenCalledTimes(1);
+    });
+
+    it('Login → Register inside the app does not open the browser a second time', () => {
+        show(ZALO_IPHONE);
+        expect(go).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole('link', {name: 'Đăng ký'}));
+        expect(screen.getByText(/Để đăng ký bằng Google/)).toBeInTheDocument();
         expect(go).toHaveBeenCalledTimes(1);
     });
 

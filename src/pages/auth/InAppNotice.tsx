@@ -6,8 +6,9 @@ import {IconArrowRight, IconCheck, IconCopy, IconInfo} from '../../components/ui
 import {browserName, copyText, go, outsideLink, safariTabLink} from './inApp';
 import type {InApp} from './inApp';
 
-/** Pages already sent out once in this page load: re-renders and StrictMode never open twice. */
-const opened = new Set<string>();
+/** Sent out once per page load (not per address): re-renders, StrictMode and Login → Register never open twice. */
+let opened = false;
+export const resetOpened = () => { opened = false; };
 
 type Props = {inApp: InApp; text: 'continue_with' | 'signup_with'};
 
@@ -31,8 +32,7 @@ export default function InAppNotice({inApp, text}: Props) {
     };
 
     useEffect(() => {
-        const key = window.location.href;
-        if (!opened.has(key)) { opened.add(key); open(); }
+        if (!opened) { opened = true; open(); }
         const t = window.setTimeout(() => setStuck(true), 2000);
         return () => { window.clearTimeout(t); window.clearTimeout(retry.current); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
