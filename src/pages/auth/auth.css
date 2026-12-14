@@ -45,6 +45,7 @@
 a.vt-link:hover, .vt-link:hover { color: #000; }
 
 /* Sign-up step 3 "Xác nhận email" (SPT-167): one code box, resend line, support contacts, Turnstile slot. */
+.vt-auth-alert--info { color: var(--vt-ink); background: var(--vt-paper); border-color: var(--vt-ink); }
 .vt-auth-alert--ok { color: var(--vt-ok-ink); background: var(--vt-ok-bg); border-color: var(--vt-ok-icon); }
 .otp-sent { margin: 0; font-size: 15px; line-height: 1.5; color: var(--vt-ink); }
 .otp-sent b { overflow-wrap: anywhere; }
@@ -64,7 +65,12 @@ a.vt-link:hover, .vt-link:hover { color: #000; }
 .otp-turnstile.is-shown { display: flex; }
 /* Google sign-in (SPT-166). The real button is drawn by Google (40px tall — a brand exception to the 44px rule). */
 .vt-gbtn-box { display: flex; justify-content: center; min-height: 40px; }
-.vt-gbtn-box.busy { opacity: .6; pointer-events: none; }
+.vt-gbtn-box.busy, .vt-gbtn-box.off { opacity: .6; pointer-events: none; }
+/* SPT-189: greyed copy of Google's button inside Zalo / Facebook / Instagram, drawn like GIS's own. */
+.vt-gbtn-box.off .vt-gbtn { border-color: #747775; color: #1f1f1f; font-family: Roboto, Arial, sans-serif; letter-spacing: .25px; }
+.vt-inapp-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+.vt-inapp-alt { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; }
+.vt-inapp-hint, .vt-inapp-done { font-size: 13px; line-height: 1.5; color: var(--vt-muted); }
 .vt-gbtn {
     position: relative; width: 100%; max-width: 400px; align-self: center; min-height: 40px; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px;

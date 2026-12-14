@@ -5,6 +5,8 @@ import {useAuthStore} from '../../stores/authStore';
 import {homeFor} from './authLogic';
 import {GOOGLE_CANCELLED, GOOGLE_MESSAGES, googleClientId, googleError, googleSession, loadGis, needsSignup} from './google';
 import type {NeedSignup} from './google';
+import {detectInApp} from './inApp';
+import InAppNotice from './InAppNotice';
 
 export const G_LOGO = <svg width='18' height='18' viewBox='0 0 48 48' aria-hidden='true' focusable='false'>
     <path fill='#EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/>
@@ -24,10 +26,20 @@ type Props = {
 /**
  * The Google sign-in block of Login / Register step 1 (SPT-166): button drawn by Google (GIS `renderButton`),
  * the grey note after a closed popup, and the "hoặc" rule. Renders nothing without VITE_GOOGLE_CLIENT_ID,
- * so the screens stay as they were.
+ * so the screens stay as they were. Inside a phone's Zalo/Facebook/Instagram browser: InAppNotice (SPT-189).
  */
 export default function GoogleLead(props: Props) {
-    return googleClientId() ? <Lead {...props}/> : null;
+    if (!googleClientId()) return null;
+    // SPT-189: Zalo / Facebook / Instagram on a phone: Google would fail, so send the visitor to the real browser.
+    const inApp = detectInApp(navigator.userAgent);
+    return inApp ? <>
+        <InAppNotice inApp={inApp} text={props.text}/>
+        <div className='vt-gbtn-box off' aria-disabled='true'>
+            <button type='button' className='vt-gbtn' tabIndex={-1}>{G_LOGO}
+                <span>{props.text === 'signup_with' ? 'Đăng ký bằng Google' : 'Tiếp tục với Google'}</span></button>
+        </div>
+        <div className='vt-auth-or' role='separator'>hoặc</div>
+    </> : <Lead {...props}/>;
 }
 
 function Lead({text, onError, onSignup}: Props) {
