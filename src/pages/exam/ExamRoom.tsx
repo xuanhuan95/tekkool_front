@@ -6,7 +6,7 @@ import {
     Button, Card, ConfirmDialog, ExamBanner, ExamEnd, ExamHeader, ExamLayout, ExamSection, ExamSharedInfo, Modal,
     QuestionGrid, QuestionNumberStrip, WARN_SECONDS,
 } from '../../components/ui';
-import type {QuestionGridPart, QuestionStatus} from '../../components/ui';
+import type {QuestionStatus} from '../../components/ui';
 import {AutosaveNote} from '../../components/ui';
 import Passage from '../../components/Passage';
 import type {Question as LegacyQuestion} from '../exam-creation/Default';
@@ -16,7 +16,7 @@ import type {ApiError} from '../../services/api';
 import type {TestExam} from '../../types/exam';
 import {AnswerSaver, clearMirror, isNetworkError, takeMirror} from './answerSaver';
 import type {SaverStatus} from './answerSaver';
-import {buildPaper, initialAnswers, isAnswered} from './paper';
+import {buildPaper, gridParts, initialAnswers, isAnswered} from './paper';
 import type {RawAnswers} from './paper';
 import QuestionView from './QuestionView';
 import SubmitDialog from './SubmitDialog';
@@ -212,9 +212,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const total = status.length;
     const unanswered = status.filter(q => !q.answered).map(q => q.number);
     const flagged = status.filter(q => q.flagged).length;
-    const gridParts: QuestionGridPart[] = paper.parts.map(p => ({
-        title: p.title || p.subTitle || 'Tiếp theo', questions: status.filter(s => p.questions.some(q => q.number === s.number)),
-    }));
+    const navParts = gridParts(paper.parts, status);
 
     const offline = saveStatus.state === 'offline';
     const saving = saveStatus.state === 'saving';
@@ -236,7 +234,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                                 {!desktop && <ExamSharedInfo items={exam.shared_info}/>}
                             </>}/>}
         aside={<Card>
-            <QuestionGrid showHeading parts={gridParts} current={current} onJump={jump}
+            <QuestionGrid showHeading parts={navParts} current={current} onJump={jump}
                           footer={<>
                               <AutosaveNote savedAt={savedAt} saving={saving} offline={offline}
                                             error={saveStatus.state === 'error'}/>
@@ -277,7 +275,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                </>}>
             <p className='vt-submit-hint'>{answered} / {total} đã làm{flagged > 0 && ` · ${flagged} đánh dấu`} · bấm
                 số câu để cuộn tới câu đó trong đề</p>
-            <QuestionGrid parts={gridParts} current={current} onJump={jump}/>
+            <QuestionGrid parts={navParts} current={current} onJump={jump}/>
         </Modal>
 
         <SubmitDialog open={confirm && !locked} answered={answered} total={total} unanswered={unanswered}
