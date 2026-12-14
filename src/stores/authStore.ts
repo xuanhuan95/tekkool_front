@@ -1,6 +1,6 @@
 import {create} from 'zustand';
 
-import Api, {isSessionReplaced, setSessionErrorHandler, setToken} from '../services/api';
+import Api, {isSessionReplaced, setSessionErrorHandler, setSessionRenewer, setToken} from '../services/api';
 import type {Auth, User} from '../types/user';
 
 type AuthState = {
@@ -93,6 +93,7 @@ function leaveNotice(message?: string): void {
 // run it once (`expiring`); the reload drops the react-query cache and the old user's state.
 export function watchSessionExpiry(): void {
     expiring = false;
+    setSessionRenewer(() => useAuthStore.getState().init());   // SPT-188: a call found no token
     setSessionErrorHandler((e) => {
         if (expiring || !useAuthStore.getState().user) return;
         expiring = true;

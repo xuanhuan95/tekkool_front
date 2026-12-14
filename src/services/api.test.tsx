@@ -125,3 +125,81 @@ describe('session expired', () => {
         expect(screen.getByRole('alert').textContent).toContain('vừa đăng nhập ở nơi khác');
     });
 });
+
+// SPT-188 (Zalo iOS): `session/init` failed at page load, the app rendered with no token and every call
+// went out without `?token=` → 400 `Token is required` (15× on the register subjects list) until a reload.
+describe('no token: get a session before the call', () => {
+    const json = (body: unknown) => ({status: 200, ok: true, text: async () => JSON.stringify(body)});
+    beforeEach(() => {
+        watchSessionExpiry();
+        useAuthStore.setState({token: '', user: null, ready: true});
+        window.localStorage.clear();
+        window.token = '';
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('runs session/init once, then sends every call with the new token', async () => {
+        const fetchMock = vi.fn((url: string) => Promise.resolve(json(url.includes('session/init')
+            ? {id: 'tok-moi', user: null} : [{id: 's1', name: 'Toán', exams: 3}])));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const [a, b] = await Promise.all([Api.get('user/exam_subjects_options'), Api.get('user/exam_subjects_options')]);
+
+        expect(a).toEqual([{id: 's1', name: 'Toán', exams: 3}]);
+        expect(b).toEqual(a);
+        const urls = fetchMock.mock.calls.map(c => c[0] as string);
+        expect(urls.filter(u => u.includes('session/init'))).toHaveLength(1);
+        expect(urls.filter(u => u.includes('exam_subjects_options'))).toEqual([
+            expect.stringContaining('exam_subjects_options?token=tok-moi'),
+            expect.stringContaining('exam_subjects_options?token=tok-moi'),
+        ]);
+        expect(window.localStorage.getItem('sessionToken')).toBe('tok-moi');
+    });
+
+    it('still offline: the call goes out and fails as before, next call tries init again', async () => {
+        const fetchMock = vi.fn().mockRejectedValue(new TypeError('Load failed'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(Api.get('user/exam_subjects_options')).rejects.toBeInstanceOf(TypeError);
+        await expect(Api.get('user/exam_subjects_options')).rejects.toBeInstanceOf(TypeError);
+
+        const urls = fetchMock.mock.calls.map(c => c[0] as string);
+        expect(urls.filter(u => u.includes('session/init'))).toHaveLength(2);
+        expect(useAuthStore.getState().ready).toBe(true);
+    });
+});
+
+describe('SPT-188 regression: login after a failed init', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('does not restore the old user before session/login returns', async () => {
+        watchSessionExpiry();
+        window.localStorage.setItem('sessionToken', 'cu');
+        window.token = 'cu';
+        useAuthStore.setState({token: '', user: null, ready: false});
+        const student = {id: 'u1', name: 'An', email: 'an@x.vn', group: 'student'};
+        const calls: string[] = [];
+        let failInit = true;
+        const reply = (body: unknown) => ({status: 200, ok: true, text: async () => JSON.stringify(body)});
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+            calls.push(url);
+            if (url.includes('session/init')) {
+                if (failInit) throw new TypeError('network');
+                // The server still knows the old token only when it is sent.
+                return reply({id: 'khach', user: url.includes('token=cu') ? student : null});
+            }
+            return reply({id: 'tok-moi', user: student});
+        }));
+
+        await useAuthStore.getState().init();          // network error: old token dropped
+        failInit = false;
+        calls.length = 0;
+        const userSeen: unknown[] = [];
+        const unsub = useAuthStore.subscribe((s) => userSeen.push(s.user));
+        await Api.get('session/login');
+        unsub();
+
+        expect(calls.some((u) => u.includes('token=cu'))).toBe(false);
+        expect(userSeen.every((u) => u === null)).toBe(true);
+    });
+});

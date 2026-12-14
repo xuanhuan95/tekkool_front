@@ -15,6 +15,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
         environment: import.meta.env.MODE,
         sendDefaultPii: false,
         beforeBreadcrumb: b => (b.category === 'console' ? null : b),
+        // SPT-188: script the Zalo in-app browser injects into every page, not our code.
+        ignoreErrors: ['zaloJSV2'],
     });
 }
 
