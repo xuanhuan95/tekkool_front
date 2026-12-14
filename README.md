@@ -105,3 +105,7 @@ Mở trang bằng token đã bị thay (F5): `init()` để lại cờ rồi l�
 Nay `api.ts` (`_call`, `upload`) thấy `window.token` rỗng thì gọi `init()` trước (handler do `authStore` đăng ký trong
 `watchSessionExpiry`, các request song song chỉ chạy một lần `init`), rồi mới gửi kèm token mới. Vẫn mất mạng thì request
 vẫn đi và báo lỗi như cũ; lần bấm "Thử lại" sau sẽ thử `init` lại.
+
+Lỗi **mạng** của `session/init` (fetch không có phản hồi HTTP, không có `code`) thì **giữ** token trong `localStorage`
+(chỉ xoá token trong bộ nhớ), nên người đã đăng nhập không bị đăng xuất vì mạng chập chờn: lần gọi API sau `init` lại
+bằng `?token=<token cũ>` và vào lại phiên. Chỉ khi BE trả lỗi (có `code`: token chết, hết hạn, 500…) mới xoá token như cũ.

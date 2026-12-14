@@ -22,6 +22,8 @@ type AuthState = {
  * Only the session lives here. Server data (exam list, submissions…) goes through
  * react-query — putting it in the store too would create two sources of truth to sync by hand.
  */
+const isNetworkError = (e: unknown) => typeof (e as {code?: unknown} | null)?.code !== 'number';
+
 export const useAuthStore = create<AuthState>((set) => ({
     token: '',
     user: null,
@@ -50,7 +52,11 @@ export const useAuthStore = create<AuthState>((set) => ({
             }
             // Offline or BE down: the app must still render, otherwise the screen
             // hangs on <Loading/> forever and the user has no idea what is going on.
-            setToken(null);
+            // SPT-188: no HTTP response at all (network blip) = we learned nothing about the token, so KEEP it in
+            // localStorage; only the in-memory token is emptied, and the next API call runs init() with the saved one.
+            // A real BE answer (400/401/500…) carries `code` and still drops the token as before.
+            if (isNetworkError(e)) window.token = '';
+            else setToken(null);
             set({token: '', user: null, ready: true});
         }
     },
