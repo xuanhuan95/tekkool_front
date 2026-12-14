@@ -168,3 +168,38 @@ describe('no token: get a session before the call', () => {
         expect(useAuthStore.getState().ready).toBe(true);
     });
 });
+
+describe('SPT-188 regression: login after a failed init', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('does not restore the old user before session/login returns', async () => {
+        watchSessionExpiry();
+        window.localStorage.setItem('sessionToken', 'cu');
+        window.token = 'cu';
+        useAuthStore.setState({token: '', user: null, ready: false});
+        const student = {id: 'u1', name: 'An', email: 'an@x.vn', group: 'student'};
+        const calls: string[] = [];
+        let failInit = true;
+        const reply = (body: unknown) => ({status: 200, ok: true, text: async () => JSON.stringify(body)});
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+            calls.push(url);
+            if (url.includes('session/init')) {
+                if (failInit) throw new TypeError('network');
+                // The server still knows the old token only when it is sent.
+                return reply({id: 'khach', user: url.includes('token=cu') ? student : null});
+            }
+            return reply({id: 'tok-moi', user: student});
+        }));
+
+        await useAuthStore.getState().init();          // network error: old token dropped
+        failInit = false;
+        calls.length = 0;
+        const userSeen: unknown[] = [];
+        const unsub = useAuthStore.subscribe((s) => userSeen.push(s.user));
+        await Api.get('session/login');
+        unsub();
+
+        expect(calls.some((u) => u.includes('token=cu'))).toBe(false);
+        expect(userSeen.every((u) => u === null)).toBe(true);
+    });
+});
