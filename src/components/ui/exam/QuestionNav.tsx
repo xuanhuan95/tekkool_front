@@ -77,6 +77,20 @@ export interface QuestionGridProps {
 
 /** Grid of question cells grouped by part, with the colour legend (web side column and phone sheet). */
 export function QuestionGrid({parts, current, onJump, showHeading, footer, className}: QuestionGridProps) {
+    const body = useRef<HTMLDivElement>(null);
+
+    // Web side column: the body scrolls on its own — keep the current cell in view (body only, never the page).
+    useEffect(() => {
+        const box = body.current;
+        const cell = box?.querySelector<HTMLElement>(`[data-q="${current}"]`);
+        if (!box || !cell || box.scrollHeight <= box.clientHeight) return;
+        const r = cell.getBoundingClientRect();
+        const top = r.top - box.getBoundingClientRect().top + box.scrollTop;
+        if (top < box.scrollTop || top + r.height > box.scrollTop + box.clientHeight) {
+            box.scrollTop = top - (box.clientHeight - r.height) / 2;
+        }
+    }, [current]);
+
     const all = parts.flatMap(p => p.questions);
     const done = all.filter(q => q.answered).length;
     return <div className={cx('vt-qgrid', className)}>
@@ -85,8 +99,8 @@ export function QuestionGrid({parts, current, onJump, showHeading, footer, class
             <span className='vt-qgrid-count'>{done} / {all.length} đã làm</span>
         </div>}
         {/* Body scrolls on its own in the web side column, so the footer (Nộp bài) is always visible. */}
-        <div className='vt-qgrid-body'>
-            {parts.map(p => <div key={p.title} className='vt-qgrid-part' role='group' aria-label={p.title}>
+        <div ref={body} className='vt-qgrid-body'>
+            {parts.map((p, i) => <div key={i} className='vt-qgrid-part' role='group' aria-label={p.title}>
                 <span className='vt-qgrid-part-title' aria-hidden='true'>{p.title}</span>
                 <div className='vt-qgrid-cells'>
                     {p.questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump}/>)}

@@ -161,6 +161,31 @@ describe('clock fixed by the server', () => {
     });
 });
 
+describe('"Đi tới câu" grid', () => {
+    // SPT-186: an exam drawn from a bank with a frame comes as ONE section per block; only the first
+    // section of a Phần carries part_title. Toán = one block per question → 3 sections for Phần I.
+    const mc = (id: string) => ({id, type: 'MultipleChoice', data: {question: 'Câu ' + id, answers: [{id: id + 'a', value: '1'}]}, markedAnswer: null});
+    const FRAMED: TestExam = {
+        id: 'E1', name: 'Đề luyện Toán', duration: 90, remaining_sec: 600,
+        sections: [
+            {id: 'S1', name: '', first_no: 1, part_title: 'Phần I (4 điểm)', questions: [mc('Q1')]},
+            {id: 'S2', name: '', first_no: 2, questions: [mc('Q2')]},
+            {id: 'S3', name: '', first_no: 3, questions: [mc('Q3')]},
+            {id: 'S4', name: '', first_no: 1, part_title: 'Phần II', questions: [mc('Q4')]},
+            {id: 'S5', name: '', first_no: 2, questions: [mc('Q5')]},
+        ],
+    };
+
+    it('one group of cells per Phần, continuing sections join it (no "Tiếp theo" groups)', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(FRAMED);
+        renderPage();
+        await screen.findByText('Câu Q1');
+        const grid = within(document.querySelector<HTMLElement>('.vt-qgrid')!);
+        const groups = grid.getAllByRole('group').map(g => [g.getAttribute('aria-label'), within(g).getAllByRole('button').map(b => b.textContent)]);
+        expect(groups).toEqual([['Phần I', ['1', '2', '3']], ['Phần II', ['1', '2']]]);
+    });
+});
+
 describe('answers', () => {
     it('picking an option saves its value at once; status shows saved', async () => {
         vi.spyOn(Api, 'get').mockResolvedValue(EXAM);

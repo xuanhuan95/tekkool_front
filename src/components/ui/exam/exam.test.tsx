@@ -190,6 +190,30 @@ describe('QuestionNumberStrip', () => {
         fireEvent.click(within(part2).getByRole('button', {name: /^Câu 6,/}));
         expect(jump).toHaveBeenCalledWith(6);
     });
+
+    it('grid keeps the current cell in view inside its own scroll box (SPT-186)', () => {
+        const many = Array.from({length: 30}, (_, i) => ({number: i + 1, answered: false}));
+        const grid = (current: number) => <QuestionGrid current={current} onJump={() => {}} parts={[{title: 'Phần I', questions: many}]}/>;
+        const {container, rerender} = render(grid(1));
+        const body = container.querySelector<HTMLElement>('.vt-qgrid-body')!;
+        let top = 0;
+        Object.defineProperties(body, {
+            clientHeight: {value: 200}, scrollHeight: {value: 1500},
+            scrollTop: {get: () => top, set: (v: number) => { top = v; }},
+        });
+        // Cell n sits n × 50px down the scroll box.
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            const y = this === body ? 0 : Number(this.dataset.q || 0) * 50 - top;
+            return {top: y, bottom: y + 44, height: 44, left: 0, right: 0, width: 44, x: 0, y, toJSON: () => ({})} as DOMRect;
+        });
+        rerender(grid(25));
+        expect(top).toBeLessThanOrEqual(1250);
+        expect(top + 200).toBeGreaterThanOrEqual(1250 + 44);
+        const scrolled = top;
+        rerender(grid(24));   // already in view → the box stays still
+        expect(top).toBe(scrolled);
+        vi.restoreAllMocks();
+    });
 });
 
 describe('ExamHeader / ExamEnd', () => {

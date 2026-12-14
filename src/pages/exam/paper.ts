@@ -1,5 +1,5 @@
 import type {TestExam, TestQuestion, TestSection} from '../../types/exam';
-import type {TrueFalseValue} from '../../components/ui';
+import type {QuestionGridPart, QuestionStatus, TrueFalseValue} from '../../components/ui';
 import {stripPoints} from '../../lib/format';
 import {stripQuestionLabel, stripStatementLabel} from './stripLabel';
 
@@ -214,6 +214,21 @@ export function buildPaper(exam: TestExam): Paper {
     });
 
     return {parts, questions: all};
+}
+
+/**
+ * "Đi tới câu" groups: one per Phần. An exam drawn with a frame comes as one section per bank block
+ * and only the first section of a Phần has a title — untitled sections join the group before them.
+ */
+export function gridParts(parts: PaperPart[], status: QuestionStatus[]): QuestionGridPart[] {
+    const out: QuestionGridPart[] = [];
+    for (const p of parts) {
+        const questions = status.filter(s => p.questions.some(q => q.number === s.number));
+        const last = out[out.length - 1];
+        if (last && !p.title) last.questions.push(...questions);
+        else out.push({title: p.title || p.subTitle || p.groupTitle || `Phần ${roman(out.length + 1)}`, questions});
+    }
+    return out;
 }
 
 /** Server state after F5: raw id → markedAnswer (null → absent). */
