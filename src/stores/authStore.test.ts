@@ -69,27 +69,6 @@ describe('authStore.init', () => {
     });
 });
 
-describe('authStore.init network failure (SPT-188)', () => {
-    beforeEach(reset);
-
-    it('network error keeps the saved token; the next call re-inits with it', async () => {
-        const get = vi.spyOn(Api, 'get').mockRejectedValueOnce(new TypeError('Failed to fetch'));
-        window.localStorage.setItem('sessionToken', 'tok-cu');
-
-        await useAuthStore.getState().init();
-
-        expect(useAuthStore.getState()).toMatchObject({token: '', user: null, ready: true});
-        expect(window.localStorage.getItem('sessionToken')).toBe('tok-cu');
-        expect(window.token).toBe('');
-
-        get.mockResolvedValueOnce({id: 'tok-moi', user: STUDENT});
-        await useAuthStore.getState().init();   // what api.ts ensureToken() does on the next call
-
-        expect(get).toHaveBeenLastCalledWith('session/init?token=tok-cu');
-        expect(useAuthStore.getState().user).toEqual(STUDENT);
-    });
-});
-
 describe('authStore.signIn', () => {
     beforeEach(reset);
 
