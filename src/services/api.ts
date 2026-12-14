@@ -37,8 +37,26 @@ export function setSessionErrorHandler(fn: (e: ApiError) => void): void { onSess
 
 const notifySession = (e: unknown) => { if (isSessionError(e)) onSessionError?.(e as ApiError); };
 
+// SPT-188: when `session/init` fails at page load (network blip — seen in the Zalo in-app browser)
+// the app still renders with NO token, and every call then gets 400 `Token is required` until a reload.
+// So no request leaves without a token: get a session first (authStore registers `init`), one at a
+// time for all parallel calls. Still no token after that (offline) → send anyway, the caller shows the error.
+let renewSession: (() => Promise<void>) | null = null;
+let renewing: Promise<void> | null = null;
+export function setSessionRenewer(fn: () => Promise<void>): void { renewSession = fn; }
+
+function ensureToken(url: string): Promise<void> {
+    if (window.token || !renewSession || url.startsWith('session/init')) return Promise.resolve();
+    if (!renewing) renewing = renewSession().catch(() => undefined).finally(() => { renewing = null; });
+    return renewing;
+}
+
 class BaseApi {
     _call<T = any>(url: string, method: Method, data?: unknown): Promise<T> {
+        return ensureToken(url).then(() => this.request<T>(url, method, data));
+    }
+
+    private request<T>(url: string, method: Method, data?: unknown): Promise<T> {
         const token = window.token;
         let apiUrl = API_URL + url;
 
@@ -85,7 +103,8 @@ class BaseApi {
     // ponytail: _call always does JSON.stringify + sets Content-Type: application/json,
     // so it cannot send files. Upload must let the browser set Content-Type with
     // the multipart boundary -> do NOT set headers manually here.
-    private send(url: string, file: File | Blob): Promise<Response> {
+    private async send(url: string, file: File | Blob): Promise<Response> {
+        await ensureToken(url);
         let apiUrl = API_URL + url;
         if (window.token) apiUrl += (apiUrl.includes('?') ? '&' : '?') + 'token=' + window.token;
 

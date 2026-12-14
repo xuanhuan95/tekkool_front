@@ -99,3 +99,9 @@ Màn tải dữ liệu hiển thị lý do thật bằng `errorText(error, …)`
 **Đăng nhập nơi khác (SPT-144):** BE trả `401 {reason: "session_replaced", error}` khi tài khoản vừa đăng nhập ở máy khác.
 Đi cùng đường trên (`isSessionReplaced`), cờ `sessionExpired` giữ nguyên câu `error` của BE; nhiều 401 song song chỉ xử lý một lần.
 Mở trang bằng token đã bị thay (F5): `init()` để lại cờ rồi lấy phiên khách mới bằng `session/init` không token.
+
+**Không gửi request thiếu token (SPT-188):** `session/init` lỗi mạng lúc mở trang thì app vẫn hiện nhưng không có token
+(gặp ở trình duyệt trong Zalo iOS), trước đây mọi request sau đó bị 400 `Token is required` tới khi tải lại trang.
+Nay `api.ts` (`_call`, `upload`) thấy `window.token` rỗng thì gọi `init()` trước (handler do `authStore` đăng ký trong
+`watchSessionExpiry`, các request song song chỉ chạy một lần `init`), rồi mới gửi kèm token mới. Vẫn mất mạng thì request
+vẫn đi và báo lỗi như cũ; lần bấm "Thử lại" sau sẽ thử `init` lại.

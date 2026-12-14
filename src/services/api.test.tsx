@@ -125,3 +125,46 @@ describe('session expired', () => {
         expect(screen.getByRole('alert').textContent).toContain('vừa đăng nhập ở nơi khác');
     });
 });
+
+// SPT-188 (Zalo iOS): `session/init` failed at page load, the app rendered with no token and every call
+// went out without `?token=` → 400 `Token is required` (15× on the register subjects list) until a reload.
+describe('no token: get a session before the call', () => {
+    const json = (body: unknown) => ({status: 200, ok: true, text: async () => JSON.stringify(body)});
+    beforeEach(() => {
+        watchSessionExpiry();
+        useAuthStore.setState({token: '', user: null, ready: true});
+        window.localStorage.clear();
+        window.token = '';
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('runs session/init once, then sends every call with the new token', async () => {
+        const fetchMock = vi.fn((url: string) => Promise.resolve(json(url.includes('session/init')
+            ? {id: 'tok-moi', user: null} : [{id: 's1', name: 'Toán', exams: 3}])));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const [a, b] = await Promise.all([Api.get('user/exam_subjects_options'), Api.get('user/exam_subjects_options')]);
+
+        expect(a).toEqual([{id: 's1', name: 'Toán', exams: 3}]);
+        expect(b).toEqual(a);
+        const urls = fetchMock.mock.calls.map(c => c[0] as string);
+        expect(urls.filter(u => u.includes('session/init'))).toHaveLength(1);
+        expect(urls.filter(u => u.includes('exam_subjects_options'))).toEqual([
+            expect.stringContaining('exam_subjects_options?token=tok-moi'),
+            expect.stringContaining('exam_subjects_options?token=tok-moi'),
+        ]);
+        expect(window.localStorage.getItem('sessionToken')).toBe('tok-moi');
+    });
+
+    it('still offline: the call goes out and fails as before, next call tries init again', async () => {
+        const fetchMock = vi.fn().mockRejectedValue(new TypeError('Load failed'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(Api.get('user/exam_subjects_options')).rejects.toBeInstanceOf(TypeError);
+        await expect(Api.get('user/exam_subjects_options')).rejects.toBeInstanceOf(TypeError);
+
+        const urls = fetchMock.mock.calls.map(c => c[0] as string);
+        expect(urls.filter(u => u.includes('session/init'))).toHaveLength(2);
+        expect(useAuthStore.getState().ready).toBe(true);
+    });
+});
