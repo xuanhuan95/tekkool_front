@@ -1,0 +1,167 @@
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+
+import Api from '../../services/api';
+import TakeExam from './TakeExam';
+import {positionKey} from '../../queries/examSession';
+import type {TestExam} from '../../types/exam';
+
+/* Exam room in "Mô phỏng thi thật 2027" (SPT-193): one question at a time, lock objective → essay, F5. */
+
+const mc = (id: string) => ({id, type: 'MultipleChoice', data: {question: 'Câu hỏi ' + id, answers: [{id: id + 'a', value: 'đáp ' + id}]}, markedAnswer: null});
+const BASE: TestExam = {
+    id: 'E1', name: 'Toán', remaining_sec: 3000, exam_mode_2027: true,
+    sections: [
+        {id: 'S1', name: 'Phần I. Trắc nghiệm', questions: [mc('Q1'), mc('Q2')]},
+        {id: 'S2', name: 'Phần II. Tự luận', questions: [{id: 'Q3', type: 'FreeAnswer', data: {question: 'Bài viết Q3'}, markedAnswer: null}]},
+    ],
+    section_lock: {open_block: 'objective', essay_section_ids: ['S2']},
+};
+const ESSAY_LOCK = {open_block: 'essay' as const, essay_section_ids: ['S2'], essay_opened_at: 't'};
+
+const renderRoom = () => render(
+    <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
+        <MemoryRouter initialEntries={['/do-exam/E1']}>
+            <Routes><Route path='/do-exam/:examId' element={<TakeExam/>}/></Routes>
+        </MemoryRouter>
+    </QueryClientProvider>);
+
+beforeEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+});
+
+describe('exam mode on', () => {
+    it('shows ONE question with the position, banner and prev disabled on the first', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        expect(screen.queryByText('Câu hỏi Q2')).toBeNull();
+        expect(screen.getByText('Câu 1 / 3')).toBeTruthy();
+        expect(screen.getByRole('note').textContent).toContain('Làm Phần I trước. Đã sang Phần II (tự luận) thì không quay lại được.');
+        expect((screen.getByRole('button', {name: '← Câu trước'}) as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(screen.getByRole('button', {name: 'Câu sau →'}));
+        await screen.findByText('Câu hỏi Q2');
+        expect(window.localStorage.getItem(positionKey('E1'))).toBe('2');
+    });
+
+    it('the not-yet-open essay cell does nothing', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        const cell = within(document.querySelector<HTMLElement>('.vt-qgrid')!).getByRole('button', {name: /Câu 3, chưa làm, chưa mở/});
+        expect(cell.getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(cell);
+        expect(screen.getByText('Câu 1 / 3')).toBeTruthy();
+    });
+
+    it('arrow keys move between questions, but not while typing', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        fireEvent.keyDown(window, {key: 'ArrowRight'});
+        await screen.findByText('Câu hỏi Q2');
+        fireEvent.keyDown(window, {key: 'ArrowLeft'});
+        await screen.findByText('Câu hỏi Q1');
+    });
+
+    it('the last objective question → "Sang Phần II" dialog; Ở lại changes nothing and calls nothing', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue({...BASE, remaining_sec: 3000});
+        const post = vi.spyOn(Api, 'post').mockResolvedValue({});
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        fireEvent.click(screen.getByRole('button', {name: 'Câu sau →'}));
+        await screen.findByText('Câu hỏi Q2');
+        fireEvent.click(screen.getByRole('button', {name: 'Sang Phần II →'}));
+        await screen.findByText('Sang Phần II?');
+        fireEvent.click(screen.getByRole('button', {name: 'Ở lại kiểm tra'}));
+        await waitFor(() => expect(screen.queryByText('Sang Phần II?')).toBeNull());
+        expect(post.mock.calls.filter(c => String(c[0]).startsWith('exam/open_essay'))).toHaveLength(0);
+        expect(screen.getByText('Câu hỏi Q2')).toBeTruthy();
+    });
+
+    it('confirming asks the server first; only then the objective block locks and the essay opens', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        const post = vi.spyOn(Api, 'post').mockResolvedValue({section_lock: ESSAY_LOCK});
+        window.localStorage.setItem(positionKey('E1'), '2');
+        renderRoom();
+        await screen.findByText('Câu hỏi Q2');
+        fireEvent.click(screen.getByRole('button', {name: 'Sang Phần II →'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Sang Phần II'}));
+        await screen.findByText('Bài viết Q3');
+        expect(post).toHaveBeenCalledWith('exam/open_essay/E1');
+        expect(screen.getByRole('note').textContent).toContain('Đang làm Phần II (tự luận). Phần I đã khoá.');
+        expect((screen.getByRole('button', {name: '← Câu trước'}) as HTMLButtonElement).disabled).toBe(true);
+        // Locked cells do nothing.
+        const locked = within(document.querySelector<HTMLElement>('.vt-qgrid')!).getByRole('button', {name: /Câu 1, chưa làm, đã khoá/});
+        fireEvent.click(locked);
+        expect(screen.getByText('Bài viết Q3')).toBeTruthy();
+    });
+
+    it('a network error on "Sang Phần II" keeps the dialog and the paper unlocked', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        vi.spyOn(Api, 'post').mockRejectedValue(new TypeError('Failed to fetch'));
+        window.localStorage.setItem(positionKey('E1'), '2');
+        renderRoom();
+        await screen.findByText('Câu hỏi Q2');
+        fireEvent.click(screen.getByRole('button', {name: 'Sang Phần II →'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Sang Phần II'}));
+        await screen.findByText('Chưa chuyển được. Kiểm tra mạng rồi thử lại.');
+        expect(screen.getByRole('note').textContent).toContain('Làm Phần I trước');
+        expect(screen.queryByText('Bài viết Q3')).toBeNull();
+    });
+
+    it('F5 after moving on: the server lock wins over a stale saved position', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue({...BASE, section_lock: ESSAY_LOCK});
+        window.localStorage.setItem(positionKey('E1'), '1');
+        renderRoom();
+        await screen.findByText('Bài viết Q3');
+        expect(screen.getByText('Câu 3 / 3')).toBeTruthy();
+    });
+
+    it('F5 keeps the question the student was on', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        window.localStorage.setItem(positionKey('E1'), '2');
+        renderRoom();
+        await screen.findByText('Câu hỏi Q2');
+    });
+
+    it('423 on save is NOT "time up": no auto-submit, the message is shown', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        const post = vi.spyOn(Api, 'post').mockImplementation(async (path: string) => {
+            if (path.startsWith('exam/save_answer')) throw {code: 423, reason: 'section_locked', error: 'Phần này đã khoá.'};
+            return {};
+        });
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        fireEvent.click(screen.getByRole('radio'));
+        await screen.findByText('Phần này đã khoá.');
+        expect(post.mock.calls.filter(c => String(c[0]).startsWith('exam/submit'))).toHaveLength(0);
+        expect(screen.queryByText('Hết giờ làm bài')).toBeNull();
+    });
+
+    it('submit dialog lists open blank questions only and names the locked blank ones', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue({...BASE, section_lock: ESSAY_LOCK});
+        renderRoom();
+        await screen.findByText('Bài viết Q3');
+        fireEvent.click(screen.getAllByRole('button', {name: 'Nộp bài'})[0]);
+        await screen.findByText('Nộp bài?');
+        expect(screen.getByText('Thời gian còn lại')).toBeTruthy();
+        expect(screen.getByRole('button', {name: 'Câu 3'})).toBeTruthy();
+        expect(screen.getByText(/Phần I đã khoá: còn 2 câu bỏ trống \(câu 1, 2\)/)).toBeTruthy();
+    });
+});
+
+describe('exam mode off', () => {
+    it('the paper stays on one page, no banner, no Câu trước/sau', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue({...BASE, exam_mode_2027: false, section_lock: null});
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        expect(screen.getByText('Câu hỏi Q2')).toBeTruthy();
+        expect(screen.queryByRole('note')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'Câu sau →'})).toBeNull();
+    });
+});

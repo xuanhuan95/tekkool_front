@@ -175,3 +175,22 @@ th[aria-sort] .vt-mg-sort { color: var(--vt-ink); font-weight: 600; }
 .vt-add-list { list-style: none; margin: 0; padding: 0; gap: 8px; overflow-wrap: anywhere; }
 .vt-add-alert { min-width: 0; flex: 1; }
 .vt-add-alert ul { margin: 4px 0; padding: 0; list-style: none; max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; }
+
+/* Cài đặt · Mô phỏng thi thật 2027 (SPT-193) */
+.vt-mode-card { max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
+.vt-mode-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.vt-mode-top { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.vt-mode-top > * { margin: 0; }
+.vt-mode-head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vt-mode-head-text > * { margin: 0; }
+.vt-mode-head .vt-switch-row > span { font-weight: 700; }
+.vt-mode-msg p + p { margin-top: 10px; }
+.vt-mode-list { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; border-top: 1.5px solid var(--vt-line-soft); padding: 14px 0 0; }
+.vt-mode-list li { display: grid; grid-template-columns: 1fr; gap: 2px; }
+.vt-mode-list b { font-weight: 700; }
+.vt-mode-help { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--vt-muted); margin: 0; }
+.vt-mode-help svg { flex-shrink: 0; margin-top: 2px; }
+@media (min-width: 1024px) {
+    .vt-mode-head { gap: 16px; }
+    .vt-mode-list li { grid-template-columns: 72px 1fr; gap: 8px; }
+}

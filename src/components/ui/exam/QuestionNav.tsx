@@ -1,6 +1,7 @@
 import {useEffect, useRef} from 'react';
 import type {ReactNode} from 'react';
 
+import Badge from '../Badge';
 import Button from '../Button';
 import {IconGrid} from '../icons';
 import {cx} from '../cx';
@@ -11,8 +12,9 @@ function Cell({q, current, onJump}: {q: QuestionStatus; current: boolean; onJump
     return <button type='button' data-q={q.number}
                    className={cx('vt-qcell', q.answered && 'vt-qcell--done')}
                    aria-current={current ? 'true' : undefined}
+                   aria-disabled={q.lock ? 'true' : undefined}
                    aria-label={questionCellLabel(q, current)}
-                   onClick={() => onJump(q.number)}>
+                   onClick={() => { if (!q.lock) onJump(q.number); }}>
         {q.label ?? q.number}
         {q.flagged && <span aria-hidden='true' className='vt-qcell-flag'/>}
     </button>;
@@ -62,6 +64,8 @@ export function QuestionNumberStrip({questions, current, onJump, onOpenAll, clas
 export interface QuestionGridPart {
     title: string;
     questions: QuestionStatus[];
+    /** "Chưa mở" / "Đã khoá" next to the part title (SPT-193). */
+    badge?: string;
 }
 
 export interface QuestionGridProps {
@@ -70,13 +74,15 @@ export interface QuestionGridProps {
     onJump: (number: number) => void;
     /** Show the "Đi tới câu" heading + count (web side column). The sheet has its own title. */
     showHeading?: boolean;
+    /** Count without the words "đã làm" ("5 / 25", exam mode 2027 where the header already says it). */
+    plainCount?: boolean;
     /** Under the legend: e.g. "Đã làm 11 / 23" + Nộp bài. */
     footer?: ReactNode;
     className?: string;
 }
 
 /** Grid of question cells grouped by part, with the colour legend (web side column and phone sheet). */
-export function QuestionGrid({parts, current, onJump, showHeading, footer, className}: QuestionGridProps) {
+export function QuestionGrid({parts, current, onJump, showHeading, plainCount, footer, className}: QuestionGridProps) {
     const body = useRef<HTMLDivElement>(null);
 
     // Web side column: the body scrolls on its own — keep the current cell in view (body only, never the page).
@@ -96,12 +102,12 @@ export function QuestionGrid({parts, current, onJump, showHeading, footer, class
     return <div className={cx('vt-qgrid', className)}>
         {showHeading && <div className='vt-qgrid-head'>
             <span className='vt-qgrid-title'>Đi tới câu</span>
-            <span className='vt-qgrid-count'>{done} / {all.length} đã làm</span>
+            <span className='vt-qgrid-count'>{done} / {all.length}{!plainCount && ' đã làm'}</span>
         </div>}
         {/* Body scrolls on its own in the web side column, so the footer (Nộp bài) is always visible. */}
         <div ref={body} className='vt-qgrid-body'>
             {parts.map((p, i) => <div key={i} className='vt-qgrid-part' role='group' aria-label={p.title}>
-                <span className='vt-qgrid-part-title' aria-hidden='true'>{p.title}</span>
+                <span className='vt-qgrid-part-title' aria-hidden='true'>{p.title}{p.badge && <Badge tone='draft'>{p.badge}</Badge>}</span>
                 <div className='vt-qgrid-cells'>
                     {p.questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump}/>)}
                 </div>
@@ -111,6 +117,7 @@ export function QuestionGrid({parts, current, onJump, showHeading, footer, class
                 <span><i className='is-todo'/>Chưa làm</span>
                 <span><i className='is-current'/>Đang xem</span>
                 <span><i className='is-flag'/>Xem lại sau</span>
+                {all.some(q => q.lock === 'locked') && <span><i className='is-locked'/>Đã khoá</span>}
             </div>
         </div>
         {footer && <div className='vt-qgrid-foot'>{footer}</div>}

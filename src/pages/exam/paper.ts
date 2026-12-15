@@ -38,10 +38,13 @@ export type PaperQuestion = {
     raw: TestQuestion;
     rawPrev?: TestQuestion;
     sectionIndex: number;
+    /** Server section id (SPT-193 `section_lock.essay_section_ids` points at these). */
+    sectionId: string;
 };
 
 export type PaperPart = {
     id: string;
+    sectionId: string;
     /** Frame texts (exams drawn with a frame): heading of the Nhóm, lead of the Phần, title of the tiểu mục. */
     groupTitle?: string;
     lead?: string;
@@ -121,6 +124,7 @@ export function buildPaper(exam: TestExam): Paper {
                 raw: q,
                 rawPrev: i > 0 ? raws[i - 1] : undefined,
                 sectionIndex,
+                sectionId: section.id,
             };
             if (isCluster(q)) {
                 // SPT-97: Hoá Phần IV chùm = consecutive FillBlank ý of one passageId, ONE question (like BE grading).
@@ -200,6 +204,7 @@ export function buildPaper(exam: TestExam): Paper {
         const subTitle = fresh('sub', stripHtml(section.sub_title));
         parts.push({
             id: 'phan-' + (parts.length + 1),
+            sectionId: section.id,
             groupTitle: (framed ? group : stripHtml(section.group_title)) || undefined,
             lead: (framed && !partTitleText ? '' : stripHtml(section.description || section.part_lead)) || undefined,
             subTitle: (framed ? subTitle : stripHtml(section.sub_title)) || undefined,
@@ -227,6 +232,11 @@ export function gridParts(parts: PaperPart[], status: QuestionStatus[]): Questio
         const last = out[out.length - 1];
         if (last && !p.title) last.questions.push(...questions);
         else out.push({title: p.title || p.subTitle || p.groupTitle || `Phần ${roman(out.length + 1)}`, questions});
+    }
+    // SPT-193: a group whose cells all share one lock state says so ("Chưa mở" / "Đã khoá").
+    for (const g of out) {
+        const lock = g.questions[0]?.lock;
+        if (lock && g.questions.every(q => q.lock === lock)) g.badge = lock === 'locked' ? 'Đã khoá' : 'Chưa mở';
     }
     return out;
 }

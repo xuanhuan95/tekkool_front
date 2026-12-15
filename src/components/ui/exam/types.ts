@@ -6,6 +6,8 @@ export interface QuestionStatus {
     answered: boolean;
     /** "Xem lại sau" mark. */
     flagged?: boolean;
+    /** SPT-193 section lock: 'locked' = part already closed, 'not-open' = essay part not opened yet. Cell is dimmed and does nothing. */
+    lock?: 'locked' | 'not-open';
 }
 
 /** Đúng/Sai answer: statement key ('a'..'d') → true (Đ), false (S), null/absent (not answered). */
@@ -19,7 +21,8 @@ export function countTrueFalse(value: TrueFalseValue | null | undefined): number
 /** "Câu 5, đã làm, đánh dấu xem lại, đang xem" — the strip/grid cell's accessible name. */
 export function questionCellLabel(q: QuestionStatus, current: boolean): string {
     return ['Câu ' + (q.label ?? q.number), q.answered ? 'đã làm' : 'chưa làm',
-        q.flagged ? 'đánh dấu xem lại' : '', current ? 'đang xem' : ''].filter(Boolean).join(', ');
+        q.flagged ? 'đánh dấu xem lại' : '', q.lock === 'locked' ? 'đã khoá' : q.lock === 'not-open' ? 'chưa mở' : '',
+        current ? 'đang xem' : ''].filter(Boolean).join(', ');
 }
 
 /** 2280 s → "38:00"; 90 min → "90:00" (minutes are not wrapped into hours, like the canvas clock). */
