@@ -85,7 +85,7 @@ const columns: Column<Pkg>[] = [
 | `ExamSection` | `id`, `title`, `note` | Một phần (I–IV) |
 | `QuestionBlock` | `kind` choice · truefalse · short · essay, `number`, `prompt`, `value`, `onChange`, `flagged`, `onToggleFlag`, `disabled`; choice: `options`; truefalse: `statements`; essay: `editor` | Chỉ hiển thị — màn giữ đáp án, tự lưu, nộp. Đ/S: bấm lại ý đã chọn = xoá lựa chọn; trắc nghiệm không bỏ chọn được. |
 | `QuestionNumberStrip`, `QuestionGrid` | `questions` (QuestionStatus), `current`, `onJump`, `onOpenAll`; `parts` (`badge` «Đã khoá»/«Chưa mở»), `showHeading`, `footer`, `plainCount`; ô `lock` không bấm được (SPT-193) | Dải số câu (điện thoại) và lưới "Đi tới câu" (sheet / cột phải web; thân lưới tự cuộn và giữ ô câu đang xem trong vùng thấy, `footer` luôn thấy). Màn làm bài tạo `parts` bằng `gridParts` (`pages/exam/paper.ts`): mỗi Phần một nhóm; đề rút ngân hàng có khung gửi mỗi khối một section, section không có tiêu đề nối vào nhóm trước (SPT-186) |
-| `ExamEnd`, `AutosaveNote` | `answered`, `total`, `flagged`, `savedAt`, `saving`, `offline`, `saveError`, `onSubmit`, `disabled` | Khối "Hết đề" + dòng "Đã lưu tự động lúc…" / "Đang lưu…" / "Mất kết nối" |
+| `ExamEnd`, `AutosaveNote` | `answered`, `total`, `flagged`, `savedAt`, `saving`, `offline`, `saveError`, `errorMessage`, `onSubmit`, `disabled` | Khối "Hết đề" + dòng "Đã lưu tự động lúc…" / "Đang lưu…" / "Mất kết nối" |
 | Hàm: `formatClock`, `countTrueFalse`, `countWords`, `WARN_SECONDS` | | |
 
 Cách các component này được nối với API: [lam-bai.md](lam-bai.md).
