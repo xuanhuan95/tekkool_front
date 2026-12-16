@@ -138,7 +138,10 @@ describe('exam mode on', () => {
         renderRoom();
         await screen.findByText('Câu hỏi Q1');
         fireEvent.click(screen.getByRole('radio'));
-        await screen.findByText('Phần này đã khoá.');
+        const note = await screen.findByRole('status');
+        await vi.waitFor(() => expect(note.textContent).toContain('Phần này đã khoá.'));
+        expect(note.textContent).not.toContain('Kiểm tra mạng');
+        expect(screen.queryByRole('alert')).toBeNull();
         expect(post.mock.calls.filter(c => String(c[0]).startsWith('exam/submit'))).toHaveLength(0);
         expect(screen.queryByText('Hết giờ làm bài')).toBeNull();
     });

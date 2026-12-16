@@ -445,6 +445,20 @@
 .chip-flag { width: 8px; height: 8px; border-radius: 999px; background: var(--vt-sun); border: 1px solid var(--vt-sun-ink); }
 .locked-note { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--vt-muted); margin: 0; }
 .locked-note svg { flex-shrink: 0; margin-top: 2px; }
+.qnav .vt-btn:disabled { background: var(--vt-card); border-color: var(--vt-ink); color: var(--vt-ink); opacity: .45; }
+/* Shared reading text label (App.css has an older italic grey one) */
+.vt-exam-paper--one .passage-label { font-size: 13px; font-weight: 600; font-style: normal; color: var(--vt-muted); margin: 12px 0 6px; }
+.vt-q--one .vt-tf-text b { font-weight: 400; }
+.vt-q--one .vt-short { max-width: 360px; }
+/* Confirm dialogs of the mode: 460px on web, two equal buttons on a phone, focus ring on the default button, 16px under the lead */
+.vt-modal.vt-modal--mode { max-width: 460px; }
+.vt-modal--mode .vt-btn:focus { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
+.vt-modal--mode .vt-modal-body > p + .vt-submit-rows { margin-top: 14px; }
+.vt-modal--mode .vt-submit-warn { margin-top: 8px; }
+@media (max-width: 1023px) {
+    .vt-modal--mode .vt-modal-footer .vt-btn { flex: 1 1 0; }
+    .vt-q--one .hs-aimgs-actions .vt-btn { width: 100%; }
+}
 @media (min-width: 1024px) {
     .qpos-part { font-size: 28px; }
     .qnav { position: static; background: none; border: 0; border-top: 1.5px solid var(--vt-line-soft); padding: 16px 0 0; gap: 12px; }

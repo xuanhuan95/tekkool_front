@@ -22,6 +22,8 @@ interface BaseProps {
     /** DOM id used by the strip/grid to scroll here. Default `cau-<number>`. */
     id?: string;
     className?: string;
+    /** Exam mode 2027 (one question per page): no "đã trả lời x / y ý" line and no "Bài làm của bạn" label. */
+    single?: boolean;
 }
 
 export interface ChoiceOption { key: string; content: ReactNode }
@@ -52,6 +54,8 @@ export interface ShortQuestionProps extends BaseProps {
     /** "Kết quả (đơn vị: giờ)". */
     label?: string;
     hint?: ReactNode;
+    /** Default "Nhập kết quả". */
+    placeholder?: string;
 }
 
 export interface EssayQuestionProps extends BaseProps {
@@ -125,13 +129,13 @@ function TrueFalseAnswer({number, statements, value, onChange, disabled}: TrueFa
     </div>;
 }
 
-function ShortAnswer({value, onChange, disabled, label = 'Kết quả',
+function ShortAnswer({value, onChange, disabled, label = 'Kết quả', placeholder = 'Nhập kết quả',
                       hint = 'Chỉ ghi kết quả, ví dụ: 2,5 hoặc -3'}: ShortQuestionProps) {
     const id = useId();
     return <div className='vt-short'>
         <label htmlFor={id} className='vt-field-label'>{label}</label>
         <input id={id} type='text' inputMode='decimal' autoComplete='off' spellCheck={false}
-               className='vt-input vt-input--lg' placeholder='Nhập kết quả'
+               className='vt-input vt-input--lg' placeholder={placeholder}
                aria-describedby={hint ? id + '-hint' : undefined}
                value={value} disabled={disabled} onChange={e => onChange(e.target.value)}/>
         {hint && <span id={id + '-hint'} className='vt-field-hint'>{hint}</span>}
@@ -150,11 +154,11 @@ function ClusterAnswer({number, items, onChange, disabled}: ClusterQuestionProps
     </div>;
 }
 
-function EssayAnswer({value, onChange, disabled, editor, onAttach, extra}: EssayQuestionProps) {
+function EssayAnswer({value, onChange, disabled, editor, onAttach, extra, single}: EssayQuestionProps) {
     const id = useId();
     const words = countWords(value);
     return <div className='vt-essay'>
-        <label htmlFor={editor ? undefined : id} className='vt-field-label'>Bài làm của bạn</label>
+        {!single && <label htmlFor={editor ? undefined : id} className='vt-field-label'>Bài làm của bạn</label>}
         {editor ?? <div className='vt-essay-box'>
             <textarea id={id} className='vt-essay-text' value={value} disabled={disabled}
                       aria-describedby={id + '-count'} onChange={e => onChange(e.target.value)}/>
@@ -174,15 +178,15 @@ function EssayAnswer({value, onChange, disabled, editor, onAttach, extra}: Essay
  * short (one-line result), essay (graded by the teacher).
  */
 export default function QuestionBlock(props: QuestionBlockProps) {
-    const {number, prompt, title, flagged, onToggleFlag, disabled, id, className} = props;
+    const {number, prompt, title, flagged, onToggleFlag, disabled, id, className, single} = props;
     const titleId = useId();
 
-    const sub = props.kind === 'truefalse'
+    const sub = single ? null : props.kind === 'truefalse'
         ? `đã trả lời ${countTrueFalse(props.value)} / ${props.statements.length} ý`
         : props.kind === 'cluster'
             ? `đã trả lời ${props.items.filter(it => it.value.trim()).length} / ${props.items.length} ý` : null;
 
-    return <div id={id ?? 'cau-' + number} role='group' aria-labelledby={titleId} className={cx('vt-q', className)}>
+    return <div id={id ?? 'cau-' + number} role='group' aria-labelledby={titleId} className={cx('vt-q', single && 'vt-q--one', className)}>
         <div className='vt-q-head'>
             <span className='vt-q-titlewrap'>
                 <h3 id={titleId} className='vt-q-title'>{title ?? 'Câu ' + number}</h3>

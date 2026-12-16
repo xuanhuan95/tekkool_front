@@ -17,13 +17,15 @@ type QuestionViewProps = {
     /** Raw writes + debounce for the autosave queue. */
     onWrite: (writes: RawAnswers, delayMs: number) => void;
     textDelayMs: number;
+    /** Exam mode 2027: score shown as "0,25 điểm", short answer labelled "Đáp án", images as one "Tải ảnh lên". */
+    single?: boolean;
 };
 
 /** Plain text stays a string (QuestionBlock lays short options 4 in a row); HTML/KaTeX/images go through SafeHtml. */
 const content = (html: string) => /[<&]/.test(html) ? renderHTML(html) : html;
 
 /** Maps one paper question onto the kit's QuestionBlock (4 SPT kinds). */
-function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, onWrite, textDelayMs}: QuestionViewProps) {
+function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, onWrite, textDelayMs, single}: QuestionViewProps) {
     const common = {
         number: q.label,
         id: 'cau-' + q.number,
@@ -31,8 +33,11 @@ function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, on
         disabled,
         onToggleFlag: () => onToggleFlag(q.number),
         prompt: <>{renderHTML(q.prompt)}</>,
-        title: q.showPoints && q.maxScore !== null
-            ? <>Câu {q.label} <small className='vt-q-pts'>{formatDecimal(q.maxScore)}đ</small></> : undefined,
+        single,
+        title: single
+            ? q.maxScore !== null ? <>Câu {q.label} <small className='vt-q-pts'>{q.kind === 'truefalse' ? 'tối đa ' : ''}{formatDecimal(q.maxScore)} điểm</small></> : undefined
+            : q.showPoints && q.maxScore !== null
+                ? <>Câu {q.label} <small className='vt-q-pts'>{formatDecimal(q.maxScore)}đ</small></> : undefined,
     };
     const id = q.questionIds[0];
 
@@ -58,19 +63,19 @@ function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, on
                               }}/>;
     }
     if (q.kind === 'short') {
-        return <QuestionBlock kind='short' {...common} value={textValue(q, answers)}
+        return <QuestionBlock kind='short' {...common} {...(single ? {label: 'Đáp án', placeholder: ''} : {})} value={textValue(q, answers)}
                               onChange={text => onWrite({[id]: text}, textDelayMs)}/>;
     }
     const raw = answers[id] || '';
     return <QuestionBlock kind='essay' {...common}
-                          title={q.maxScore !== null ? `Câu ${q.label} · ${formatDecimal(q.maxScore)} điểm` : undefined}
+                          title={single ? common.title : q.maxScore !== null ? `Câu ${q.label} · ${formatDecimal(q.maxScore)} điểm` : undefined}
                           value={raw} onChange={() => {}}
                           editor={disabled
                               ? <div className='tt-editor'><div className='ProseMirror'>{renderHTML(raw)}</div></div>
                               : <Editor text={raw} placeholder='Viết bài làm của bạn…' variant='student'
                                         onChange={html => onWrite({[id]: html}, textDelayMs)}/>}
                           extra={<AnswerImages questionId={id} initial={(q.raw as {markedImages?: string[]}).markedImages || []}
-                                               disabled={disabled}/>}/>;
+                                               disabled={disabled} single={single}/>}/>;
 }
 
 export default memo(QuestionView);

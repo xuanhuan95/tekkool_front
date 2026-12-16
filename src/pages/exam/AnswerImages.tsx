@@ -58,8 +58,9 @@ export function AnswerImageThumbs({ids, onRemove, busyId, marks}: {ids: string[]
  * Each photo is uploaded at once (`answer_image/upload/<question>`, 1 per call, ≤ 2 MB) — it does not go through the
  * text autosave. Phone: "Chụp ảnh" (camera) + "Chọn từ thư viện"; desktop: "Tải ảnh lên".
  */
-export default function AnswerImages({questionId, initial, disabled}: {questionId: string; initial: string[]; disabled: boolean}) {
-    const web = useMediaQuery(DESKTOP);
+export default function AnswerImages({questionId, initial, disabled, single}: {questionId: string; initial: string[]; disabled: boolean; single?: boolean}) {
+    // Exam mode 2027 (single): one "Tải ảnh lên" button on every width; on a phone the OS offers camera or gallery.
+    const web = useMediaQuery(DESKTOP) || !!single;
     const [ids, setIds] = useState<string[]>(initial);
     const [busy, setBusy] = useState(false);
     const [removing, setRemoving] = useState<string | null>(null);
@@ -102,6 +103,7 @@ export default function AnswerImages({questionId, initial, disabled}: {questionI
             <span className='hs-aimgs-title'>Ảnh bài làm</span>
             <span className='hs-meta vt-num' aria-label={`${ids.length} trên ${MAX_ANSWER_IMAGES} ảnh`}>{ids.length}/{MAX_ANSWER_IMAGES}</span>
         </div>
+        {single && !disabled && <p className='hs-meta'>Chụp hình vẽ hoặc phần viết tay nếu cần. Tối đa {MAX_ANSWER_IMAGES} ảnh.</p>}
         <AnswerImageThumbs ids={ids} busyId={removing} onRemove={disabled ? undefined : remove}/>
         {!disabled && <div className='hs-aimgs-actions'>
             {/* capture=environment opens the rear camera on phones; the library input has no capture so the OS offers the gallery */}

@@ -179,11 +179,11 @@ th[aria-sort] .vt-mg-sort { color: var(--vt-ink); font-weight: 600; }
 /* Cài đặt · Mô phỏng thi thật 2027 (SPT-193) */
 .vt-mode-card { max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
 .vt-mode-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.vt-mode-top { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.vt-mode-top { display: flex; flex-direction: column; gap: 6px; }
 .vt-mode-top > * { margin: 0; }
-.vt-mode-head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vt-mode-head-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .vt-mode-head-text > * { margin: 0; }
-.vt-mode-head .vt-switch-row > span { font-weight: 700; }
+.vt-mode-head .vt-switch-row > span { font-weight: 600; }
 .vt-mode-msg p + p { margin-top: 10px; }
 .vt-mode-list { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; border-top: 1.5px solid var(--vt-line-soft); padding: 14px 0 0; }
 .vt-mode-list li { display: grid; grid-template-columns: 1fr; gap: 2px; }

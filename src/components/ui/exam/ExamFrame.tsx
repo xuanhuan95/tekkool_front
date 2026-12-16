@@ -111,6 +111,8 @@ export interface AutosaveNoteProps {
     savedAt?: string | null;
     /** Last save failed for good (e.g. answer too long). */
     error?: boolean;
+    /** Why it failed, when the server said (e.g. "phần đã khoá"): shown instead of "Kiểm tra mạng". */
+    errorMessage?: string;
     /** A save is on its way. */
     saving?: boolean;
     /** Network lost: answers are kept on this device and retried. Wins over the others. */
@@ -118,11 +120,11 @@ export interface AutosaveNoteProps {
 }
 
 /** "Đã lưu tự động lúc 20:41" with the green tick; "Đang lưu…"; red when offline or failed. */
-export function AutosaveNote({savedAt, error, saving, offline}: AutosaveNoteProps) {
+export function AutosaveNote({savedAt, error, errorMessage, saving, offline}: AutosaveNoteProps) {
     if (offline) return <span role='status' className='vt-saved vt-saved--error'><IconAlert size={14}/>
         Mất kết nối — đáp án được giữ trên máy, sẽ tự lưu khi có mạng.</span>;
     if (error) return <span role='status' className='vt-saved vt-saved--error'><IconAlert size={14}/>
-        Chưa lưu được. Kiểm tra mạng.</span>;
+        {errorMessage || 'Chưa lưu được. Kiểm tra mạng.'}</span>;
     if (saving) return <span role='status' className='vt-saved'>Đang lưu…</span>;
     if (!savedAt) return null;
     return <span role='status' className='vt-saved'><IconSaved/>Đã lưu tự động lúc {savedAt}</span>;

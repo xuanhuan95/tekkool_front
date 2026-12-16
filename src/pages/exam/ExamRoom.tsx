@@ -343,9 +343,9 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                                                         nextLabel={!next || next.kind === 'submit' ? 'Nộp bài'
                                                             : next.kind === 'open-essay' ? `Sang ${texts?.essay ?? 'phần tự luận'} →` : 'Câu sau →'}
                                                         saved={<AutosaveNote savedAt={savedAt} saving={saving} offline={offline}
-                                                                             error={saveStatus.state === 'error'}/>}>
+                                                                             error={saveStatus.state === 'error'} errorMessage={saveStatus.message}/>}>
             <QuestionView question={currentQ} answers={answers} flagged={flags.has(currentQ.number)} disabled={disabled}
-                          onToggleFlag={toggleFlag} onWrite={apply} textDelayMs={TEXT_DELAY_MS}/>
+                          single onToggleFlag={toggleFlag} onWrite={apply} textDelayMs={TEXT_DELAY_MS}/>
         </OneQuestion>}
 
         {!mode && paper.parts.map(part => <ExamSection key={part.id} id={part.id} title={part.title} group={part.groupTitle} lead={part.lead} sub={part.subTitle} framed={part.framed} score={part.partScore === undefined ? undefined : formatDecimal(part.partScore)}>
@@ -364,13 +364,13 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                  offline={offline} saveError={saveStatus.state === 'error'} disabled={locked}
                  submitting={submitting && !locked} onSubmit={openConfirm}/>}
 
-        {saveStatus.state === 'error' && saveStatus.message &&
+        {!mode && saveStatus.state === 'error' && saveStatus.message &&
             <p role='alert' className='vt-saved vt-saved--error'>{saveStatus.message}</p>}
 
         {showTop && !mode && <Button variant='secondary' className='vt-totop' aria-label='Lên đầu trang'
                             onClick={() => jump(1)}>Lên đầu</Button>}
 
-        <Modal open={sheet} onClose={() => setSheet(false)} title='Đi tới câu' placement='sheet' showClose
+        <Modal open={sheet} onClose={() => setSheet(false)} title='Đi tới câu' placement='sheet' mobileSheet={mode} showClose
                headEnd={mode ? <span className='vt-qgrid-count'>{answered} / {total}</span> : undefined}
                footer={mode ? undefined : <>
                    <Button variant='secondary' onClick={() => setSheet(false)}>Đóng</Button>

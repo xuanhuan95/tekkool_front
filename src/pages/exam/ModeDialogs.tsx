@@ -55,7 +55,7 @@ export function PartConfirmDialog({open, essay, objective, answered, total, unan
     const stayRef = useRef<HTMLButtonElement>(null);
     const cancel = loading ? undefined : onCancel;
     const done = objective[0].toUpperCase() + objective.slice(1);
-    return <Modal open={open} onClose={cancel} title={`Sang ${essay}?`} initialFocus={stayRef}
+    return <Modal open={open} onClose={cancel} title={`Sang ${essay}?`} initialFocus={stayRef} className='vt-modal--mode'
                   footer={<>
                       <Button ref={stayRef} variant='secondary' onClick={cancel} disabled={loading}>Ở lại kiểm tra</Button>
                       <Button variant='primary' loading={loading} onClick={onConfirm}>{error ? 'Thử lại' : `Sang ${essay}`}</Button>

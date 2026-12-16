@@ -32,7 +32,7 @@ export default function SubmitDialog({open, answered, total, unanswered, flagged
                                       onJump, labelOf, onCancel, onConfirm, mode}: SubmitDialogProps) {
     const cancelRef = useRef<HTMLButtonElement>(null);
     const cancel = submitting ? undefined : onCancel;
-    return <Modal open={open} onClose={cancel} title='Nộp bài?' initialFocus={cancelRef}
+    return <Modal open={open} onClose={cancel} title='Nộp bài?' initialFocus={cancelRef} className={mode ? 'vt-modal--mode' : undefined}
                   footer={<>
                       <Button ref={cancelRef} variant='secondary' onClick={cancel} disabled={submitting}>Làm tiếp</Button>
                       <Button variant='primary' loading={submitting} onClick={onConfirm}>
@@ -67,6 +67,6 @@ export default function SubmitDialog({open, answered, total, unanswered, flagged
         </div>
         {error
             ? <div role='alert' className='vt-submit-warn'><IconAlert size={16}/>{error}</div>
-            : <div className='vt-submit-warn'><IconWarn/>Sau khi nộp không sửa được bài làm.</div>}
+            : <div className='vt-submit-warn'>{mode ? <IconAlert size={16}/> : <IconWarn/>}Sau khi nộp không sửa được bài làm.</div>}
     </Modal>;
 }
