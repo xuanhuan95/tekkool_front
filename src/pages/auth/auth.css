@@ -61,9 +61,9 @@ a.vt-link:hover, .vt-link:hover { color: #000; }
 .otp-support dd { margin: 0; overflow-wrap: anywhere; }
 .otp-support .vt-link { display: inline; min-height: 0; font-weight: 600; }
 /* Turnstile box (300×65): takes no room until Cloudflare needs a tick. Not display:none: Chrome Android
-   never ran the check in a display:none container (SPT-194), so it stays laid out at 0 height. */
-.otp-turnstile { display: flex; justify-content: center; height: 0; overflow: hidden; }
-.otp-turnstile.is-shown { height: auto; overflow: visible; }
+   never ran the check in a display:none container (SPT-194), so it stays laid out, absolute 0×0 (out of flow, no gap slot). */
+.otp-turnstile { display: flex; justify-content: center; position: absolute; width: 0; height: 0; overflow: hidden; }
+.otp-turnstile.is-shown { position: static; width: auto; height: auto; overflow: visible; }
 /* Google sign-in (SPT-166). The real button is drawn by Google (40px tall — a brand exception to the 44px rule). */
 .vt-gbtn-box { display: flex; justify-content: center; min-height: 40px; }
 .vt-gbtn-box.busy, .vt-gbtn-box.off { opacity: .6; pointer-events: none; }
