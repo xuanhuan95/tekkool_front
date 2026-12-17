@@ -14,6 +14,17 @@ export const OFFLINE_TEXT = 'Không kết nối được. Kiểm tra mạng rồ
 export const EXPIRED_TEXT = 'Mã đã hết hạn. Bấm "Gửi mã mới" để nhận mã khác.';
 export const LIMIT_TEXT = 'Bạn đã yêu cầu quá nhiều mã. Hãy thử gửi lại sau ít phút. Mã đã gửi trước đó vẫn dùng được nếu còn hạn.';
 
+/**
+ * SPT-194: the Turnstile part of a start/resend body. No token in time (script blocked, slow network) is not an
+ * error: send `turnstile_unavailable` and BE applies its own small daily limit. `failed` still throws.
+ */
+export async function turnstileField(get: () => Promise<string>): Promise<{turnstile_token: string} | {turnstile_unavailable: true}> {
+    try { return {turnstile_token: await get()}; } catch (e) {
+        if (e instanceof TurnstileError && e.kind === 'unavailable') return {turnstile_unavailable: true};
+        throw e;
+    }
+}
+
 export function otpIssue(e: unknown, fallbackEmail = ''): OtpIssue {
     if (e instanceof TurnstileError) {
         return {kind: 'alert', text: e.kind === 'unavailable'
@@ -35,6 +46,7 @@ export function otpIssue(e: unknown, fallbackEmail = ''): OtpIssue {
         case 'otp_missing': return {kind: 'missing', text};
         case 'otp_wait': return {kind: 'wait', seconds: Math.max(1, Math.ceil(Number(o.retry_after) || 60))};
         case 'otp_limit': return {kind: 'alert', text: LIMIT_TEXT, noResend: true};
+        case 'otp_unverified_limit': return {kind: 'alert', text, noResend: true};   // BE text already points to "Đăng ký bằng Google"
         case 'otp_busy': return {kind: 'alert', text, noResend: true};
         default: break;   // turnstile_*: BE text is already the sentence we want
     }

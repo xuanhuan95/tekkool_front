@@ -25,18 +25,37 @@ async function mount() {
 }
 
 describe('Turnstile getToken wait limit (SPT-167)', () => {
-    it('no token in 12 s: rejects "unavailable", removes the dead widget and renders a new one', async () => {
+    it('no token in 30 s: removes the dead widget, retries once on a new one, then rejects "unavailable" (SPT-194)', async () => {
         const ref = await mount();
-        const p = ref.current!.getToken();
-        const out = p.catch((e: unknown) => e);
+        const out = ref.current!.getToken().catch((e: unknown) => e);
         await act(async () => { await vi.advanceTimersByTimeAsync(TOKEN_WAIT_MS - 1); });
         expect(api.remove).not.toHaveBeenCalled();
         await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+        expect(api.remove).toHaveBeenCalledWith('w1');
+        expect(api.execute).toHaveBeenLastCalledWith('w2');   // the automatic retry
+        await act(async () => { await vi.advanceTimersByTimeAsync(TOKEN_WAIT_MS); });
         const err = await out;
         expect(err).toBeInstanceOf(TurnstileError);
         expect((err as TurnstileError).kind).toBe('unavailable');
-        expect(api.remove).toHaveBeenCalledWith('w1');
-        expect(api.render).toHaveBeenCalledTimes(2);
+        expect(api.execute).toHaveBeenCalledTimes(2);
+        expect(api.render).toHaveBeenCalledTimes(3);
+    });
+
+    it('the retry can still win', async () => {
+        const ref = await mount();
+        const p = ref.current!.getToken();
+        await act(async () => { await vi.advanceTimersByTimeAsync(TOKEN_WAIT_MS); });
+        act(() => opts[1].callback('late'));
+        await expect(p).resolves.toBe('late');
+    });
+
+    it('Cloudflare "failed" is not retried', async () => {
+        const ref = await mount();
+        const out = ref.current!.getToken().catch((e: unknown) => e);
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        act(() => opts[0]['error-callback']());
+        expect(((await out) as TurnstileError).kind).toBe('failed');
+        expect(api.execute).toHaveBeenCalledTimes(1);
     });
 
     it('a token that arrives in time resolves and the clock is gone', async () => {
