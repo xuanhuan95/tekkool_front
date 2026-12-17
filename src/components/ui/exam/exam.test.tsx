@@ -240,7 +240,9 @@ describe('ExamHeader / ExamEnd', () => {
 
 describe('exam helpers', () => {
     it('formatClock', () => {
-        expect(formatClock(5400)).toBe('90:00');
+        expect(formatClock(5400)).toBe('01:30:00');
+        expect(formatClock(5533)).toBe('01:32:13');
+        expect(formatClock(3599)).toBe('59:59');
         expect(formatClock(2292)).toBe('38:12');
         expect(formatClock(59.9)).toBe('00:59');
         expect(formatClock(-3)).toBe('00:00');

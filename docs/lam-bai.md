@@ -2,7 +2,7 @@
 
 File: `src/pages/exam/` — `TakeExam.tsx` (mở đề, lỗi), `ExamRoom.tsx` (phòng thi), `paper.ts` (dựng đề, ánh xạ đáp án), `answerSaver.ts` (tự lưu), `useCountdown.ts`, `QuestionView.tsx`, `SubmitDialog.tsx`, `stripLabel.ts`. Gọi API: `src/queries/examSession.ts`. Component hiển thị: `src/components/ui/exam/` ([components.md](components.md)).
 
-Nguyên tắc: **cả đề trên một trang** (không có câu trước/câu sau), đồng hồ theo **server**, **không mất bài** khi mất mạng hay F5, **không nộp hai lần**, **không trừ lượt oan**.
+Nguyên tắc: **cả đề trên một trang** khi lượt không bật chế độ thi thật 2027 (xem mục «Mô phỏng thi thật 2027» cuối file), đồng hồ theo **server**, **không mất bài** khi mất mạng hay F5, **không nộp hai lần**, **không trừ lượt oan**.
 
 ## 1. Mở đề
 
@@ -78,3 +78,15 @@ TakeExam ──GET exam/during_test/<id>[?lam_lai=1]──► BE
 - **Ảnh bài làm** (tối đa 3 ảnh/câu, ≤ 2 MB): tải riêng, không qua autosave chữ. `exam/during_test` trả `markedImages` cho từng câu để F5 vẫn còn ảnh; sau khi nộp `exam/submission` trả `answers[].images`. Lỗi 409 (hết giờ / đủ 3 ảnh), 413 (ảnh quá lớn) hiện đúng câu tiếng Việt từ `error`.
 - Chưa làm (chờ anh chốt Q17–Q23): đánh dấu ✓/✗ trên ảnh khi chấm, bỏ trống tự động 0 điểm, xoay/phóng to nâng cao.
 
+
+
+## Mô phỏng thi thật 2027 (SPT-193)
+
+Admin bật ở `/manage/settings`. Chế độ **chốt theo lượt** (`during_test.exam_mode_2027`), đổi công tắc không ảnh hưởng lượt đang làm. Lượt không bật: phòng thi như cũ.
+
+- **Từng câu một** (`OneQuestion.tsx`): «Câu x / y», «← Câu trước / Câu sau →» (thanh cố định đáy trên 390), phím ←/→ (bỏ qua khi đang gõ hoặc có hộp mở), bảng số câu (sheet «Đi tới câu» trên 390), cờ «Xem lại sau». Câu thuộc ngữ liệu chung hiện lại ngữ liệu trên mỗi câu con.
+- **Vị trí**: lưu `vt-exam-pos:<examId>` (localStorage); F5 về đúng câu. Khoá do server quyết (`section_lock`), vị trí cũ không thắng khoá.
+- **Khoá phần** (chỉ đề có phần tự luận): đang ở khối trắc nghiệm, câu cuối bấm «Sang Phần …» → hộp xác nhận (mặc định «Ở lại kiểm tra») → `POST exam/open_essay/<id>` → khoá trắc nghiệm, nhảy câu tự luận đầu. Chỉ khoá sau khi server xác nhận; lỗi mạng giữ hộp và báo «Chưa chuyển được…». Hết giờ vẫn tự nộp cả bài.
+- **423** của `save_answer`/`answer_image/upload` (`section_locked`/`section_not_open`) **không phải hết giờ**: hiện thông báo, không tự nộp (409 mới là hết giờ).
+- **Hộp nộp** liệt kê câu chưa làm/gắn cờ (chip nhảy tới câu) của phần đang mở, ghi riêng số câu trống ở phần đã khoá.
+- Logic thuần ở `pages/exam/examMode.ts` (có test).

@@ -181,6 +181,17 @@ export type TestExam = {
     duration_min?: number | null;
     /** «Cho biết» boxes (HTML) of the drawn exam — shown sticky for the whole attempt. */
     shared_info?: string[];
+    /** SPT-193: the mode is fixed into the attempt when it opens (later switch changes do not touch it). */
+    exam_mode_2027?: boolean;
+    /** SPT-193: only when the attempt is in exam mode AND the paper has essay + non-essay parts; else null. */
+    section_lock?: SectionLock | null;
+};
+
+/** SPT-193 · `open_block` moves objective → essay once, never back. `essay_section_ids` = sections of the essay block. */
+export type SectionLock = {
+    open_block: 'objective' | 'essay';
+    essay_section_ids: string[];
+    essay_opened_at?: string | null;
 };
 
 /** Bank kind: `block` = passage blocks drawn per slot, `paper` = whole exams, one drawn per attempt. Fixed at creation. */

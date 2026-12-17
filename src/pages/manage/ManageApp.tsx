@@ -7,6 +7,7 @@ import AdminSubjects from './AdminSubjects';
 import Attempts from './Attempts';
 import ExamAttempts from './ExamAttempts';
 import Revenue from './Revenue';
+import Settings from './Settings';
 import Teachers from './Teachers';
 import Transactions from './Transactions';
 import StudentDetail from './StudentDetail';
@@ -38,6 +39,7 @@ export default function ManageApp() {
             <Route path='/manage/revenue' element={<Revenue/>}/>
             <Route path='/manage/users' element={<Users/>}/>
             <Route path='/manage/users/:id' element={<StudentDetail/>}/>
+            <Route path='/manage/settings' element={<Settings/>}/>
             <Route path='/manage/transactions' element={<Transactions/>}/>
             <Route path='*' element={<Navigate to='/manage/teachers' replace/>}/>
         </Routes>

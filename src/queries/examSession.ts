@@ -1,5 +1,5 @@
 import Api from '../services/api';
-import type {TestExam} from '../types/exam';
+import type {SectionLock, TestExam} from '../types/exam';
 import type {Submission} from '../types/submission';
 
 /*
@@ -29,6 +29,11 @@ export function saveAnswer(questionId: string, answer: string): Promise<unknown>
     return Api.post('exam/save_answer/' + questionId, {answer});
 }
 
+/** SPT-193 · one way: objective → essay block. Calling it again returns the same lock. */
+export function openEssay(examId: string): Promise<{section_lock: SectionLock}> {
+    return Api.post<{section_lock: SectionLock}>('exam/open_essay/' + examId);
+}
+
 export type SubmitResponse = Submission & {submitted?: boolean};
 
 /** Idempotent on BE: a second submit of the same attempt returns the first submission. */
@@ -39,3 +44,5 @@ export function submitExam(examId: string): Promise<SubmitResponse> {
 /** localStorage keys of one exam (unsaved answers mirror, "Xem lại sau" flags). */
 export const pendingKey = (examId: string) => 'vt-exam-pending:' + examId;
 export const flagsKey = (examId: string) => 'vt-exam-flags:' + examId;
+/** Question the student was on (exam mode 2027: F5 reopens it). Never decides what is locked: the server does. */
+export const positionKey = (examId: string) => 'vt-exam-pos:' + examId;

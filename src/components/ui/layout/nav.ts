@@ -51,6 +51,7 @@ export const ADMIN_NAV: NavItem[] = [
     {to: '/manage/attempts', label: 'Lượt thi', also: ['/manage/exams']},
     {to: '/manage/revenue', label: 'Doanh thu'},
     {to: '/manage/transactions', label: 'Giao dịch'},
+    {to: '/manage/settings', label: 'Cài đặt'},
 ];
 
 /** Teacher (spec-giao-vien §1, Q11): no Tổng quan screen; '/' is Môn & đề. */

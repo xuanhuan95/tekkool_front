@@ -527,3 +527,28 @@ export function useExamAttempts(examId: string, f: Partial<DayRange> & StatsPagi
         placeholderData: keepPreviousData,
     });
 }
+
+// ---------- System settings (SPT-193) ----------
+export interface ExamModeSetting {
+    enabled: boolean;
+    updated_at: string | null;
+    updated_by: {id: string; name: string} | null;
+}
+
+const EXAM_MODE_KEY = ['manage', 'settings', 'exam_mode_2027'];
+
+/** Admin only on the BE. One switch for the whole system; HS attempts keep the mode they started with. */
+export function useExamModeSetting() {
+    return useQuery({
+        queryKey: EXAM_MODE_KEY,
+        queryFn: () => Api.get<ExamModeSetting>('admin_settings/exam_mode_2027'),
+    });
+}
+
+export function useSetExamMode() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (enabled: boolean) => Api.post<ExamModeSetting>('admin_settings/set_exam_mode_2027', {enabled}),
+        onSuccess: data => { qc.setQueryData(EXAM_MODE_KEY, data); },
+    });
+}

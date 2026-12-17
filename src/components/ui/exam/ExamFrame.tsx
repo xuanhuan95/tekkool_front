@@ -111,6 +111,8 @@ export interface AutosaveNoteProps {
     savedAt?: string | null;
     /** Last save failed for good (e.g. answer too long). */
     error?: boolean;
+    /** Why it failed, when the server said (e.g. "phần đã khoá"): shown instead of "Kiểm tra mạng". */
+    errorMessage?: string;
     /** A save is on its way. */
     saving?: boolean;
     /** Network lost: answers are kept on this device and retried. Wins over the others. */
@@ -118,11 +120,11 @@ export interface AutosaveNoteProps {
 }
 
 /** "Đã lưu tự động lúc 20:41" with the green tick; "Đang lưu…"; red when offline or failed. */
-export function AutosaveNote({savedAt, error, saving, offline}: AutosaveNoteProps) {
+export function AutosaveNote({savedAt, error, errorMessage, saving, offline}: AutosaveNoteProps) {
     if (offline) return <span role='status' className='vt-saved vt-saved--error'><IconAlert size={14}/>
         Mất kết nối — đáp án được giữ trên máy, sẽ tự lưu khi có mạng.</span>;
     if (error) return <span role='status' className='vt-saved vt-saved--error'><IconAlert size={14}/>
-        Chưa lưu được. Kiểm tra mạng.</span>;
+        {errorMessage || 'Chưa lưu được. Kiểm tra mạng.'}</span>;
     if (saving) return <span role='status' className='vt-saved'>Đang lưu…</span>;
     if (!savedAt) return null;
     return <span role='status' className='vt-saved'><IconSaved/>Đã lưu tự động lúc {savedAt}</span>;
@@ -161,6 +163,8 @@ export function ExamEnd({answered, total, flagged = 0, savedAt, saveError, savin
 export interface ExamBannerProps {
     tone?: 'error' | 'warn';
     icon?: ReactNode;
+    /** A fixed notice, not an alert (SPT-193 lock banner): role=note, not announced as an alert. */
+    note?: boolean;
     children: ReactNode;
 }
 
@@ -168,8 +172,8 @@ export interface ExamBannerProps {
  * Full-width strip under the exam header (HS-LamBai-DangCuon): "Còn dưới 5 phút — bài sẽ tự nộp
  * khi hết giờ", "Mất kết nối…". role=alert so it is announced once when it appears.
  */
-export function ExamBanner({tone = 'error', icon, children}: ExamBannerProps) {
-    return <div role='alert' className={cx('vt-exam-banner', tone === 'warn' && 'vt-exam-banner--warn')}>
+export function ExamBanner({tone = 'error', icon, note, children}: ExamBannerProps) {
+    return <div role={note ? 'note' : 'alert'} className={cx('vt-exam-banner', tone === 'warn' && 'vt-exam-banner--warn')}>
         {icon ?? <IconAlert size={16}/>}<span>{children}</span>
     </div>;
 }
@@ -180,14 +184,16 @@ export interface ExamLayoutProps {
     children: ReactNode;
     /** Web only (≥1024px): sticky side column, usually a QuestionGrid card. */
     aside?: ReactNode;
+    /** One question per page (exam mode 2027): leaves room for the fixed Câu trước/sau bar on mobile. */
+    single?: boolean;
 }
 
 /** White exam page: sticky header on top, paper in the middle (max 820px), sticky grid on the right on web. */
-export function ExamLayout({header, children, aside}: ExamLayoutProps) {
+export function ExamLayout({header, children, aside, single}: ExamLayoutProps) {
     return <div className='vt-plain vt-exam'>
         {header}
         <div className='vt-exam-body'>
-            <main className='vt-exam-paper'>{children}</main>
+            <main className={single ? 'vt-exam-paper vt-exam-paper--one' : 'vt-exam-paper'}>{children}</main>
             {aside && <aside aria-label='Danh sách câu' className='vt-exam-aside'>{aside}</aside>}
         </div>
     </div>;

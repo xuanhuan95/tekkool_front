@@ -108,7 +108,7 @@
 .vt-qgrid-title { font-family: var(--vt-font-hand); font-weight: 700; font-size: 22px; line-height: 1.1; }
 .vt-qgrid-count { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .vt-qgrid-part { display: flex; flex-direction: column; gap: 8px; }
-.vt-qgrid-part-title { font-size: 12px; font-weight: 600; color: var(--vt-muted); }
+.vt-qgrid-part-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: var(--vt-muted); min-height: 22px; }
 .vt-qgrid-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .vt-qgrid-cells .vt-qcell { width: 100%; height: auto; aspect-ratio: 1; min-height: 44px; }
 .vt-qgrid-cells .vt-qcell::after { content: none; }
@@ -123,6 +123,7 @@
 .vt-qlegend .is-done { background: var(--vt-action); }
 .vt-qlegend .is-todo { background: var(--vt-card); border: 1.5px solid var(--vt-line-option); }
 .vt-qlegend .is-current { border: 2.5px solid var(--vt-ink); }
+.vt-qlegend .is-locked { background: var(--vt-action); opacity: .45; }
 .vt-qlegend .is-flag { width: 8px; height: 8px; border-radius: 999px; background: var(--vt-sun); border: 1px solid var(--vt-sun-ink); }
 
 /* ---------- Page body ---------- */
@@ -429,3 +430,47 @@
 .vt-exam-group-title { font-family: var(--vt-font-hand); font-weight: 700; font-size: 24px; margin: 0 0 8px; }
 .vt-exam-sub-title { margin: 8px 0 0; font-size: 15px; font-weight: 700; font-style: italic; }
 .vt-exam-part-line { margin: 0; font-family: var(--tk-font-title); font-size: 16px; line-height: 1.5; }
+
+/* ---------- Mô phỏng thi thật 2027 (SPT-193): one question at a time ---------- */
+.vt-qcell[aria-disabled='true'] { opacity: .45; cursor: not-allowed; }
+.qpos { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: var(--vt-border); }
+.qpos-part { font-family: var(--vt-font-hand); font-weight: 700; font-size: 22px; line-height: 1.1; margin: 0; }
+.qpos-n { font-size: 13px; font-weight: 600; color: var(--vt-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.passage-label { font-size: 13px; font-weight: 600; color: var(--vt-muted); margin: 12px 0 6px; }
+.qnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--vt-card); border-top: var(--vt-border); padding: 10px 16px 14px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; }
+.qnav .vt-btn { flex: 1 1 0; }
+.qnav-mid { display: none; font-size: 13px; color: var(--vt-muted); }
+.qnav-saved { padding-top: 4px; }
+.vt-exam-paper--one { padding: 16px 0 96px; }
+.chip-flag { width: 8px; height: 8px; border-radius: 999px; background: var(--vt-sun); border: 1px solid var(--vt-sun-ink); }
+.locked-note { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--vt-muted); margin: 0; }
+.locked-note svg { flex-shrink: 0; margin-top: 2px; }
+.qnav .vt-btn:disabled { background: var(--vt-card); border-color: var(--vt-ink); color: var(--vt-ink); opacity: .45; }
+/* Shared reading text label (App.css has an older italic grey one) */
+.vt-exam-paper--one .passage-label { font-size: 13px; font-weight: 600; font-style: normal; color: var(--vt-muted); margin: 0; line-height: 1.5; }
+.vt-exam-paper--one .passage { margin: 0; }
+.vt-exam-paper--one .passage p { line-height: 24px; }
+.vt-q--one .vt-tf-text b { font-weight: 400; }
+.vt-q--one .vt-short { max-width: 360px; }
+/* Confirm dialogs of the mode: 460px on web, two equal buttons on a phone, focus ring on the default button, 16px under the lead */
+.vt-modal.vt-modal--mode { max-width: 460px; }
+.vt-modal--mode .vt-btn:focus { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
+.vt-modal--mode .vt-modal-body > p + .vt-submit-rows { margin-top: 14px; }
+.vt-modal--mode .vt-modal-body > .vt-submit-rows:first-child { margin-top: 4px; }
+.vt-modal--mode .vt-submit-rows { color: var(--vt-ink); line-height: 1.5; }
+.vt-modal--mode .vt-submit-warn { margin-top: 16px; }
+.vt-modal--mode .vt-modal-body > p, .vt-modal--mode .vt-submit-hint { line-height: 1.5; }
+@media (max-width: 1023px) {
+    .vt-overlay:has(.vt-modal--mode) { padding: 16px; }
+    .vt-modal--mode { padding: 18px; }
+    .vt-modal--mode .vt-modal-footer .vt-btn { flex: 1 1 0; }
+    .vt-q--one .hs-aimgs-actions .vt-btn { width: 100%; }
+}
+@media (min-width: 1024px) {
+    .qpos-part { font-size: 28px; }
+    .qnav { position: static; background: none; border: 0; border-top: 1.5px solid var(--vt-line-soft); padding: 16px 0 0; gap: 12px; }
+    .qnav .vt-btn { flex: 0 0 auto; }
+    .qnav-mid { display: block; }
+    .qnav-saved { display: none; }
+    .vt-exam-paper--one { padding: 0; }
+}

@@ -27,6 +27,8 @@ export interface ModalProps {
     mobileSheet?: boolean;
     /** Show the × in the corner (sheets). */
     showClose?: boolean;
+    /** Small text beside the × (sheet "Đi tới câu": "20 / 25"). */
+    headEnd?: ReactNode;
     /** Element focused on open; defaults to the first focusable thing in the dialog. */
     initialFocus?: RefObject<HTMLElement | null>;
     className?: string;
@@ -39,7 +41,7 @@ export interface ModalProps {
  * restored to the opener on close, Esc closes, page behind does not scroll.
  */
 export default function Modal({open, onClose, title, children, footer, size = 'sm', placement = 'center',
-                               mobileSheet, showClose, initialFocus, className}: ModalProps) {
+                               mobileSheet, showClose, headEnd, initialFocus, className}: ModalProps) {
     const titleId = useId();
     const box = useRef<HTMLDivElement>(null);
     // Latest onClose without re-running the open effect (which would steal focus on every render).
@@ -78,6 +80,9 @@ export default function Modal({open, onClose, title, children, footer, size = 's
 
     if (!open) return null;
 
+    const close = showClose && onClose &&
+        <IconButton variant='outline' tipEnd label='Đóng' icon={<IconClose/>} onClick={onClose}/>;
+
     return createPortal(
         <div className={cx('vt-overlay', placement === 'sheet' && 'vt-overlay--sheet', mobileSheet && 'vt-overlay--msheet')}
              onMouseDown={e => { if (e.target === e.currentTarget) onClose?.(); }}>
@@ -85,8 +90,9 @@ export default function Modal({open, onClose, title, children, footer, size = 's
                  className={cx('vt-modal', size !== 'sm' && 'vt-modal--' + size, className)}>
                 <div className='vt-modal-head'>
                     <h2 id={titleId} className='vt-modal-title'>{title}</h2>
-                    {showClose && onClose &&
-                        <IconButton variant='outline' tipEnd label='Đóng' icon={<IconClose/>} onClick={onClose}/>}
+                    {headEnd !== undefined
+                        ? <span className='vt-modal-head-end'>{headEnd}{close}</span>
+                        : close}
                 </div>
                 {children !== undefined && <div className='vt-modal-body'>{children}</div>}
                 {footer && <div className='vt-modal-footer'>{footer}</div>}

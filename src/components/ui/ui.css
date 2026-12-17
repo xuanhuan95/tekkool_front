@@ -618,3 +618,5 @@ table:not([class]) :is(th, td) > p { margin: 0; }
   .ld-line path{stroke-dashoffset:0;opacity:1}
   .wv-hl{stroke-dasharray:none;opacity:.6}
 }
+
+.vt-modal-head-end { display: flex; align-items: center; gap: 12px; }

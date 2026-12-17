@@ -10,16 +10,20 @@ import type {QuestionStatus} from '../../components/ui';
 import {AutosaveNote} from '../../components/ui';
 import Passage from '../../components/Passage';
 import type {Question as LegacyQuestion} from '../exam-creation/Default';
-import {flagsKey, pendingKey, saveAnswer, submitExam} from '../../queries/examSession';
+import {flagsKey, openEssay, pendingKey, positionKey, saveAnswer, submitExam} from '../../queries/examSession';
 import type {SubmitResponse} from '../../queries/examSession';
 import type {ApiError} from '../../services/api';
-import type {TestExam} from '../../types/exam';
+import type {SectionLock, TestExam} from '../../types/exam';
+import {IconLock} from '../../components/ui/icons';
 import {AnswerSaver, clearMirror, isNetworkError, takeMirror} from './answerSaver';
 import type {SaverStatus} from './answerSaver';
 import {buildPaper, gridParts, initialAnswers, isAnswered} from './paper';
 import type {RawAnswers} from './paper';
 import QuestionView from './QuestionView';
+import OneQuestion from './OneQuestion';
 import SubmitDialog from './SubmitDialog';
+import {PartConfirmDialog} from './ModeDialogs';
+import {lockBanner, lockOf, lockTexts, nextStep, prevNumber, startNumber, timeLeftText} from './examMode';
 import {useCountdown} from './useCountdown';
 import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import {formatDecimal, withSubject} from '../../lib/format';
@@ -42,6 +46,24 @@ function writeFlags(examId: string, flags: Set<number> | null): void {
         else window.localStorage.removeItem(flagsKey(examId));
     } catch { /* private mode */ }
 }
+
+function readPosition(examId: string): number | null {
+    try {
+        const n = Number(window.localStorage.getItem(positionKey(examId)));
+        return Number.isInteger(n) && n > 0 ? n : null;
+    } catch {
+        return null;
+    }
+}
+
+function writePosition(examId: string, n: number | null): void {
+    try {
+        if (n === null) window.localStorage.removeItem(positionKey(examId));
+        else window.localStorage.setItem(positionKey(examId), String(n));
+    } catch { /* private mode */ }
+}
+
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 const hhmm = (d: Date | null) => d ? d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}) : null;
 
@@ -71,7 +93,13 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const [answers, setAnswers] = useState<RawAnswers>(() => ({...initialAnswers(exam), ...mirror}));
     const [flags, setFlags] = useState<Set<number>>(() => readFlags(examId));
     const [saveStatus, setSaveStatus] = useState<SaverStatus>({state: 'idle', pending: 0, savedAt: null});
-    const [current, setCurrent] = useState(1);
+    /** SPT-193: the mode and the lock come from the attempt (server), not from the current switch. */
+    const mode = !!exam.exam_mode_2027;
+    const [lock, setLock] = useState<SectionLock | null>(exam.section_lock ?? null);
+    const [current, setCurrent] = useState(() => mode ? startNumber(paper, exam.section_lock ?? null, readPosition(examId)) : 1);
+    const [partAsk, setPartAsk] = useState(false);
+    const [partBusy, setPartBusy] = useState(false);
+    const [partError, setPartError] = useState<string | null>(null);
     const [sheet, setSheet] = useState(false);
     const [confirm, setConfirm] = useState(false);
     const [exit, setExit] = useState(false);
@@ -142,6 +170,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         saver.stop();
         clearMirror(pendingKey(examId));
         writeFlags(examId, null);
+        writePosition(examId, null);
         queryClient.invalidateQueries({queryKey: ['payment', 'wallet']});
         queryClient.invalidateQueries({queryKey: ['exam']});
         queryClient.invalidateQueries({queryKey: ['submission']});
@@ -175,7 +204,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
 
     // Which question is in view (strip + grid highlight).
     useEffect(() => {
-        if (typeof IntersectionObserver === 'undefined') return;
+        if (mode || typeof IntersectionObserver === 'undefined') return;
         const io = new IntersectionObserver(entries => {
             const top = entries.filter(e => e.isIntersecting)
                 .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
@@ -183,7 +212,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         }, {rootMargin: '-200px 0px -55% 0px'});
         document.querySelectorAll('[id^="cau-"]').forEach(el => io.observe(el));
         return () => io.disconnect();
-    }, [paper]);
+    }, [paper, mode]);
 
     const apply = useCallback((writes: RawAnswers, delay: number) => {
         if (lockedRef.current || submittingRef.current || doneRef.current) return;
@@ -201,17 +230,29 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const jump = useCallback((n: number) => {
         setSheet(false);
         setConfirm(false);
+        setPartAsk(false);
+        if (mode) {
+            const target = paper.questions.find(q => q.number === n);
+            if (!target || lockOf(target, lock)) return;   // a locked / not yet open question does nothing
+            setCurrent(n);
+            writePosition(examId, n);
+            window.scrollTo?.({top: 0});
+            return;
+        }
         setCurrent(n);
         document.getElementById('cau-' + n)?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
-    }, []);
+    }, [mode, paper, lock, examId]);
 
     const status: QuestionStatus[] = paper.questions.map(q => ({
         number: q.number, label: q.label, answered: isAnswered(q, answers), flagged: flags.has(q.number),
+        lock: mode ? lockOf(q, lock) : undefined,
     }));
     const answered = status.filter(q => q.answered).length;
     const total = status.length;
-    const unanswered = status.filter(q => !q.answered).map(q => q.number);
-    const flagged = status.filter(q => q.flagged).length;
+    /** Exam mode: only what the student can still change counts in the dialogs. */
+    const open = status.filter(q => !q.lock);
+    const unanswered = open.filter(q => !q.answered).map(q => q.number);
+    const flagged = open.filter(q => q.flagged).length;
     const navParts = gridParts(paper.parts, status);
 
     const offline = saveStatus.state === 'offline';
@@ -220,22 +261,73 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const openConfirm = () => { setSubmitError(null); setConfirm(true); };
     const warn = secondsLeft !== null && secondsLeft > 0 && secondsLeft <= WARN_SECONDS;
     const disabled = locked || submitting;
+    const flaggedList = open.filter(q => q.flagged).map(q => q.number);
+    const texts = lock ? lockTexts(paper, lock, exam.subject?.name) : null;
+    const labelOf = (n: number) => paper.questions.find(q => q.number === n)?.label ?? n;
+    const currentQ = paper.questions.find(q => q.number === current) ?? paper.questions[0];
+    const currentPart = currentQ && paper.parts.find(p => p.questions.includes(currentQ));
+    const next = mode ? nextStep(paper, lock, current) : null;
+    const prev = mode ? prevNumber(paper, lock, current) : null;
+
+    /** "Sang Phần IV": the server closes the objective block first; the lock is shown only after it says yes. */
+    const moveToEssay = async () => {
+        if (partBusy) return;
+        setPartBusy(true);
+        setPartError(null);
+        try {
+            if (!await saver.flush(8000)) throw Object.assign(new Error('unsaved'), {code: 0});   // answers must be on the server before the block closes
+            const res = await openEssay(examId);
+            const first = paper.questions.find(q => !lockOf(q, res.section_lock));
+            setLock(res.section_lock);
+            setPartAsk(false);
+            if (first) { setCurrent(first.number); writePosition(examId, first.number); window.scrollTo?.({top: 0}); }
+        } catch (e) {
+            const err = e as ApiError;
+            if (err?.code === 409 && /expired/.test(String((err as {reason?: string}).reason))) { setPartAsk(false); submitRef.current(true); }
+            else setPartError(isNetworkError(e) ? 'Chưa chuyển được. Kiểm tra mạng rồi thử lại.' : err?.error || 'Chưa chuyển được. Thử lại.');
+        } finally {
+            setPartBusy(false);
+        }
+    };
+
+    const goNext = () => {
+        if (!next) return;
+        if (next.kind === 'go') jump(next.number);
+        else if (next.kind === 'open-essay') { setPartError(null); setPartAsk(true); }
+        else openConfirm();
+    };
+    const goPrev = () => { if (prev !== null) jump(prev); };
+
+    // ← / → move between questions, unless the student is typing or a dialog is open.
+    const dialogOpen = sheet || confirm || exit || partAsk || locked;
+    useEffect(() => {
+        if (!mode) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (dialogOpen || typing(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.key === 'ArrowRight') { if (next && next.kind === 'go') jump(next.number); }
+            else if (e.key === 'ArrowLeft') { if (prev !== null) jump(prev); }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [mode, dialogOpen, next, prev, jump]);
+
     const desktop = useMediaQuery(DESKTOP);   // desktop: the info block sticks inside the paper column only, not over the side grid
 
-    return <ExamLayout
+    return <ExamLayout single={mode}
         header={<ExamHeader title={withSubject(exam.subject?.name, exam.name) || 'Đề thi'} secondsLeft={secondsLeft} answered={answered} total={total}
                             onExit={() => setExit(true)} onSubmit={openConfirm} submitting={submitting && !locked}
                             strip={<>
                                 {warn && <ExamBanner>Còn dưới 5 phút — bài sẽ tự nộp khi hết giờ</ExamBanner>}
                                 {offline && <ExamBanner tone='warn'>
                                     Mất kết nối — đáp án được giữ trên máy và sẽ tự lưu khi có mạng.</ExamBanner>}
+                                {texts && lock && <ExamBanner tone='warn' note icon={<IconLock size={16}/>}>{lockBanner(texts, lock)}</ExamBanner>}
                                 <QuestionNumberStrip questions={status} current={current} onJump={jump}
                                                      onOpenAll={() => setSheet(true)}/>
                                 {!desktop && <ExamSharedInfo items={exam.shared_info}/>}
                             </>}/>}
         aside={<Card>
-            <QuestionGrid showHeading parts={navParts} current={current} onJump={jump}
-                          footer={<>
+            <QuestionGrid showHeading plainCount={mode} parts={navParts} current={current} onJump={jump}
+                          footer={mode ? undefined : <>
                               <AutosaveNote savedAt={savedAt} saving={saving} offline={offline}
                                             error={saveStatus.state === 'error'}/>
                               <Button variant='primary' block onClick={openConfirm} disabled={locked}>Nộp bài</Button>
@@ -246,7 +338,17 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
 
         {total === 0 && <p className='vt-q-note'>Đề này chưa có câu hỏi.</p>}
 
-        {paper.parts.map(part => <ExamSection key={part.id} id={part.id} title={part.title} group={part.groupTitle} lead={part.lead} sub={part.subTitle} framed={part.framed} score={part.partScore === undefined ? undefined : formatDecimal(part.partScore)}>
+        {mode && currentQ && currentPart && <OneQuestion part={currentPart} question={currentQ} total={total}
+                                                        canPrev={prev !== null} onPrev={goPrev} onNext={goNext}
+                                                        nextLabel={!next || next.kind === 'submit' ? 'Nộp bài'
+                                                            : next.kind === 'open-essay' ? `Sang ${texts?.essay ?? 'phần tự luận'} →` : 'Câu sau →'}
+                                                        saved={<AutosaveNote savedAt={savedAt} saving={saving} offline={offline}
+                                                                             error={saveStatus.state === 'error'} errorMessage={saveStatus.message}/>}>
+            <QuestionView question={currentQ} answers={answers} flagged={flags.has(currentQ.number)} disabled={disabled}
+                          single onToggleFlag={toggleFlag} onWrite={apply} textDelayMs={TEXT_DELAY_MS}/>
+        </OneQuestion>}
+
+        {!mode && paper.parts.map(part => <ExamSection key={part.id} id={part.id} title={part.title} group={part.groupTitle} lead={part.lead} sub={part.subTitle} framed={part.framed} score={part.partScore === undefined ? undefined : formatDecimal(part.partScore)}>
             {part.questions.map(q => <Fragment key={q.questionIds[0]}>
                 {/* Shared reading text: printed once, before the first question of its group.
                     Đúng/Sai already shows its stem as the question text. */}
@@ -258,29 +360,41 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
             </Fragment>)}
         </ExamSection>)}
 
-        <ExamEnd answered={answered} total={total} flagged={flagged} savedAt={savedAt} saving={saving}
+        {!mode && <ExamEnd answered={answered} total={total} flagged={flagged} savedAt={savedAt} saving={saving}
                  offline={offline} saveError={saveStatus.state === 'error'} disabled={locked}
-                 submitting={submitting && !locked} onSubmit={openConfirm}/>
+                 submitting={submitting && !locked} onSubmit={openConfirm}/>}
 
-        {saveStatus.state === 'error' && saveStatus.message &&
+        {!mode && saveStatus.state === 'error' && saveStatus.message &&
             <p role='alert' className='vt-saved vt-saved--error'>{saveStatus.message}</p>}
 
-        {showTop && <Button variant='secondary' className='vt-totop' aria-label='Lên đầu trang'
+        {showTop && !mode && <Button variant='secondary' className='vt-totop' aria-label='Lên đầu trang'
                             onClick={() => jump(1)}>Lên đầu</Button>}
 
-        <Modal open={sheet} onClose={() => setSheet(false)} title='Đi tới câu' placement='sheet' showClose
-               footer={<>
+        <Modal open={sheet} onClose={() => setSheet(false)} title='Đi tới câu' placement='sheet' mobileSheet={mode} showClose
+               headEnd={mode ? <span className='vt-qgrid-count'>{answered} / {total}</span> : undefined}
+               footer={mode ? undefined : <>
                    <Button variant='secondary' onClick={() => setSheet(false)}>Đóng</Button>
                    <Button variant='primary' onClick={() => { setSheet(false); openConfirm(); }}>Nộp bài</Button>
                </>}>
-            <p className='vt-submit-hint'>{answered} / {total} đã làm{flagged > 0 && ` · ${flagged} đánh dấu`} · bấm
-                số câu để cuộn tới câu đó trong đề</p>
+            {!mode && <p className='vt-submit-hint'>{answered} / {total} đã làm{flagged > 0 && ` · ${flagged} đánh dấu`} · bấm
+                số câu để cuộn tới câu đó trong đề</p>}
             <QuestionGrid parts={navParts} current={current} onJump={jump}/>
         </Modal>
 
         <SubmitDialog open={confirm && !locked} answered={answered} total={total} unanswered={unanswered}
-                      flagged={flagged} submitting={submitting} error={submitError} onJump={jump} labelOf={n => paper.questions.find(q => q.number === n)?.label ?? n}
+                      flagged={flagged} submitting={submitting} error={submitError} onJump={jump} labelOf={labelOf}
+                      mode={mode ? {
+                          timeLeft: secondsLeft === null ? null : timeLeftText(secondsLeft), flaggedList,
+                          locked: lock && lock.open_block === 'essay' && texts
+                              ? {objective: texts.objective, blank: status.filter(q => q.lock && !q.answered).map(q => q.number)} : null,
+                      } : undefined}
                       onCancel={() => setConfirm(false)} onConfirm={() => submit(false)}/>
+
+        {mode && texts && lock && <PartConfirmDialog open={partAsk && !locked} essay={texts.essay} objective={texts.objective}
+                                                     answered={status.filter(q => !q.lock && q.answered).length} total={open.length}
+                                                     unanswered={unanswered} flagged={flaggedList} loading={partBusy} error={partError}
+                                                     labelOf={labelOf} onJump={jump}
+                                                     onCancel={() => setPartAsk(false)} onConfirm={moveToEssay}/>}
 
         <ConfirmDialog open={exit} title='Rời phòng thi?' cancelLabel='Làm tiếp' confirmLabel='Rời đi'
                        message={saveStatus.pending > 0

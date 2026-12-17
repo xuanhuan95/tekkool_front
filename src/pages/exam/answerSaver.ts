@@ -176,6 +176,15 @@ export class AnswerSaver {
                 this.scheduleRetry();
                 return;
             }
+            // 423: the block is closed (or not open yet) — say so, it is not a network problem.
+            if (code === 423) {
+                if (this.entries.get(id)?.answer === answer) this.entries.delete(id);
+                this.emit({state: 'error', message: (e as ApiError).error || (
+                    (e as ApiError).reason === 'section_not_open' ? 'Chưa sang phần tự luận — chưa lưu được câu này.'
+                        : 'Phần trắc nghiệm đã khoá — không sửa được câu trả lời.')});
+                if (!this.entries.size) this.resolveWaiters();
+                return;
+            }
             // 400 (too long) and the like: retrying cannot help. Keep the answer locally, say so.
             if (this.entries.get(id)?.answer === answer) this.entries.delete(id);
             this.emit({state: 'error', message: (e as ApiError)?.error || 'Chưa lưu được câu trả lời.'});
