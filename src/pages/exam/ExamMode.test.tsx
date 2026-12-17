@@ -48,14 +48,46 @@ describe('exam mode on', () => {
         expect(window.localStorage.getItem(positionKey('E1'))).toBe('2');
     });
 
-    it('the not-yet-open essay cell does nothing', async () => {
+    it('SPT-196: the not-yet-open essay cell and its "Chưa mở" label open the same dialog as "Câu sau"; Hủy stays', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(BASE);
+        const post = vi.spyOn(Api, 'post').mockResolvedValue({});
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        const grid = within(document.querySelector<HTMLElement>('.vt-qgrid')!);
+        const cell = grid.getByRole('button', {name: /Câu 3, chưa làm, chưa mở/});
+        expect(cell.getAttribute('aria-disabled')).toBe('true');
+        expect(cell.getAttribute('title')).toContain('Làm Phần I trước');
+        fireEvent.click(cell);
+        await screen.findByText('Sang Phần II?');
+        fireEvent.click(screen.getByRole('button', {name: 'Ở lại kiểm tra'}));
+        await waitFor(() => expect(screen.queryByText('Sang Phần II?')).toBeNull());
+        fireEvent.click(grid.getByText('Chưa mở'));
+        await screen.findByText('Sang Phần II?');
+        expect(post).not.toHaveBeenCalled();
+        expect(screen.getByText('Câu 1 / 3')).toBeTruthy();
+    });
+
+    it('SPT-196: a closed part only explains (title); tapping its cell or label does nothing', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue({...BASE, section_lock: ESSAY_LOCK});
+        renderRoom();
+        await screen.findByText('Bài viết Q3');
+        const grid = within(document.querySelector<HTMLElement>('.vt-qgrid')!);
+        const cell = grid.getByRole('button', {name: /Câu 1, chưa làm, đã khoá/});
+        expect(cell.getAttribute('title')).toContain('Phần I đã khoá');
+        fireEvent.click(cell);
+        fireEvent.click(document.querySelector('.vt-qgrid .vt-badge')!);
+        expect(screen.queryByText('Sang Phần II?')).toBeNull();
+        expect(screen.getByText('Bài viết Q3')).toBeTruthy();
+    });
+
+    it('SPT-196: an open cell still jumps', async () => {
         vi.spyOn(Api, 'get').mockResolvedValue(BASE);
         renderRoom();
         await screen.findByText('Câu hỏi Q1');
-        const cell = within(document.querySelector<HTMLElement>('.vt-qgrid')!).getByRole('button', {name: /Câu 3, chưa làm, chưa mở/});
-        expect(cell.getAttribute('aria-disabled')).toBe('true');
+        const cell = within(document.querySelector<HTMLElement>('.vt-qgrid')!).getByRole('button', {name: /^Câu 2,/});
+        expect(cell.getAttribute('title')).toBeNull();
         fireEvent.click(cell);
-        expect(screen.getByText('Câu 1 / 3')).toBeTruthy();
+        await screen.findByText('Câu hỏi Q2');
     });
 
     it('arrow keys move between questions, but not while typing', async () => {

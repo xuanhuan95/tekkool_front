@@ -8,13 +8,20 @@ import {cx} from '../cx';
 import {questionCellLabel} from './types';
 import type {QuestionStatus} from './types';
 
-function Cell({q, current, onJump}: {q: QuestionStatus; current: boolean; onJump: (n: number) => void}) {
+/** SPT-196: hover text (`hint`) and what a tap does (`press`) for a question the lock keeps shut. */
+export interface LockUi {
+    hint: (lock: 'locked' | 'not-open') => string;
+    press: (lock: 'locked' | 'not-open') => void;
+}
+
+function Cell({q, current, onJump, lockUi}: {q: QuestionStatus; current: boolean; onJump: (n: number) => void; lockUi?: LockUi}) {
     return <button type='button' data-q={q.number}
                    className={cx('vt-qcell', q.answered && 'vt-qcell--done')}
                    aria-current={current ? 'true' : undefined}
                    aria-disabled={q.lock ? 'true' : undefined}
                    aria-label={questionCellLabel(q, current)}
-                   onClick={() => { if (!q.lock) onJump(q.number); }}>
+                   title={q.lock ? lockUi?.hint(q.lock) : undefined}
+                   onClick={() => { if (!q.lock) onJump(q.number); else lockUi?.press(q.lock); }}>
         {q.label ?? q.number}
         {q.flagged && <span aria-hidden='true' className='vt-qcell-flag'/>}
     </button>;
@@ -28,6 +35,7 @@ export interface QuestionNumberStripProps {
     onJump: (number: number) => void;
     /** "Tất cả câu" — opens the "Đi tới câu" sheet. */
     onOpenAll?: () => void;
+    lockUi?: LockUi;
     className?: string;
 }
 
@@ -37,7 +45,7 @@ export interface QuestionNumberStripProps {
  * Keeps the current cell scrolled into view (strip only, never the page).
  * Hidden on web (≥1024px), where QuestionGrid sits in the sticky side column.
  */
-export function QuestionNumberStrip({questions, current, onJump, onOpenAll, className}: QuestionNumberStripProps) {
+export function QuestionNumberStrip({questions, current, onJump, onOpenAll, lockUi, className}: QuestionNumberStripProps) {
     const row = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -54,7 +62,7 @@ export function QuestionNumberStrip({questions, current, onJump, onOpenAll, clas
         {/* Keyboard focus: scroll the cell fully clear of the strip edge and the "Tất cả câu" button (scroll-padding). */}
         <div ref={row} className='vt-strip-cells'
              onFocus={e => e.target.matches(':focus-visible') && e.target.scrollIntoView({block: 'nearest', inline: 'nearest'})}>
-            {questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump}/>)}
+            {questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump} lockUi={lockUi}/>)}
         </div>
         {onOpenAll && <Button variant='secondary' className='vt-strip-all' icon={<IconGrid/>}
                               aria-haspopup='dialog' onClick={onOpenAll}>Tất cả câu</Button>}
@@ -78,11 +86,12 @@ export interface QuestionGridProps {
     plainCount?: boolean;
     /** Under the legend: e.g. "Đã làm 11 / 23" + Nộp bài. */
     footer?: ReactNode;
+    lockUi?: LockUi;
     className?: string;
 }
 
 /** Grid of question cells grouped by part, with the colour legend (web side column and phone sheet). */
-export function QuestionGrid({parts, current, onJump, showHeading, plainCount, footer, className}: QuestionGridProps) {
+export function QuestionGrid({parts, current, onJump, showHeading, plainCount, footer, lockUi, className}: QuestionGridProps) {
     const body = useRef<HTMLDivElement>(null);
 
     // Web side column: the body scrolls on its own — keep the current cell in view (body only, never the page).
@@ -107,9 +116,10 @@ export function QuestionGrid({parts, current, onJump, showHeading, plainCount, f
         {/* Body scrolls on its own in the web side column, so the footer (Nộp bài) is always visible. */}
         <div ref={body} className='vt-qgrid-body'>
             {parts.map((p, i) => <div key={i} className='vt-qgrid-part' role='group' aria-label={p.title}>
-                <span className='vt-qgrid-part-title' aria-hidden='true'>{p.title}{p.badge && <Badge tone='draft'>{p.badge}</Badge>}</span>
+                <span className='vt-qgrid-part-title' aria-hidden='true'>{p.title}{p.badge && <span title={lockUi?.hint(p.questions[0].lock!)}
+                                                                                    onClick={() => lockUi?.press(p.questions[0].lock!)}><Badge tone='draft'>{p.badge}</Badge></span>}</span>
                 <div className='vt-qgrid-cells'>
-                    {p.questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump}/>)}
+                    {p.questions.map(q => <Cell key={q.number} q={q} current={q.number === current} onJump={onJump} lockUi={lockUi}/>)}
                 </div>
             </div>)}
             <div className='vt-qlegend' aria-hidden='true'>
