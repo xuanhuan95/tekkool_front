@@ -447,15 +447,22 @@
 .locked-note svg { flex-shrink: 0; margin-top: 2px; }
 .qnav .vt-btn:disabled { background: var(--vt-card); border-color: var(--vt-ink); color: var(--vt-ink); opacity: .45; }
 /* Shared reading text label (App.css has an older italic grey one) */
-.vt-exam-paper--one .passage-label { font-size: 13px; font-weight: 600; font-style: normal; color: var(--vt-muted); margin: 12px 0 6px; }
+.vt-exam-paper--one .passage-label { font-size: 13px; font-weight: 600; font-style: normal; color: var(--vt-muted); margin: 0; line-height: 1.5; }
+.vt-exam-paper--one .passage { margin: 0; }
+.vt-exam-paper--one .passage p { line-height: 24px; }
 .vt-q--one .vt-tf-text b { font-weight: 400; }
 .vt-q--one .vt-short { max-width: 360px; }
 /* Confirm dialogs of the mode: 460px on web, two equal buttons on a phone, focus ring on the default button, 16px under the lead */
 .vt-modal.vt-modal--mode { max-width: 460px; }
 .vt-modal--mode .vt-btn:focus { outline: var(--vt-focus-ring); outline-offset: var(--vt-focus-gap); }
 .vt-modal--mode .vt-modal-body > p + .vt-submit-rows { margin-top: 14px; }
-.vt-modal--mode .vt-submit-warn { margin-top: 8px; }
+.vt-modal--mode .vt-modal-body > .vt-submit-rows:first-child { margin-top: 4px; }
+.vt-modal--mode .vt-submit-rows { color: var(--vt-ink); line-height: 1.5; }
+.vt-modal--mode .vt-submit-warn { margin-top: 16px; }
+.vt-modal--mode .vt-modal-body > p, .vt-modal--mode .vt-submit-hint { line-height: 1.5; }
 @media (max-width: 1023px) {
+    .vt-overlay:has(.vt-modal--mode) { padding: 16px; }
+    .vt-modal--mode { padding: 18px; }
     .vt-modal--mode .vt-modal-footer .vt-btn { flex: 1 1 0; }
     .vt-q--one .hs-aimgs-actions .vt-btn { width: 100%; }
 }
