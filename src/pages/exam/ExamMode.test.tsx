@@ -168,3 +168,22 @@ describe('exam mode off', () => {
         expect(screen.queryByRole('button', {name: 'Câu sau →'})).toBeNull();
     });
 });
+
+describe('SPT-195: moving inside one reading text', () => {
+    const pq = (id: string, pid?: string) => ({...mc(id), data: {...mc(id).data, ...(pid ? {passage: '<p>Ngữ liệu</p>', passageId: pid} : {})}});
+    const EXAM: TestExam = {...BASE, sections: [{id: 'S1', name: 'Phần I. Đọc hiểu', questions: [pq('Q1', 'P'), pq('Q2', 'P'), pq('Q3')]}], section_lock: undefined};
+
+    it('same text: no scroll to top; other text: scroll to top', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue(EXAM);
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        const passage = document.querySelector('.passage');
+        fireEvent.click(screen.getByRole('button', {name: 'Câu sau →'}));
+        await screen.findByText('Câu hỏi Q2');
+        expect(window.scrollTo).not.toHaveBeenCalled();
+        expect(document.querySelector('.passage')).toBe(passage);   // same DOM node, not re-mounted
+        fireEvent.click(screen.getByRole('button', {name: 'Câu sau →'}));
+        await screen.findByText('Câu hỏi Q3');
+        expect(window.scrollTo).toHaveBeenCalledWith({top: 0});
+    });
+});
