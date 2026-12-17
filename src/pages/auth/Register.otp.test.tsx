@@ -11,6 +11,7 @@ vi.mock('../../components/Turnstile', async () => {
     return {Turnstile, TurnstileError};
 });
 
+import {TurnstileError} from '../../components/Turnstile';
 import Register from './Register';
 import {useAuthStore} from '../../stores/authStore';
 import {renderAt, routeApi} from '../hs/testUtils';
@@ -168,6 +169,39 @@ describe('Register by email code (SPT-167)', () => {
         fireEvent.click(await screen.findByRole('button', {name: 'Gửi lại mã'}));
         expect(await screen.findByRole('alert')).toHaveTextContent('Bạn đã yêu cầu quá nhiều mã.');
         expect(reset).toHaveBeenCalledTimes(1);
+    });
+
+    it('SPT-194: no token in time → start is sent with turnstile_unavailable and no token, then step 3', async () => {
+        getToken.mockRejectedValueOnce(new TurnstileError('unavailable'));
+        await toStep3();
+        expect(post).toHaveBeenCalledWith('user/register_start', {
+            email: 'a@b.vn', password: '12345678', name: 'Minh Anh', exam_subjects: ['a', 'b', 'c'], turnstile_unavailable: true});
+    });
+
+    it('SPT-194: 429 otp_unverified_limit → BE text (points to Google) in the alert, no step change', async () => {
+        getToken.mockRejectedValueOnce(new TurnstileError('unavailable'));
+        await toStep2();
+        post.mockRejectedValueOnce(fail(429, 'otp_unverified_limit'));
+        send();
+        expect(await screen.findByRole('alert')).toHaveTextContent('BE: otp_unverified_limit');
+        expect(screen.queryByText('Xác nhận email')).toBeNull();
+    });
+
+    it('SPT-194: Cloudflare refused the token (failed) → alert, no request', async () => {
+        getToken.mockRejectedValueOnce(new TurnstileError('failed'));
+        await toStep2();
+        send();
+        expect(await screen.findByRole('alert')).toHaveTextContent('Xác minh không thành công');
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('SPT-194: resend with no token sends {turnstile_unavailable: true}', async () => {
+        window.sessionStorage.setItem('registerOtp', JSON.stringify({email: 'a@b.vn', resendAt: Date.now() - 1000, expiresAt: Date.now() + 200_000}));
+        mount();
+        getToken.mockRejectedValueOnce(new TurnstileError('unavailable'));
+        post.mockResolvedValueOnce(START_OK);
+        fireEvent.click(await screen.findByRole('button', {name: 'Gửi lại mã'}));
+        await waitFor(() => expect(post).toHaveBeenCalledWith('user/register_resend', {turnstile_unavailable: true}));
     });
 
     it('step 3 busy (mail cap) → alert and no "Gửi lại mã" line, like rate-limited', async () => {

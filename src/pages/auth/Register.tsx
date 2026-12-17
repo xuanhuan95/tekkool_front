@@ -14,7 +14,7 @@ import {SubjectPicker} from '../hs/SubjectPicker';
 import {pickStatus} from '../hs/subjects';
 import {homeFor, MIN_PASSWORD, validateRegister} from './authLogic';
 import type {LoginResult, RegisterErrors, RegisterForm} from './authLogic';
-import {OFFLINE_TEXT, clearPending, loadPending, otpIssue, savePending} from './registerOtp';
+import {OFFLINE_TEXT, clearPending, loadPending, otpIssue, savePending, turnstileField} from './registerOtp';
 import type {OtpPending} from './registerOtp';
 import RegisterCode, {RegisterBlocked} from './RegisterCode';
 import AuthFrame from './AuthFrame';
@@ -66,9 +66,9 @@ export default function Register() {
         setErr(null);
         const email = form.email.trim();
         try {
-            const token = await turnstile.current!.getToken(waiting => setSending(!waiting));   // box shown: plain button until the person ticks it
+            const check = await turnstileField(() => turnstile.current!.getToken(waiting => setSending(!waiting)));   // box shown: plain button until the person ticks it
             const r = await Api.post<{email: string; expires_in: number; resend_in: number}>('user/register_start',
-                {email, password: form.password, name: form.name.trim(), exam_subjects: picked, turnstile_token: token});
+                {email, password: form.password, name: form.name.trim(), exam_subjects: picked, ...check});
             setPending(savePending(r.email, r.resend_in, r.expires_in));
             setStep(3);
         } catch (ex) {

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import {TurnstileError} from '../../components/Turnstile';
-import {clock, digitsOnly, loadPending, otpIssue, savePending} from './registerOtp';
+import {clock, digitsOnly, loadPending, otpIssue, savePending, turnstileField} from './registerOtp';
 
 const e = (code: number, reason: string, extra: object = {}) => ({code, reason, error: 'BE sentence', ...extra});
 
@@ -14,6 +14,7 @@ describe('otpIssue: BE reason → screen state (SPT-167)', () => {
         ['otp_wait', {retry_after: 17.2}, {kind: 'wait', seconds: 18}],
         ['otp_limit', {}, {kind: 'alert', text: expect.stringContaining('quá nhiều mã'), noResend: true}],
         ['otp_busy', {}, {kind: 'alert', text: 'BE sentence', noResend: true}],
+        ['otp_unverified_limit', {}, {kind: 'alert', text: 'BE sentence', noResend: true}],
         ['turnstile_failed', {}, {kind: 'alert', text: 'BE sentence'}],
         ['turnstile_unavailable', {}, {kind: 'alert', text: 'BE sentence'}],
         ['turnstile_disabled', {}, {kind: 'alert', text: 'BE sentence'}],
@@ -29,6 +30,14 @@ describe('otpIssue: BE reason → screen state (SPT-167)', () => {
         expect(otpIssue(new TypeError('Failed to fetch'))).toEqual({kind: 'alert', text: expect.stringContaining('Kiểm tra mạng')});
         expect(otpIssue({code: 400, error: 'Email exists already'})).toMatchObject({kind: 'exists'});
         expect(otpIssue(new TurnstileError('unavailable'))).toMatchObject({kind: 'alert'});
+    });
+});
+
+describe('turnstileField (SPT-194)', () => {
+    it('token → {turnstile_token}; unavailable → flag only; failed → rethrown', async () => {
+        expect(await turnstileField(async () => 'tok')).toEqual({turnstile_token: 'tok'});
+        expect(await turnstileField(async () => { throw new TurnstileError('unavailable'); })).toEqual({turnstile_unavailable: true});
+        await expect(turnstileField(async () => { throw new TurnstileError('failed'); })).rejects.toMatchObject({kind: 'failed'});
     });
 });
 

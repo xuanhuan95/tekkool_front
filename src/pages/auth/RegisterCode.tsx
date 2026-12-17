@@ -7,7 +7,7 @@ import {IconAlert, IconOk} from '../../components/ui/icons';
 import {Turnstile} from '../../components/Turnstile';
 import type {TurnstileHandle} from '../../components/Turnstile';
 import {supportContact} from '../legal/supportContact';
-import {OFFLINE_TEXT, clearPending, clock, digitsOnly, otpIssue, savePending} from './registerOtp';
+import {OFFLINE_TEXT, clearPending, clock, digitsOnly, otpIssue, savePending, turnstileField} from './registerOtp';
 import type {OtpPending} from './registerOtp';
 import type {LoginResult} from './authLogic';
 
@@ -77,8 +77,8 @@ export default function RegisterCode({pending, onPending, onChangeEmail, onBlock
         working.current = true;
         setBusy('resend'); setAlertText(null); setFieldErr(null); setNoResend(false);
         try {
-            const token = await turnstile.current!.getToken(waiting => setBusy(waiting ? null : 'resend'));   // box shown: plain button until the person ticks it
-            const r = await Api.post<Resent>('user/register_resend', {turnstile_token: token});
+            const check = await turnstileField(() => turnstile.current!.getToken(waiting => setBusy(waiting ? null : 'resend')));   // box shown: plain button until the person ticks it
+            const r = await Api.post<Resent>('user/register_resend', check);
             onPending(savePending(email, r.resend_in, r.expires_in));
             setNow(Date.now());
             setCode(''); setExpiredByBE(false); setResent(true);
