@@ -299,10 +299,15 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         }
     };
 
+    const askEssay = () => { setSheet(false); setPartError(null); setPartAsk(true); };
+    // SPT-196: tap on a "Chưa mở" cell / label = same dialog as "Câu sau"; a closed part only shows why.
+    const lockUi = mode && texts && lock ? {hint: () => lockBanner(texts, lock),
+        press: (l: 'locked' | 'not-open') => { if (l === 'not-open') askEssay(); }} : undefined;
+
     const goNext = () => {
         if (!next) return;
         if (next.kind === 'go') jump(next.number);
-        else if (next.kind === 'open-essay') { setPartError(null); setPartAsk(true); }
+        else if (next.kind === 'open-essay') askEssay();
         else openConfirm();
     };
     const goPrev = () => { if (prev !== null) jump(prev); };
@@ -330,12 +335,12 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                                 {offline && <ExamBanner tone='warn'>
                                     Mất kết nối — đáp án được giữ trên máy và sẽ tự lưu khi có mạng.</ExamBanner>}
                                 {texts && lock && <ExamBanner tone='warn' note icon={<IconLock size={16}/>}>{lockBanner(texts, lock)}</ExamBanner>}
-                                <QuestionNumberStrip questions={status} current={current} onJump={jump}
+                                <QuestionNumberStrip questions={status} current={current} onJump={jump} lockUi={lockUi}
                                                      onOpenAll={() => setSheet(true)}/>
                                 {!desktop && <ExamSharedInfo items={exam.shared_info}/>}
                             </>}/>}
         aside={<Card>
-            <QuestionGrid showHeading plainCount={mode} parts={navParts} current={current} onJump={jump}
+            <QuestionGrid showHeading plainCount={mode} parts={navParts} current={current} onJump={jump} lockUi={lockUi}
                           footer={mode ? undefined : <>
                               <AutosaveNote savedAt={savedAt} saving={saving} offline={offline}
                                             error={saveStatus.state === 'error'}/>
@@ -387,7 +392,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                </>}>
             {!mode && <p className='vt-submit-hint'>{answered} / {total} đã làm{flagged > 0 && ` · ${flagged} đánh dấu`} · bấm
                 số câu để cuộn tới câu đó trong đề</p>}
-            <QuestionGrid parts={navParts} current={current} onJump={jump}/>
+            <QuestionGrid parts={navParts} current={current} onJump={jump} lockUi={lockUi}/>
         </Modal>
 
         <SubmitDialog open={confirm && !locked} answered={answered} total={total} unanswered={unanswered}
