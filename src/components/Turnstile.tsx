@@ -5,8 +5,9 @@ const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 // Cloudflare's published always-pass test key: only used by `vite` dev when no key is configured.
 const DEV_SITE_KEY = '1x00000000000000000000AA';
 // No token within this time (SPT-194: slow Android networks): drop the widget, build a new one, try once more,
-// then report "unavailable" (the caller sends `turnstile_unavailable` instead of a token).
-export const TOKEN_WAIT_MS = 30_000;
+// then report "unavailable" (the caller sends `turnstile_unavailable` instead of a token). Total ~30 s.
+export const TOKEN_WAIT_MS = 20_000;
+export const TOKEN_RETRY_WAIT_MS = 10_000;
 
 type Api = {
     render: (el: HTMLElement, opts: Record<string, unknown>) => string;
@@ -91,12 +92,12 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) 
         for (let i = 0; i < 20 && !widget.current; i++) await new Promise(r => setTimeout(r, 50));
         const id = widget.current;
         if (!id) throw new TurnstileError('unavailable');
-        const attempt = (id: string) => new Promise<string>((ok, fail) => {
+        const attempt = (id: string, waitMs: number) => new Promise<string>((ok, fail) => {
             const timer = window.setTimeout(() => {
                 pending.current = null; setShown(false);
                 api.remove(id); widget.current = null; mount(api);
                 fail(new TurnstileError('unavailable'));
-            }, TOKEN_WAIT_MS);
+            }, waitMs);
             pending.current = {
                 ok: t => { clearTimeout(timer); onWaitUser?.(false); ok(t); },
                 fail: e => { clearTimeout(timer); fail(e); },
@@ -104,10 +105,10 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_, ref) 
             };
             api.execute(id);
         });
-        try { return await attempt(id); } catch (e) {
+        try { return await attempt(id, TOKEN_WAIT_MS); } catch (e) {
             // one automatic retry on the fresh widget; `failed` (Cloudflare refused) is never retried
             if (!(e instanceof TurnstileError) || e.kind !== 'unavailable' || !widget.current) throw e;
-            return attempt(widget.current);
+            return attempt(widget.current, TOKEN_RETRY_WAIT_MS);
         }
     }, [mount]);
     useImperativeHandle(ref, () => ({getToken, reset}), [getToken, reset]);

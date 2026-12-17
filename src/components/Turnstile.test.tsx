@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createRef} from 'react';
 import {act, render} from '@testing-library/react';
 
-import {TOKEN_WAIT_MS, Turnstile, TurnstileError} from './Turnstile';
+import {TOKEN_RETRY_WAIT_MS, TOKEN_WAIT_MS, Turnstile, TurnstileError} from './Turnstile';
 import type {TurnstileHandle} from './Turnstile';
 
 const api = {render: vi.fn(), execute: vi.fn(), reset: vi.fn(), remove: vi.fn()};
@@ -25,7 +25,7 @@ async function mount() {
 }
 
 describe('Turnstile getToken wait limit (SPT-167)', () => {
-    it('no token in 30 s: removes the dead widget, retries once on a new one, then rejects "unavailable" (SPT-194)', async () => {
+    it('no token in 20 s, then 10 s on the retry: removes the dead widget, retries once on a new one, then rejects "unavailable" (SPT-194)', async () => {
         const ref = await mount();
         const out = ref.current!.getToken().catch((e: unknown) => e);
         await act(async () => { await vi.advanceTimersByTimeAsync(TOKEN_WAIT_MS - 1); });
@@ -33,7 +33,9 @@ describe('Turnstile getToken wait limit (SPT-167)', () => {
         await act(async () => { await vi.advanceTimersByTimeAsync(1); });
         expect(api.remove).toHaveBeenCalledWith('w1');
         expect(api.execute).toHaveBeenLastCalledWith('w2');   // the automatic retry
-        await act(async () => { await vi.advanceTimersByTimeAsync(TOKEN_WAIT_MS); });
+        await act(async () => { await vi.advanceTimersByTimeAsync(TOKEN_RETRY_WAIT_MS - 1); });
+        expect(api.remove).toHaveBeenCalledTimes(1);
+        await act(async () => { await vi.advanceTimersByTimeAsync(1); });
         const err = await out;
         expect(err).toBeInstanceOf(TurnstileError);
         expect((err as TurnstileError).kind).toBe('unavailable');
