@@ -49,6 +49,13 @@ export function passageRange(part: PaperPart, q: PaperQuestion): [number, number
     return group.length > 1 ? [group[0].label, group[group.length - 1].label] : null;
 }
 
+/** True when both questions are children of the same reading text (SPT-195: moving between them keeps the text and the scroll). */
+export function samePassage(a: PaperQuestion | undefined, b: PaperQuestion | undefined): boolean {
+    const id = a?.raw.data?.passageId;
+    const has = (q?: PaperQuestion) => !!q && q.kind !== 'truefalse' && !!q.raw.data?.passage;
+    return has(a) && has(b) && id === b!.raw.data?.passageId;
+}
+
 /** "Phần IV" out of "Phần IV · Tự luận" / "Phần IV. Tự luận"; null when the title has no number. */
 export const partTag = (title: string): string | null => /^Phần\s+([IVXLC]+|\d+)/i.exec(title)?.[0].replace(/\s+/, ' ') ?? null;
 

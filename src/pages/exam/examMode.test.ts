@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import type {SectionLock, TestExam} from '../../types/exam';
-import {lockBanner, lockOf, lockTexts, nextStep, partTag, passageRange, prevNumber, startNumber, timeLeftText} from './examMode';
+import {lockBanner, lockOf, lockTexts, nextStep, partTag, passageRange, prevNumber, samePassage, startNumber, timeLeftText} from './examMode';
 import {buildPaper, gridParts} from './paper';
 
 const mc = (id: string, extra = {}) => ({id, type: 'MultipleChoice', data: {question: id, answers: [{id: id + 'a', value: 'x'}], ...extra}, markedAnswer: null});
@@ -93,5 +93,15 @@ describe('shared reading text', () => {
         const p = buildPaper(ex);
         expect(passageRange(p.parts[0], p.questions[1])).toEqual([1, 2]);
         expect(passageRange(p.parts[0], p.questions[2])).toBeNull();
+    });
+    it('samePassage: same passageId yes; other text or no text no', () => {
+        const ex: TestExam = {id: 'V', sections: [{id: 'S1', name: 'Đọc hiểu', questions: [
+            mc('A', {passage: '<p>x</p>', passageId: 'P'}), mc('B', {passage: '<p>x</p>', passageId: 'P'}),
+            mc('C', {passage: '<p>y</p>', passageId: 'Q'}), mc('D')]}]};
+        const [a, b, c, d] = buildPaper(ex).questions;
+        expect(samePassage(a, b)).toBe(true);
+        expect(samePassage(b, c)).toBe(false);
+        expect(samePassage(c, d)).toBe(false);
+        expect(samePassage(d, d)).toBe(false);
     });
 });

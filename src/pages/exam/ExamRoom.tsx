@@ -23,7 +23,7 @@ import QuestionView from './QuestionView';
 import OneQuestion from './OneQuestion';
 import SubmitDialog from './SubmitDialog';
 import {PartConfirmDialog} from './ModeDialogs';
-import {lockBanner, lockOf, lockTexts, nextStep, prevNumber, startNumber, timeLeftText} from './examMode';
+import {lockBanner, lockOf, lockTexts, nextStep, prevNumber, samePassage, startNumber, timeLeftText} from './examMode';
 import {useCountdown} from './useCountdown';
 import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import {formatDecimal, withSubject} from '../../lib/format';
@@ -110,6 +110,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     /** "Lên đầu" only once the student has scrolled away from the top (it covers answer buttons otherwise). */
     const [showTop, setShowTop] = useState(false);
 
+    const keepScroll = useRef(false);
     const submittingRef = useRef(false);
     const doneRef = useRef(false);
     const lockedRef = useRef(false);
@@ -234,14 +235,22 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         if (mode) {
             const target = paper.questions.find(q => q.number === n);
             if (!target || lockOf(target, lock)) return;   // a locked / not yet open question does nothing
+            const same = samePassage(paper.questions.find(q => q.number === current), target);
             setCurrent(n);
             writePosition(examId, n);
-            window.scrollTo?.({top: 0});
+            // same reading text: keep the page where it is; the effect below only brings the question into view
+            if (same) keepScroll.current = true; else window.scrollTo?.({top: 0});
             return;
         }
         setCurrent(n);
         document.getElementById('cau-' + n)?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
-    }, [mode, paper, lock, examId]);
+    }, [mode, paper, lock, examId, current]);
+
+    useEffect(() => {
+        if (!keepScroll.current) return;
+        keepScroll.current = false;
+        document.getElementById('cau-' + current)?.scrollIntoView?.({block: 'nearest'});
+    }, [current]);
 
     const status: QuestionStatus[] = paper.questions.map(q => ({
         number: q.number, label: q.label, answered: isAnswered(q, answers), flagged: flags.has(q.number),
