@@ -2,6 +2,7 @@ import {useState} from 'react';
 
 import {Card, CardTitle, ConfirmDialog, ErrorState, Loading, PageTitle, Switch, notify} from '../../components/ui';
 import {useExamModeSetting, useSetExamMode} from '../../queries/manage';
+import SignupGift from './SignupGift';
 
 const MODE_NAME = 'Mô phỏng thi thật 2027';
 
@@ -45,6 +46,7 @@ export default function Settings() {
                 <span>Đổi công tắc chỉ áp dụng cho lượt thi bắt đầu sau đó. Học sinh đang làm bài giữ nguyên chế độ lúc vào thi.</span>
             </p>
         </Card>}
+        <SignupGift/>
         <ConfirmDialog open={asking} loading={save.isPending} onCancel={() => setAsking(false)} onConfirm={confirm}
                        title={`${next ? 'Bật' : 'Tắt'} ${MODE_NAME}?`} confirmLabel={next ? 'Bật' : 'Tắt'}
                        message={<div className='vt-mode-msg'>{next ? <>

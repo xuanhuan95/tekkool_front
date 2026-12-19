@@ -552,3 +552,33 @@ export function useSetExamMode() {
         onSuccess: data => { qc.setQueryData(EXAM_MODE_KEY, data); },
     });
 }
+
+// ---------- Tặng lượt khi đăng ký (SPT-197) ----------
+export interface SignupGiftSetting {
+    enabled: boolean;
+    turns: number;
+    mode: 'until_off' | 'window';
+    /** ISO giờ VN (+07:00) hoặc null. */
+    start: string | null;
+    end: string | null;
+    status: 'on' | 'scheduled' | 'expired' | 'off';
+    received_accounts: number;
+    granted_turns: number;
+    updated_at: string | null;
+    updated_by: {id: string; name: string} | null;
+}
+export type SignupGiftBody = Pick<SignupGiftSetting, 'enabled' | 'turns' | 'mode' | 'start' | 'end'>;
+
+const SIGNUP_GIFT_KEY = ['manage', 'settings', 'signup_gift'];
+
+export function useSignupGift() {
+    return useQuery({queryKey: SIGNUP_GIFT_KEY, queryFn: () => Api.get<SignupGiftSetting>('admin_settings/signup_gift')});
+}
+
+export function useSetSignupGift() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (body: SignupGiftBody) => Api.post<SignupGiftSetting>('admin_settings/set_signup_gift', body),
+        onSuccess: data => { qc.setQueryData(SIGNUP_GIFT_KEY, data); },
+    });
+}

@@ -190,7 +190,23 @@ th[aria-sort] .vt-mg-sort { color: var(--vt-ink); font-weight: 600; }
 .vt-mode-list b { font-weight: 700; }
 .vt-mode-help { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--vt-muted); margin: 0; }
 .vt-mode-help svg { flex-shrink: 0; margin-top: 2px; }
+/* Tặng lượt khi đăng ký (SPT-197, APP-admin-signup-gift-*) */
+.vt-gift-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; margin: 0; }
+.vt-gift-stats { font-size: 14px; margin: 0; }
+.vt-gift-stats b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.vt-gift-form { display: flex; flex-direction: column; gap: 16px; border-top: 1.5px solid var(--vt-line-soft); padding-top: 16px; }
+.vt-gift-num .vt-input { max-width: 160px; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.vt-gift-num .vt-input::-webkit-inner-spin-button, .vt-gift-num .vt-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.vt-gift-form fieldset.vt-field { border: 0; margin: 0; padding: 0; }
+.vt-gift-range { display: flex; flex-wrap: wrap; gap: 12px; }
+.vt-gift-range > .vt-field { flex: 1 1 100%; }
+.vt-gift-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; border-top: 1.5px solid var(--vt-line-soft); padding-top: 16px; }
+.vt-gift-foot .vt-btn { width: 100%; }
+.vt-gift-changed { font-size: 13px; color: var(--vt-muted); margin: 0; }
+.vt-gift-changed b { color: var(--vt-ink); font-weight: 600; }
 @media (min-width: 1024px) {
+    .vt-gift-range > .vt-field { flex: 0 1 240px; }
+    .vt-gift-foot .vt-btn { width: auto; }
     .vt-mode-head { gap: 16px; }
     .vt-mode-list li { grid-template-columns: 72px 1fr; gap: 8px; }
 }
