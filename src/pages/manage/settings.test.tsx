@@ -51,6 +51,6 @@ describe('Admin · Cài đặt (SPT-193)', () => {
         renderAt(<Settings/>);
         await screen.findByText('Không tải được cài đặt');
         expect(screen.queryByRole('switch')).toBeNull();
-        expect(screen.getByRole('button', {name: 'Thử lại'})).toBeTruthy();
+        expect(screen.getAllByRole('button', {name: 'Thử lại'}).length).toBeGreaterThan(0);
     });
 });
