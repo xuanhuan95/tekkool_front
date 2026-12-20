@@ -7,7 +7,7 @@ import type {BadgeTone, Column} from '../../components/ui';
 import {useAttemptList, useExamStats, useStudentStats} from '../../queries/manage';
 import type {AttemptRow, AttemptStatus, ExamStat, PersonRef, StudentStat} from '../../queries/manage';
 import {useSubjects} from '../../queries/student';
-import {errorText, formatPoints, formatIsoDay, formatScore, formatShortDateTime} from '../../lib/format';
+import {errorText, formatPoints, formatIsoDay, formatScore, formatShortDateTime, plainText} from '../../lib/format';
 import {Pager, useDebounced} from './shared';
 
 export type StatsTab = 'students' | 'attempts' | 'exams';
@@ -145,7 +145,7 @@ function AttemptsPanel({params, set, from, to, blank}: PanelProps) {
         {key: 'started', header: 'Bắt đầu', render: a => <span className='vt-muted'>{formatShortDateTime(a.started_at)}</span>},
         {key: 'student', header: 'Học sinh', render: a => <PersonCell p={a.student}/>},
         {key: 'exam', header: 'Đề', render: a => a.exam
-            ? <Link to={`/manage/exams/${encodeURIComponent(a.exam.id)}?from=${from}&to=${to}`} className='vt-mg-link'>{a.exam.name}</Link> : dash},
+            ? <Link to={`/manage/exams/${encodeURIComponent(a.exam.id)}?from=${from}&to=${to}`} className='vt-mg-link'>{plainText(a.exam.name)}</Link> : dash},
         {key: 'subject', header: 'Môn', render: a => a.subject?.name || dash},
         {key: 'submitted', header: 'Nộp lúc', render: a => when(a.submitted_at)},
         {key: 'score', header: 'Điểm', align: 'right', render: a => <ScoreCell a={a}/>},
@@ -172,7 +172,7 @@ function ExamsPanel({params, set, from, to, empty}: PanelProps) {
     const q = useExamStats({from, to, subject_id: params.get('subject') || undefined, q: search.query || undefined, sort, order, page: pageOf(params), limit: LIMIT});
     const columns: Column<ExamStat>[] = [
         {key: 'name', header: 'Tên đề', sticky: true, render: e =>
-            <Link to={`/manage/exams/${encodeURIComponent(e.id)}?from=${from}&to=${to}`} className='vt-mg-link'>{e.name}</Link>},
+            <Link to={`/manage/exams/${encodeURIComponent(e.id)}?from=${from}&to=${to}`} className='vt-mg-link'>{plainText(e.name)}</Link>},
         {key: 'subject', header: 'Môn', render: e => e.subject?.name || dash},
         {key: 'source', header: 'Nguồn', render: e => e.source ? SOURCE[e.source] : dash},
         col('attempts', 'Lượt vào thi', {emphasis: 'strong', render: e => e.attempts}),

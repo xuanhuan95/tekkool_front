@@ -6,6 +6,7 @@ import {Header, Icon, Segment, Table} from 'semantic-ui-react';
 import {ErrorState, MetaChips, Loading} from '../../components/ui';
 import Api from '../../services/api';
 import type {Submission} from '../../types/submission';
+import {plainText} from '../../lib/format';
 import {fmtDate, fmtDuration, ScoreLabel} from './fmt';
 
 /**
@@ -57,7 +58,7 @@ class ToGrade extends Component<RouterProps, State> {
 
         return <div className='margin'>
             <Header as='h2'>
-                {all ? 'Bài chờ chấm' : 'Bài nộp: ' + (subs[0].exam_name || '(đề không tên)')}
+                {all ? 'Bài chờ chấm' : 'Bài nộp: ' + (plainText(subs[0].exam_name) || '(đề không tên)')}
             </Header>
             <MetaChips items={[subs.length + ' bài', !all && pending > 0 && pending + ' bài chờ chấm']}/>
 
@@ -77,7 +78,7 @@ class ToGrade extends Component<RouterProps, State> {
                     {subs.map(s =>
                         <Table.Row key={s.id} warning={s.pending_count > 0}>
                             <Table.Cell>{s.student || '(không rõ)'}</Table.Cell>
-                            {all && <Table.Cell>{s.exam_name || '(đề không tên)'}</Table.Cell>}
+                            {all && <Table.Cell>{plainText(s.exam_name) || '(đề không tên)'}</Table.Cell>}
                             <Table.Cell collapsing>{fmtDate(s.submitted_at)}</Table.Cell>
                             <Table.Cell collapsing>{fmtDuration(s.duration_sec)}</Table.Cell>
                             <Table.Cell collapsing textAlign='center'><ScoreLabel sub={s}/></Table.Cell>

@@ -49,6 +49,13 @@ const page = (path: string) => render(
 beforeEach(() => vi.restoreAllMocks());
 
 describe('ResultPage', () => {
+    it('exam name saved with HTML tags is shown as plain text', async () => {
+        vi.spyOn(Api, 'get').mockResolvedValue({...DETAIL, exam_name: '<p>Đề luyện Ngữ văn </p>'});
+        page('/result/SUB1');
+        await screen.findByText('Đề luyện Ngữ văn');
+        expect(screen.queryByText(/<p>/)).toBeNull();
+    });
+
     it('essay still pending (Q20): congratulation text only — no provisional score, parts table or ranking points', async () => {
         const get = vi.spyOn(Api, 'get').mockResolvedValue(DETAIL);
         page('/result/SUB1');

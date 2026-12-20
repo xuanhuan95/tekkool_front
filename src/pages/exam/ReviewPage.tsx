@@ -5,7 +5,7 @@ import {Badge, Card, EmptyState, ErrorState, MetaChips, PageTitle, Tabs, buttonC
 import type {BadgeTone} from '../../components/ui';
 import renderHTML from '../../components/SafeHtml';
 import {useSubmission} from '../../queries/submissions';
-import {formatDecimal, formatScore} from '../../lib/format';
+import {formatDecimal, formatScore, plainText} from '../../lib/format';
 import {loadError} from './ResultPage';
 import {buildReview, filterReview, reviewBadge, summarize} from './submissionView';
 import type {ReviewFilter, ReviewItem} from './submissionView';
@@ -148,7 +148,7 @@ export default function ReviewPage() {
         <div className='vt-res-head'>
             <Link to={'/result/' + data.id} className={buttonClass({variant: 'ghost', size: 'sm'}) + ' vt-res-back'}>← Kết quả</Link>
             <PageTitle>Xem lại bài</PageTitle>
-            <MetaChips items={[data.exam_name || 'Bài thi', (sum.isProvisional ? 'tạm tính ' : '') + formatScore(sum.score10) + ' / 10']}/>
+            <MetaChips items={[plainText(data.exam_name) || 'Bài thi', (sum.isProvisional ? 'tạm tính ' : '') + formatScore(sum.score10) + ' / 10']}/>
         </div>
         <Tabs aria-label='Lọc câu' items={FILTERS} value={filter} onChange={setFilter} idPrefix='rv'/>
         <div role='tabpanel' id={'rv-panel-' + filter} aria-labelledby={'rv-tab-' + filter} className='vt-res'>

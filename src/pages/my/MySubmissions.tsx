@@ -4,6 +4,7 @@ import {Icon} from 'semantic-ui-react';
 import {ErrorState, MetaChips, Loading} from '../../components/ui';
 import Api from '../../services/api';
 import type {Submission} from '../../types/submission';
+import {plainText} from '../../lib/format';
 import {fmtDate, fmtDuration, ScoreLabel} from './fmt';
 
 /** List of attempts the student has submitted. */
@@ -52,7 +53,7 @@ export default class MySubmissions extends Component<{}, State> {
                             </span>
                             <span className='tk-exam-main'>
                                 <span className='tk-exam-name'>
-                                    {s.exam_name || '(đề không tên)'}
+                                    {plainText(s.exam_name) || '(đề không tên)'}
                                 </span>
                                 <span className='tk-exam-meta'>
                                     <span><Icon name='calendar outline'/> {fmtDate(s.submitted_at)}</span>

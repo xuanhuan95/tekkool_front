@@ -4,7 +4,7 @@ import {Badge, Button, Card, ErrorState, PageTitle, buttonClass, Loading} from '
 import {IconStar} from '../../components/ui/icons';
 import {useSubmission} from '../../queries/submissions';
 import type {ApiError} from '../../services/api';
-import {formatDecimal, formatMinutes, formatPoints, formatScore, formatTimeDate} from '../../lib/format';
+import {formatDecimal, formatMinutes, formatPoints, formatScore, formatTimeDate, plainText} from '../../lib/format';
 import {partRows, summarize} from './submissionView';
 import TeacherNote from './TeacherNote';
 import './results.css';
@@ -42,7 +42,7 @@ export default function ResultPage() {
             <span className='vt-res-meta'>
                 {data.subject?.name && <>Môn {data.subject.name} · </>}Đã nộp lúc {formatTimeDate(data.submitted_at)}
             </span>
-            <PageTitle>{data.exam_name || 'Bài thi'}</PageTitle>
+            <PageTitle>{plainText(data.exam_name) || 'Bài thi'}</PageTitle>
         </div>
 
         {/* Q20: essay still waiting → no provisional score, no parts table, no ranking points (Q19: not on the board yet). */}
