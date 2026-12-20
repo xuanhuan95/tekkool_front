@@ -4,7 +4,7 @@ import {Card, ErrorState, Loading, MetaChips, PageTitle, Refreshable, Table, but
 import type {Column} from '../../components/ui';
 import {useExamAttempts} from '../../queries/manage';
 import type {AttemptRow} from '../../queries/manage';
-import {errorText, formatPoints, formatIsoDay, formatShortDateTime, groupDigits, todayVn} from '../../lib/format';
+import {errorText, formatPoints, formatIsoDay, formatShortDateTime, groupDigits, plainText, todayVn} from '../../lib/format';
 import {activePreset, presetRange, rangeTitle} from './attempts-range';
 import {AttemptStatusBadge, PersonCell, ScoreCell} from './AttemptsTabs';
 import {Pager} from './shared';
@@ -55,7 +55,7 @@ export default function ExamAttempts() {
             ? <ErrorState title='Không tải được đề này' description={errorText(error, 'Kiểm tra mạng rồi thử lại.')} onRetry={() => refetch()} retrying={isFetching}/>
             : data && e && <>
                 <div>
-                    <PageTitle>{e.name}</PageTitle>
+                    <PageTitle>{plainText(e.name)}</PageTitle>
                     <MetaChips items={[e.subject?.name, e.source ? {web: 'Web', word: 'Word', bank: 'Ngân hàng'}[e.source] : null, range].filter((x): x is string => !!x)}/>
                 </div>
                 <div className='vt-mg-stats'>
@@ -67,7 +67,7 @@ export default function ExamAttempts() {
                         e.avg_score === null ? 'chưa có bài chấm xong' : `trên ${groupDigits(graded)} bài đã chấm xong`)}
                 </div>
                 <Card flush className='vt-table-card'>
-                    <Refreshable><Table bare caption={`Lượt thi của đề ${e.name}, mới nhất trước`} columns={columns} rows={data.items}
+                    <Refreshable><Table bare caption={`Lượt thi của đề ${plainText(e.name)}, mới nhất trước`} columns={columns} rows={data.items}
                                         rowKey={a => a.id} minWidth={720} empty='Đề này chưa có lượt thi trong khoảng ngày đã chọn'/></Refreshable>
                 </Card>
                 <Pager page={data.page} limit={data.limit} total={data.total} unit='lượt' onPage={p => setParams(new URLSearchParams({...Object.fromEntries(params), page: String(p)}), {replace: true})}/>

@@ -13,7 +13,7 @@ import {useAuthStore} from '../../stores/authStore';
 import {useUploadStore} from '../../stores/uploadStore';
 import type {SubmissionAnswer, SubmissionDetail as Sub} from '../../types/submission';
 import {fmtDate, fmtDuration, ScoreLabel} from './fmt';
-import {formatDecimal} from '../../lib/format';
+import {formatDecimal, plainText} from '../../lib/format';
 import {AnswerImageThumbs} from '../exam/AnswerImages';
 import ImageMarker from './ImageMarker';
 import {marksOf, markProblem, toPayload} from './imageMarks';
@@ -237,7 +237,7 @@ export default function SubmissionDetail() {
 
     return <div className='margin sub-detail'>
         <Header as='h2'>
-            {sub.exam_name || '(đề không tên)'}
+            {plainText(sub.exam_name) || '(đề không tên)'}
         </Header>
         <MetaChips items={[sub.student, 'Nộp ' + fmtDate(sub.submitted_at), 'Làm trong ' + fmtDuration(sub.duration_sec),
             sub.auto_submitted && 'Hết giờ, hệ thống nộp thay']}/>
