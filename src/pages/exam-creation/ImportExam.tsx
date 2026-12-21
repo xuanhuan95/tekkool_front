@@ -176,7 +176,7 @@ function UnitCard({unit, no, edit, showPassage, duplicates, issues, stash}: Unit
             <span>Câu này có “A. … B. … C. … D.” trong nội dung. Có phải câu trắc nghiệm?</span>
             <Button variant='secondary' size='sm'
                     onClick={() => { convert('MultipleChoice', e => patchData(e, first.id, {
-                        question: split.stem, answers: split.options.map((value, i) => ({id: first.id + '_' + 'ABCD'[i], value}))})); stash.current[first.id].split = split.stem; }}>
+                        question: split.stem, answers: split.options.map((value, i) => ({id: first.id + '_' + String.fromCharCode(65 + i), value}))})); stash.current[first.id].split = split.stem; }}>
                 Đổi sang Trắc nghiệm và tách A–D
             </Button>
         </div>}

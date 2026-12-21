@@ -184,6 +184,7 @@ describe('B5: tách A–D', () => {
     it('cuts stem and four options, inline or one per paragraph', () => {
         expect(splitOptions('<p>Chất nào? A. HCl B. NaCl C. KCl D. H₂O</p>')).toEqual({
             stem: '<p>Chất nào?</p>', options: ['<p>HCl</p>', '<p>NaCl</p>', '<p>KCl</p>', '<p>H₂O</p>']});
+        expect(splitOptions('<p>Chọn? A. a B. b C. c D. d E. e F. f</p>')?.options).toHaveLength(6);
         expect(splitOptions('<p>Chất nào?</p><p>A. 1</p><p>B. 2</p><p>C. 3</p><p>D. 4</p>')?.options).toEqual(['<p>1</p>', '<p>2</p>', '<p>3</p>', '<p>4</p>']);
     });
 

@@ -456,8 +456,7 @@ export function pasteRows(exam: ImportedExam, pasted: PastedAnswers): PasteRow[]
 // ── "Đổi sang Trắc nghiệm và tách A–D" ─────────────────────────────────────────────────
 
 /**
- * Cut "stem … A. … B. … C. … D. …" (one paragraph or several) into the stem and 4 options. null unless A, B, C, D all
- * appear in order. Works on the HTML text so inline formulas and images stay inside their piece.
+ * Cut "stem … A. … B. … C. … D. …" (one paragraph or several) into the stem and 4–6 options. null unless A, B, C, D (then E, F if present) appear in order. Works on the HTML text so inline formulas and images stay inside their piece.
  */
 export function splitOptions(html: string): {stem: string; options: string[]} | null {
     const text = html.split(/<\/p>\s*<p[^>]*>|<br\s*\/?>/i).map(x => x.replace(/^\s*<p[^>]*>|<\/p>\s*$/gi, '')).join('\n');
@@ -471,12 +470,12 @@ export function splitOptions(html: string): {stem: string; options: string[]} | 
     let marks: Array<{at: number; end: number}> | null = null;
     for (const first of as.reverse()) {
         const run = [first];
-        for (const letter of 'BCD') {
+        for (const letter of 'BCDEF') {
             const m = find(letter, run[run.length - 1].end);
             if (!m) break;
             run.push(m);
         }
-        if (run.length === 4) { marks = run; break; }
+        if (run.length >= 4) { marks = run; break; }
     }
     if (!marks) return null;
     const mk = marks;
