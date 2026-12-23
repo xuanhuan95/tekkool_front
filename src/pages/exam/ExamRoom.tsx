@@ -312,17 +312,21 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     };
     const goPrev = () => { if (prev !== null) jump(prev); };
 
-    // ← / → move between questions, unless the student is typing or a dialog is open.
+    // ← / → move between questions, unless the student is typing or a dialog is open. SPT-201: capture phase +
+    // stopPropagation, so the radio group under the focus never also sees ←/→ (it would change the answer); ↑/↓ still do.
     const dialogOpen = sheet || confirm || exit || partAsk || locked;
     useEffect(() => {
         if (!mode) return;
         const onKey = (e: KeyboardEvent) => {
-            if (dialogOpen || typing(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            if (typing(e.target) || (e.target instanceof Element && e.target.closest('math-field, [role="dialog"]'))) return;   // formula box / any dialog (Editor's too) keeps its own arrows
+            e.stopPropagation();
+            if (dialogOpen || document.querySelector('[aria-modal="true"]') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
             if (e.key === 'ArrowRight') { if (next && next.kind === 'go') jump(next.number); }
-            else if (e.key === 'ArrowLeft') { if (prev !== null) jump(prev); }
+            else if (prev !== null) jump(prev);
         };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
     }, [mode, dialogOpen, next, prev, jump]);
 
     const desktop = useMediaQuery(DESKTOP);   // desktop: the info block sticks inside the paper column only, not over the side grid

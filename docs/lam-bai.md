@@ -84,7 +84,7 @@ TakeExam ──GET exam/during_test/<id>[?lam_lai=1]──► BE
 
 Admin bật ở `/manage/settings`. Chế độ **chốt theo lượt** (`during_test.exam_mode_2027`), đổi công tắc không ảnh hưởng lượt đang làm. Lượt không bật: phòng thi như cũ.
 
-- **Từng câu một** (`OneQuestion.tsx`): «Câu x / y», «← Câu trước / Câu sau →» (thanh cố định đáy trên 390), phím ←/→ (bỏ qua khi đang gõ hoặc có hộp mở), bảng số câu (sheet «Đi tới câu» trên 390), cờ «Xem lại sau». Câu thuộc ngữ liệu chung hiện lại ngữ liệu trên mỗi câu con.
+- **Từng câu một** (`OneQuestion.tsx`): «Câu x / y», «← Câu trước / Câu sau →» (thanh cố định đáy trên 390), phím ←/→ (chỉ chuyển câu, không bao giờ đổi đáp án — SPT-201; bỏ qua khi đang gõ hoặc có hộp mở; ↑/↓ vẫn đổi lựa chọn), bảng số câu (sheet «Đi tới câu» trên 390), cờ «Xem lại sau». Câu thuộc ngữ liệu chung hiện lại ngữ liệu trên mỗi câu con.
 - **Vị trí**: lưu `vt-exam-pos:<examId>` (localStorage); F5 về đúng câu. Khoá do server quyết (`section_lock`), vị trí cũ không thắng khoá.
 - **Khoá phần** (chỉ đề có phần tự luận): đang ở khối trắc nghiệm, câu cuối bấm «Sang Phần …» → hộp xác nhận (mặc định «Ở lại kiểm tra») → `POST exam/open_essay/<id>` → khoá trắc nghiệm, nhảy câu tự luận đầu. Chỉ khoá sau khi server xác nhận; lỗi mạng giữ hộp và báo «Chưa chuyển được…». Hết giờ vẫn tự nộp cả bài.
 - **423** của `save_answer`/`answer_image/upload` (`section_locked`/`section_not_open`) **không phải hết giờ**: hiện thông báo, không tự nộp (409 mới là hết giờ).

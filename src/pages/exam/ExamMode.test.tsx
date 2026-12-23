@@ -219,3 +219,104 @@ describe('SPT-195: moving inside one reading text', () => {
         expect(window.scrollTo).toHaveBeenCalledWith({top: 0});
     });
 });
+
+describe('SPT-201: ←/→ never change the answer in exam mode', () => {
+    const mc2 = (id: string) => ({id, type: 'MultipleChoice', data: {question: 'Câu hỏi ' + id, answers: [{id: id + 'a', value: 'A-' + id}, {id: id + 'b', value: 'B-' + id}]}, markedAnswer: null});
+    const EXAM: TestExam = {...BASE, sections: [{id: 'S1', name: 'Phần I', questions: [mc2('Q1'), mc2('Q2')]}], section_lock: undefined};
+    const radios = () => screen.getAllByRole('radio') as HTMLButtonElement[];
+    const saves = (post: ReturnType<typeof vi.spyOn>) => post.mock.calls.filter((c: unknown[]) => String(c[0]).startsWith('exam/save_answer')).map((c: unknown[]) => [c[0], (c[1] as {answer: string}).answer]);
+    const setup = async (exam: TestExam = EXAM) => {
+        vi.spyOn(Api, 'get').mockResolvedValue(exam);
+        const post = vi.spyOn(Api, 'post').mockResolvedValue({});
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        return post;
+    };
+    const settle = () => new Promise(r => setTimeout(r, 50));
+
+    it('click A, then → from the focused option: goes to question 2, ONE save (A); ← back keeps A', async () => {
+        const post = await setup();
+        fireEvent.click(radios()[0]);
+        await waitFor(() => expect(saves(post)).toHaveLength(1));
+        fireEvent.keyDown(radios()[0], {key: 'ArrowRight'});
+        await screen.findByText('Câu hỏi Q2');
+        await settle();
+        expect(saves(post)).toEqual([['exam/save_answer/Q1', 'A-Q1']]);
+        fireEvent.keyDown(document.activeElement || document.body, {key: 'ArrowLeft'});
+        await screen.findByText('Câu hỏi Q1');
+        await settle();
+        expect(radios()[0].getAttribute('aria-checked')).toBe('true');
+        expect(saves(post)).toHaveLength(1);
+    });
+
+    it('← on the first and → on the last question: answer unchanged, no save', async () => {
+        const post = await setup();
+        fireEvent.click(radios()[1]);
+        await waitFor(() => expect(saves(post)).toHaveLength(1));
+        fireEvent.keyDown(radios()[1], {key: 'ArrowLeft'});
+        await settle();
+        expect(radios()[1].getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(screen.getByRole('button', {name: 'Câu sau →'}));
+        await screen.findByText('Câu hỏi Q2');
+        fireEvent.click(radios()[0]);
+        await waitFor(() => expect(saves(post)).toHaveLength(2));
+        fireEvent.keyDown(radios()[0], {key: 'ArrowRight'});
+        await settle();
+        expect(radios()[0].getAttribute('aria-checked')).toBe('true');
+        expect(saves(post)).toHaveLength(2);
+    });
+
+    it('dialog open: ←/→ neither move nor change the answer', async () => {
+        const post = await setup({...EXAM, sections: [...EXAM.sections, BASE.sections[1]], section_lock: BASE.section_lock});
+        fireEvent.click(radios()[0]);
+        await waitFor(() => expect(saves(post)).toHaveLength(1));
+        fireEvent.click(screen.getByRole('button', {name: 'Câu sau →'}));
+        await screen.findByText('Câu hỏi Q2');
+        fireEvent.click(screen.getByRole('button', {name: 'Sang Phần II →'}));
+        await screen.findByText('Sang Phần II?');
+        fireEvent.keyDown(radios()[0], {key: 'ArrowRight'});
+        fireEvent.keyDown(radios()[0], {key: 'ArrowLeft'});
+        await settle();
+        expect(screen.getByText('Câu hỏi Q2')).toBeTruthy();
+        expect(saves(post)).toHaveLength(1);
+    });
+
+    it('↓ still changes the choice (exam mode on, and mode off with ←/→ as before)', async () => {
+        const post = await setup();
+        fireEvent.click(radios()[0]);
+        await waitFor(() => expect(saves(post)).toHaveLength(1));
+        fireEvent.keyDown(radios()[0], {key: 'ArrowDown'});
+        await waitFor(() => expect(saves(post)).toEqual([['exam/save_answer/Q1', 'A-Q1'], ['exam/save_answer/Q1', 'B-Q1']]));
+    });
+
+    it('mode off: → on an option still selects the next one', async () => {
+        vi.restoreAllMocks();
+        vi.spyOn(Api, 'get').mockResolvedValue({...EXAM, exam_mode_2027: false});
+        const post = vi.spyOn(Api, 'post').mockResolvedValue({});
+        renderRoom();
+        await screen.findByText('Câu hỏi Q1');
+        fireEvent.click(radios()[0]);
+        await waitFor(() => expect(saves(post)).toHaveLength(1));
+        fireEvent.keyDown(radios()[0], {key: 'ArrowRight'});
+        await waitFor(() => expect(saves(post)).toHaveLength(2));
+    });
+
+    it('keys from a <math-field> or from inside an Editor dialog reach their element; no jump (also with focus on body)', async () => {
+        await setup();
+        const mf = document.body.appendChild(document.createElement('math-field'));
+        const dlg = document.body.appendChild(document.createElement('div'));
+        dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true');
+        const inner = dlg.appendChild(document.createElement('button'));
+        for (const el of [mf, inner]) {
+            const ev = new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true, cancelable: true});
+            let seen = false;
+            el.addEventListener('keydown', () => { seen = true; });
+            el.dispatchEvent(ev);
+            expect(seen).toBe(true);
+        }
+        fireEvent.keyDown(document.body, {key: 'ArrowRight'});   // focus on body, Editor dialog still open
+        await settle();
+        expect(screen.getByText('Câu hỏi Q1')).toBeTruthy();
+        expect(screen.queryByText('Câu hỏi Q2')).toBeNull();
+    });
+});
