@@ -300,4 +300,23 @@ describe('SPT-201: ←/→ never change the answer in exam mode', () => {
         fireEvent.keyDown(radios()[0], {key: 'ArrowRight'});
         await waitFor(() => expect(saves(post)).toHaveLength(2));
     });
+
+    it('keys from a <math-field> or from inside an Editor dialog reach their element; no jump (also with focus on body)', async () => {
+        await setup();
+        const mf = document.body.appendChild(document.createElement('math-field'));
+        const dlg = document.body.appendChild(document.createElement('div'));
+        dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true');
+        const inner = dlg.appendChild(document.createElement('button'));
+        for (const el of [mf, inner]) {
+            const ev = new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true, cancelable: true});
+            let seen = false;
+            el.addEventListener('keydown', () => { seen = true; });
+            el.dispatchEvent(ev);
+            expect(seen).toBe(true);
+        }
+        fireEvent.keyDown(document.body, {key: 'ArrowRight'});   // focus on body, Editor dialog still open
+        await settle();
+        expect(screen.getByText('Câu hỏi Q1')).toBeTruthy();
+        expect(screen.queryByText('Câu hỏi Q2')).toBeNull();
+    });
 });

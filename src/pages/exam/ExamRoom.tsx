@@ -319,9 +319,9 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         if (!mode) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-            if (typing(e.target)) return;
+            if (typing(e.target) || (e.target instanceof Element && e.target.closest('math-field, [role="dialog"]'))) return;   // formula box / any dialog (Editor's too) keeps its own arrows
             e.stopPropagation();
-            if (dialogOpen || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (dialogOpen || document.querySelector('[aria-modal="true"]') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
             if (e.key === 'ArrowRight') { if (next && next.kind === 'go') jump(next.number); }
             else if (prev !== null) jump(prev);
         };
