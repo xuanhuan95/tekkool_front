@@ -224,7 +224,7 @@ describe('SPT-201: ←/→ never change the answer in exam mode', () => {
     const mc2 = (id: string) => ({id, type: 'MultipleChoice', data: {question: 'Câu hỏi ' + id, answers: [{id: id + 'a', value: 'A-' + id}, {id: id + 'b', value: 'B-' + id}]}, markedAnswer: null});
     const EXAM: TestExam = {...BASE, sections: [{id: 'S1', name: 'Phần I', questions: [mc2('Q1'), mc2('Q2')]}], section_lock: undefined};
     const radios = () => screen.getAllByRole('radio') as HTMLButtonElement[];
-    const saves = (post: ReturnType<typeof vi.spyOn>) => post.mock.calls.filter(c => String(c[0]).startsWith('exam/save_answer')).map(c => [c[0], (c[1] as {answer: string}).answer]);
+    const saves = (post: ReturnType<typeof vi.spyOn>) => post.mock.calls.filter((c: unknown[]) => String(c[0]).startsWith('exam/save_answer')).map((c: unknown[]) => [c[0], (c[1] as {answer: string}).answer]);
     const setup = async (exam: TestExam = EXAM) => {
         vi.spyOn(Api, 'get').mockResolvedValue(exam);
         const post = vi.spyOn(Api, 'post').mockResolvedValue({});
