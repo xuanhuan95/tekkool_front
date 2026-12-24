@@ -58,10 +58,14 @@ export function AnswerImageThumbs({ids, onRemove, busyId, marks}: {ids: string[]
  * Each photo is uploaded at once (`answer_image/upload/<question>`, 1 per call, ≤ 2 MB) — it does not go through the
  * text autosave. Phone: "Chụp ảnh" (camera) + "Chọn từ thư viện"; desktop: "Tải ảnh lên".
  */
-export default function AnswerImages({questionId, initial, disabled, single}: {questionId: string; initial: string[]; disabled: boolean; single?: boolean}) {
+export default function AnswerImages({questionId, ids, onChange, disabled, single}: {
+    questionId: string; ids: string[];
+    /** The server's list after an upload/removal; may arrive after this box is gone. */
+    onChange: (questionId: string, ids: string[]) => void;
+    disabled: boolean; single?: boolean;
+}) {
     // Exam mode 2027 (single): one "Tải ảnh lên" button on every width; on a phone the OS offers camera or gallery.
     const web = useMediaQuery(DESKTOP) || !!single;
-    const [ids, setIds] = useState<string[]>(initial);
     const [busy, setBusy] = useState(false);
     const [removing, setRemoving] = useState<string | null>(null);
     const [err, setErr] = useState<string | null>(null);
@@ -78,7 +82,7 @@ export default function AnswerImages({questionId, initial, disabled, single}: {q
         setBusy(true); setErr(null);
         try {
             const r = await Api.upload<{images: string[]}>('answer_image/upload/' + questionId, file);
-            setIds(r.images);
+            onChange(questionId, r.images);
         } catch (ex) {
             setErr(errorText(ex, 'Chưa tải ảnh lên được. Kiểm tra mạng rồi thử lại.'));
         } finally {
@@ -90,7 +94,7 @@ export default function AnswerImages({questionId, initial, disabled, single}: {q
         setRemoving(id); setErr(null);
         try {
             const r = await Api.post<{images: string[]}>('answer_image/remove/' + questionId, {id});
-            setIds(r.images);
+            onChange(questionId, r.images);
         } catch (ex) {
             setErr(errorText(ex, 'Chưa xoá được ảnh. Thử lại.'));
         } finally {

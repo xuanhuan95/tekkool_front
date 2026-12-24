@@ -17,6 +17,9 @@ type QuestionViewProps = {
     /** Raw writes + debounce for the autosave queue. */
     onWrite: (writes: RawAnswers, delayMs: number) => void;
     textDelayMs: number;
+    /** Essay photos (owned by the room) and the report of a finished upload/removal. */
+    images?: string[];
+    onImages: (questionId: string, ids: string[]) => void;
     /** Exam mode 2027: score shown as "0,25 điểm", short answer labelled "Đáp án", images as one "Tải ảnh lên". */
     single?: boolean;
 };
@@ -25,7 +28,7 @@ type QuestionViewProps = {
 const content = (html: string) => /[<&]/.test(html) ? renderHTML(html) : html;
 
 /** Maps one paper question onto the kit's QuestionBlock (4 SPT kinds). */
-function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, onWrite, textDelayMs, single}: QuestionViewProps) {
+function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, onWrite, textDelayMs, images, onImages, single}: QuestionViewProps) {
     const common = {
         number: q.label,
         id: 'cau-' + q.number,
@@ -74,7 +77,8 @@ function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, on
                               ? <div className='tt-editor'><div className='ProseMirror'>{renderHTML(raw)}</div></div>
                               : <Editor text={raw} placeholder='Viết bài làm của bạn…' variant='student'
                                         onChange={html => onWrite({[id]: html}, textDelayMs)}/>}
-                          extra={<AnswerImages questionId={id} initial={(q.raw as {markedImages?: string[]}).markedImages || []}
+                          // key: one-question mode reuses this slot, busy/error must not follow to the next essay
+                          extra={<AnswerImages key={id} questionId={id} ids={images || []} onChange={onImages}
                                                disabled={disabled} single={single}/>}/>;
 }
 
