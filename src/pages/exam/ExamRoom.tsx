@@ -114,6 +114,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const [exit, setExit] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    /** SPT-205: question whose photo stopped the submit, to be shown once the dialog is closed. */
+    const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     /** Time is up (clock, or the server said so): the paper is read-only, we submit for the student. */
     const [locked, setLocked] = useState(false);
     /** "Lên đầu" only once the student has scrolled away from the top (it covers answer buttons otherwise). */
@@ -125,7 +127,6 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const lockedRef = useRef(false);
     const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const submitRef = useRef<(auto: boolean) => void>(() => {});
-    const showQuestionRef = useRef<(questionId: string) => void>(() => {});
     const leftRef = useRef(false);
 
     const saverRef = useRef<AnswerSaver | null>(null);
@@ -183,7 +184,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
             uploading().forEach(id => photosRef.current[id].cancel?.());   // shows the upload's own error
             submittingRef.current = false;
             setSubmitting(false);
-            showQuestionRef.current(failed);
+            setConfirm(false);
+            setFailedPhoto(failed);
             return;
         }
         if (!saved && !auto) {
@@ -287,10 +289,13 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         document.getElementById('cau-' + n)?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
     }, [mode, paper, lock, examId, current]);
 
-    showQuestionRef.current = id => {
-        const q = paper.questions.find(x => x.questionIds[0] === id);
+    // An effect, so it runs after the dialog's cleanup gave focus back to the button that opened it (which scrolls there).
+    useEffect(() => {
+        if (!failedPhoto) return;
+        setFailedPhoto(null);
+        const q = paper.questions.find(x => x.questionIds[0] === failedPhoto);
         if (q) jump(q.number);
-    };
+    }, [failedPhoto, paper, jump]);
 
     useEffect(() => {
         if (!keepScroll.current) return;
