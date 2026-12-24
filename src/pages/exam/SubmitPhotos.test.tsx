@@ -76,6 +76,8 @@ describe.each([['normal', false], ['2027', true]])('press "Nộp bài" during an
     it('a failed photo stops the submit and shows its question; the next press submits', async () => {
         await open(mode, 3_000_000);
         if (mode) fireEvent.click(within(document.querySelector<HTMLElement>('.vt-qgrid')!).getByRole('button', {name: /^Câu 2,/}));
+        const scrolled: Element[] = [];
+        Element.prototype.scrollIntoView = function () { scrolled.push(this); };
         await pressSubmit();
         await act(async () => fail({code: 500, error: 'Lỗi máy chủ'}));
         await advance(200);
@@ -83,6 +85,8 @@ describe.each([['normal', false], ['2027', true]])('press "Nộp bài" during an
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(screen.getByText('Bài viết Q1')).toBeInTheDocument();
         expect(screen.getByRole('alert')).toHaveTextContent('Lỗi máy chủ');
+        expect(scrolled[scrolled.length - 1]).toBe(screen.getByRole('alert'));   // B205-1: the line itself, not the question's top
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
         await pressSubmit();
         expect(submits()).toBe(1);
     });

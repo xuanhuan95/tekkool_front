@@ -289,19 +289,23 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         document.getElementById('cau-' + n)?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
     }, [mode, paper, lock, examId, current]);
 
-    // An effect, so it runs after the dialog's cleanup gave focus back to the button that opened it (which scrolls there).
-    useEffect(() => {
-        if (!failedPhoto) return;
-        setFailedPhoto(null);
-        const q = paper.questions.find(x => x.questionIds[0] === failedPhoto);
-        if (q) jump(q.number);
-    }, [failedPhoto, paper, jump]);
-
     useEffect(() => {
         if (!keepScroll.current) return;
         keepScroll.current = false;
         document.getElementById('cau-' + current)?.scrollIntoView?.({block: 'nearest'});
     }, [current]);
+
+    // SPT-205: bring the failed photo's error line on screen (the question's top can be far above it). An effect,
+    // after the one above and after the dialog's cleanup gave focus back to its opener (both scroll).
+    useEffect(() => {
+        const q = failedPhoto && paper.questions.find(x => x.questionIds[0] === failedPhoto);
+        if (!q) return;
+        const line = document.querySelector('#cau-' + q.number + ' .hs-aimgs-err');
+        // not rendered yet: another question on screen (2027), or the cancelled upload has not reported
+        if (!line) { if (current !== q.number) jump(q.number); return; }
+        setFailedPhoto(null);
+        line.scrollIntoView?.({block: 'center'});   // middle of the screen = clear of the sticky bars
+    }, [failedPhoto, current, photos]);   // jump is this render's
 
     const status: QuestionStatus[] = paper.questions.map(q => ({
         number: q.number, label: q.label, answered: isAnswered(q, answers, photos), flagged: flags.has(q.number),
