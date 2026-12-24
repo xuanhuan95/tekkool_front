@@ -48,6 +48,19 @@ const page = (path: string) => render(
 
 beforeEach(() => vi.restoreAllMocks());
 
+describe('ReviewPage: essay answered with photos only (SPT-204)', () => {
+    const essay = (images: string[]) => ({...DETAIL, answers: [
+        {question_id: 'E1', type: 'FreeAnswer', question_text: 'Giải bài', answer: '', score: null, max_score: 1.5, images},
+    ]});
+
+    it.each([[['img1'], 0], [[], 1]])('photos %j → "(bỏ trống)" %i time(s)', async (images, times) => {
+        vi.spyOn(Api, 'get').mockResolvedValue(essay(images));
+        page('/review/SUB1');
+        await screen.findByText('Bài làm của bạn');
+        expect(screen.queryAllByText('(bỏ trống)')).toHaveLength(times);
+    });
+});
+
 describe('ResultPage', () => {
     it('exam name saved with HTML tags is shown as plain text', async () => {
         vi.spyOn(Api, 'get').mockResolvedValue({...DETAIL, exam_name: '<p>Đề luyện Ngữ văn </p>'});

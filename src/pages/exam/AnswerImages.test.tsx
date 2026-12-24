@@ -3,14 +3,15 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 
 import Api from '../../services/api';
+import type {Photos} from './paper';
 import AnswerImages, {AnswerImageThumbs, answerImageUrl} from './AnswerImages';
 
 const file = (size = 1000, type = 'image/jpeg') => new File([new Uint8Array(size)], 'bai.jpg', {type});
 const pick = (input: Element, f: File) => fireEvent.change(input, {target: {files: [f]}});
-/** The list lives in the parent (ExamRoom). */
+/** The state lives in the parent (ExamRoom). */
 function Held({initial, ...props}: {questionId: string; initial: string[]; disabled: boolean}) {
-    const [ids, setIds] = useState(initial);
-    return <AnswerImages {...props} ids={ids} onChange={(_, next) => setIds(next)}/>;
+    const [photos, setPhotos] = useState<Photos>({ids: initial});
+    return <AnswerImages {...props} photos={photos} onChange={(_, next) => setPhotos(p => ({...p, ...next}))}/>;
 }
 // jsdom has no matchMedia → phone layout (Chụp ảnh + Chọn từ thư viện)
 const inputs = (c: HTMLElement) => c.querySelectorAll('input[type=file]');

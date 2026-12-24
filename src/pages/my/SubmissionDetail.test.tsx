@@ -93,3 +93,15 @@ describe('SubmissionDetail — grading on the photo (SPT-84)', () => {
         expect(screen.queryByRole('button', {name: 'Thử lại'})).toBeNull();
     });
 });
+
+describe('SubmissionDetail: essay answered with photos only (SPT-204)', () => {
+    afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+    it.each([[['img1'], 0], [[], 1]])('photos %j → "(bỏ trống)" %i time(s)', async (images, times) => {
+        const answer = {...sub().answers![0], answer: '', images, marks: []};
+        vi.spyOn(Api, 'get').mockResolvedValue(sub({answers: [answer]}));
+        open();
+        await screen.findByText('Bài làm của học sinh');
+        expect(screen.queryAllByText('(bỏ trống)')).toHaveLength(times);
+    });
+});

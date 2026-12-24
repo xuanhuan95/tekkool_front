@@ -300,20 +300,20 @@ export function trueFalseWrites(q: PaperQuestion, prev: TrueFalseValue, next: Tr
     return out;
 }
 
-/** Photos of handwriting per raw question id (essay answers). */
-export type AnswerImageIds = Record<string, string[]>;
+/** One essay's photos of handwriting, with the upload/removal in flight and its last error. */
+export type Photos = {ids: string[]; busy?: boolean; removing?: string | null; err?: string | null};
 
-export function initialImages(exam: TestExam): AnswerImageIds {
-    const out: AnswerImageIds = {};
+export function initialPhotos(exam: TestExam): Record<string, Photos> {
+    const out: Record<string, Photos> = {};
     for (const s of exam.sections || []) for (const q of s.questions || []) {
-        if (q.markedImages?.length) out[q.id] = q.markedImages;
+        if (q.markedImages?.length) out[q.id] = {ids: q.markedImages};
     }
     return out;
 }
 
 /** Answered = something the grader can read (any statement for Đúng/Sai, non-blank text, an essay photo). */
-export function isAnswered(q: PaperQuestion, answers: RawAnswers, images: AnswerImageIds = {}): boolean {
-    if (images[q.questionIds[0]]?.length) return true;
+export function isAnswered(q: PaperQuestion, answers: RawAnswers, photos: Record<string, Photos> = {}): boolean {
+    if (photos[q.questionIds[0]]?.ids.length) return true;
     if (q.kind === 'choice') return choiceKey(q, answers) !== null || !!answers[q.questionIds[0]];
     if (q.kind === 'truefalse') return Object.values(trueFalseValue(q, answers)).some(v => v !== null);
     if (q.kind === 'cluster') return q.questionIds.some(id => stripHtml(answers[id]) !== '');

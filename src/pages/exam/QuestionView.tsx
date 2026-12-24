@@ -6,7 +6,7 @@ import {Editor} from '../../components/Editor';
 import {formatDecimal, optionsAreShort} from '../../lib/format';
 import AnswerImages from './AnswerImages';
 import {choiceKey, choiceWrites, textValue, trueFalseValue, trueFalseWrites} from './paper';
-import type {PaperQuestion, RawAnswers} from './paper';
+import type {PaperQuestion, Photos, RawAnswers} from './paper';
 
 type QuestionViewProps = {
     question: PaperQuestion;
@@ -17,9 +17,9 @@ type QuestionViewProps = {
     /** Raw writes + debounce for the autosave queue. */
     onWrite: (writes: RawAnswers, delayMs: number) => void;
     textDelayMs: number;
-    /** Essay photos (owned by the room) and the report of a finished upload/removal. */
-    images?: string[];
-    onImages: (questionId: string, ids: string[]) => void;
+    /** Essay photos and their upload state (owned by the room). */
+    photos?: Photos;
+    onPhotos: (questionId: string, patch: Partial<Photos>) => void;
     /** Exam mode 2027: score shown as "0,25 điểm", short answer labelled "Đáp án", images as one "Tải ảnh lên". */
     single?: boolean;
 };
@@ -28,7 +28,7 @@ type QuestionViewProps = {
 const content = (html: string) => /[<&]/.test(html) ? renderHTML(html) : html;
 
 /** Maps one paper question onto the kit's QuestionBlock (4 SPT kinds). */
-function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, onWrite, textDelayMs, images, onImages, single}: QuestionViewProps) {
+function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, onWrite, textDelayMs, photos, onPhotos, single}: QuestionViewProps) {
     const common = {
         number: q.label,
         id: 'cau-' + q.number,
@@ -77,8 +77,8 @@ function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, on
                               ? <div className='tt-editor'><div className='ProseMirror'>{renderHTML(raw)}</div></div>
                               : <Editor key={'text-' + id} text={raw} placeholder='Viết bài làm của bạn…' variant='student'
                                         onChange={html => onWrite({[id]: html}, textDelayMs)}/>}
-                          // key (both): one-question mode reuses this slot; undo history, pending keystrokes, busy/error stay with their essay
-                          extra={<AnswerImages key={id} questionId={id} ids={images || []} onChange={onImages}
+                          // key: one-question mode reuses this slot; undo history and pending keystrokes stay with their essay
+                          extra={<AnswerImages questionId={id} photos={photos} onChange={onPhotos}
                                                disabled={disabled} single={single}/>}/>;
 }
 

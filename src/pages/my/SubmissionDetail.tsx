@@ -200,9 +200,9 @@ export default function SubmissionDetail() {
             {!choices.length &&
             <div>
                 <div className='sub-label'>Bài làm của học sinh</div>
-                <div className={'sub-given' + (wrong ? ' wrong' : '')}>
+                {(a.answer || !withMarks) && <div className={'sub-given' + (wrong ? ' wrong' : '')}>
                     {a.answer ? renderHTML(a.answer) : <i className='text-muted'>(bỏ trống)</i>}
-                </div>
+                </div>}
                 {withMarks && <>
                     <div className='sub-label'>Ảnh bài làm · {a.images!.length} ảnh</div>
                     {grading

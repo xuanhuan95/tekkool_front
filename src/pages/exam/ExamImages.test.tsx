@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
@@ -66,6 +66,33 @@ describe.each([['normal', false], ['2027', true]])('photo-only essay answer (%s 
 });
 
 describe('one question at a time: the photo list follows the question', () => {
+    it('leaving during an upload and coming back still shows it, and blocks a second upload', async () => {
+        const up = vi.spyOn(Api, 'upload').mockReturnValue(new Promise(() => {}));
+        await open(exam(true));
+        pick();
+        go(2);
+        go(1);
+        expect(screen.getByRole('button', {name: /Đang tải lên/})).toHaveAttribute('aria-disabled', 'true');
+        pick();
+        expect(up).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['upload', 'remove'])('a failed %s after leaving is shown on its own question only', async action => {
+        let fail!: (e: unknown) => void;
+        const pending = () => new Promise<never>((_, reject) => { fail = reject; });
+        vi.spyOn(Api, 'upload').mockImplementation(pending);
+        vi.spyOn(Api, 'post').mockImplementation(pending);
+        await open(exam(true, ['a']));
+        if (action === 'upload') pick();
+        else fireEvent.click(screen.getByRole('button', {name: 'Xoá ảnh 1'}));
+        go(2);
+        await act(async () => fail({code: 500, error: 'Lỗi máy chủ'}));
+        expect(screen.queryByRole('alert')).toBeNull();
+        go(1);
+        expect(screen.getByRole('alert')).toHaveTextContent('Lỗi máy chủ');
+        expect(screen.queryByRole('button', {name: /Đang tải lên/})).toBeNull();
+    });
+
     it('keeps an upload and a removal after leaving and coming back', async () => {
         vi.spyOn(Api, 'upload').mockResolvedValue({images: ['a']});
         vi.spyOn(Api, 'post').mockResolvedValue({images: []});
