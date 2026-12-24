@@ -60,6 +60,9 @@ TakeExam ──GET exam/during_test/<id>[?lam_lai=1]──► BE
 - Chặn nộp hai lần: cờ đồng bộ trong `ExamRoom` + nút `loading`; BE cũng trả lại bài cũ nếu nộp lần hai.
 - Trước khi nộp: **đẩy hết hàng đợi lưu** (`flush`, 8 s). Nộp tay mà vẫn còn câu chưa lưu (mất mạng) → không nộp, báo "Còn N câu chưa lưu được…" để học sinh không mất bài. Hết giờ thì đợi 5 s rồi nộp luôn.
 - `POST exam/submit/<id>` thành công → xoá bản lưu tạm + cờ, làm mới ví/lượt/lịch sử, `navigate('/result/<id>', {replace: true})`.
+- **Ảnh tự luận đang tải** (SPT-205, BE từ chối ảnh tới sau khi lượt đóng) → đợi tải xong rồi mới `submit`, nút giữ trạng thái đang xử lý:
+  - Nộp tay: đợi tối đa **30 s**. Ảnh lỗi (hoặc quá 30 s: huỷ request, hiện lỗi "Chưa tải ảnh lên được…") → không nộp, đóng hộp, về đúng câu đó; bấm Nộp lần nữa thì nộp bình thường. «Về đúng câu» = cuộn **dòng lỗi** dưới khối «Ảnh bài làm» vào giữa màn hình (không phải đầu câu: đề dài sẽ đẩy lỗi ra ngoài màn 390 px).
+  - Hết giờ: đợi tới **hạn + 8 s** (BE nhận ảnh tới hạn + `SAVE_ANSWER_GRACE_SEC` = 10 s, chừa 2 s), quá thì nộp luôn; không bao giờ đưa học sinh về sửa. Hết giờ trong lúc đang đợi nộp tay cũng chuyển sang luật này. Máy ngủ dậy sau hạn + 8 s hoặc đề không giới hạn giờ mà server báo đóng → nộp ngay.
 - Lỗi: nộp tay → báo trong hộp, nút đổi thành "Nộp lại"; hết giờ → hộp "Hết giờ làm bài" không đóng được, tự thử lại mỗi 5 s + nút "Nộp lại".
 
 ## 6. Sau khi nộp

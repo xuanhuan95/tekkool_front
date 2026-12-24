@@ -300,8 +300,8 @@ export function trueFalseWrites(q: PaperQuestion, prev: TrueFalseValue, next: Tr
     return out;
 }
 
-/** One essay's photos of handwriting, with the upload/removal in flight and its last error. */
-export type Photos = {ids: string[]; busy?: boolean; removing?: string | null; err?: string | null};
+/** One essay's photos of handwriting, with the upload/removal in flight and its last error. `cancel` aborts that upload. */
+export type Photos = {ids: string[]; busy?: boolean; cancel?: () => void; removing?: string | null; err?: string | null};
 
 export function initialPhotos(exam: TestExam): Record<string, Photos> {
     const out: Record<string, Photos> = {};

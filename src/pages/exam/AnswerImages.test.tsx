@@ -31,7 +31,7 @@ describe('AnswerImages (HS-LamBai-TuLuan, SPT-83)', () => {
         const {container} = render(<Held questionId='q1' initial={['a']} disabled={false}/>);
         pick(inputs(container)[1], file());
         await waitFor(() => expect(screen.getByText('2/3')).toBeInTheDocument());
-        expect(up).toHaveBeenCalledWith('answer_image/upload/q1', expect.any(File));
+        expect(up).toHaveBeenCalledWith('answer_image/upload/q1', expect.any(File), expect.any(AbortSignal));
     });
 
     it('3/3: both buttons are locked', () => {

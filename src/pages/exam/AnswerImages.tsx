@@ -79,12 +79,14 @@ export default function AnswerImages({questionId, photos, onChange, disabled, si
         if (!file || busy) return;
         const bad = imageProblem(file);
         if (bad) return patch({err: bad});
-        patch({busy: true, err: null});
+        const abort = new AbortController();   // SPT-205: submit gives up on an upload that takes too long
+        patch({busy: true, err: null, cancel: () => abort.abort()});
         try {
-            const r = await Api.upload<{images: string[]}>('answer_image/upload/' + questionId, file);
+            const r = await Api.upload<{images: string[]}>('answer_image/upload/' + questionId, file, abort.signal);
             patch({ids: r.images});
         } catch (ex) {
-            patch({err: errorText(ex, 'Chưa tải ảnh lên được. Kiểm tra mạng rồi thử lại.')});
+            const failed = 'Chưa tải ảnh lên được. Kiểm tra mạng rồi thử lại.';
+            patch({err: abort.signal.aborted ? failed : errorText(ex, failed)});
         } finally {
             patch({busy: false});
         }

@@ -31,6 +31,11 @@ import {formatDecimal, withSubject} from '../../lib/format';
 /** Debounce per kind: clicks go out at once, typing waits for a pause. */
 const TEXT_DELAY_MS = 800;
 
+/** SPT-205: how long a submit waits for essay photos still uploading. */
+const PHOTO_WAIT_MS = 30000;
+/** Time up: the BE takes uploads until the deadline + SAVE_ANSWER_GRACE_SEC (10 s); 2 s of that is margin. */
+const PHOTO_GRACE_MS = 8000;
+
 function readFlags(examId: string): Set<number> {
     try {
         const raw = window.localStorage.getItem(flagsKey(examId));
@@ -93,6 +98,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const [answers, setAnswers] = useState<RawAnswers>(() => ({...initialAnswers(exam), ...mirror}));
     /** Essay photos are uploaded on their own (not autosaved); kept here so they count and survive switching questions. */
     const [photos, setPhotos] = useState(() => initialPhotos(exam));
+    const photosRef = useRef(photos);
+    photosRef.current = photos;
     const [flags, setFlags] = useState<Set<number>>(() => readFlags(examId));
     const [saveStatus, setSaveStatus] = useState<SaverStatus>({state: 'idle', pending: 0, savedAt: null});
     /** SPT-193: the mode and the lock come from the attempt (server), not from the current switch. */
@@ -107,6 +114,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const [exit, setExit] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    /** SPT-205: question whose photo stopped the submit, to be shown once the dialog is closed. */
+    const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     /** Time is up (clock, or the server said so): the paper is read-only, we submit for the student. */
     const [locked, setLocked] = useState(false);
     /** "Lên đầu" only once the student has scrolled away from the top (it covers answer buttons otherwise). */
@@ -118,6 +127,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const lockedRef = useRef(false);
     const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const submitRef = useRef<(auto: boolean) => void>(() => {});
+    const leftRef = useRef(false);
 
     const saverRef = useRef<AnswerSaver | null>(null);
     if (!saverRef.current) {
@@ -133,8 +143,10 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const saver = saverRef.current;
 
     useEffect(() => {
+        leftRef.current = false;
         Object.entries(mirror).forEach(([id, answer]) => saver.queue(id, answer));
         return () => {
+            leftRef.current = true;
             saver.stop();
             if (retryTimer.current) clearTimeout(retryTimer.current);
         };
@@ -144,12 +156,38 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
 
     const submit = useCallback(async (auto: boolean) => {
         if (doneRef.current || submittingRef.current) return;   // no double submit
-        if (auto && !lockedRef.current) { lockedRef.current = true; setLocked(true); }
+        const lockPaper = () => { if (!lockedRef.current) { lockedRef.current = true; setLocked(true); } };
+        if (auto) lockPaper();
         submittingRef.current = true;
         setSubmitting(true);
         setSubmitError(null);
 
+        const startedAt = Date.now();
+        const uploading = () => Object.keys(photosRef.current).filter(id => photosRef.current[id].busy);
+        const waitedFor = uploading();
         const saved = await saver.flush(auto ? 5000 : 8000);
+
+        // SPT-205: a photo arriving after the submit is refused, so wait for the uploads in flight first.
+        // Time running out during a manual submit turns it into the automatic one.
+        let autoSince = startedAt;
+        for (;;) {
+            if (!auto && deadlineMs !== null && Date.now() >= deadlineMs) { auto = true; autoSince = deadlineMs; lockPaper(); }
+            const until = !auto ? startedAt + PHOTO_WAIT_MS
+                : deadlineMs === null ? 0 : Math.min(deadlineMs, autoSince) + PHOTO_GRACE_MS;
+            if (!uploading().length || Date.now() >= until) break;
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (leftRef.current) return;   // left the room while waiting
+
+        const failed = auto ? undefined : waitedFor.find(id => photosRef.current[id].busy || photosRef.current[id].err);
+        if (failed) {
+            uploading().forEach(id => photosRef.current[id].cancel?.());   // shows the upload's own error
+            submittingRef.current = false;
+            setSubmitting(false);
+            setConfirm(false);
+            setFailedPhoto(failed);
+            return;
+        }
         if (!saved && !auto) {
             submittingRef.current = false;
             setSubmitting(false);
@@ -180,7 +218,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         navigate(result && result.id ? '/result/' + result.id : '/history', {
             replace: true, state: {submission: result, justSubmitted: true, auto},
         });
-    }, [examId, navigate, queryClient, saver]);
+    }, [examId, navigate, queryClient, saver, deadlineMs]);
     submitRef.current = submit;
 
     // Clock reached zero → lock and submit (no confirm: "are you sure?" after time is up is pointless).
@@ -256,6 +294,18 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         keepScroll.current = false;
         document.getElementById('cau-' + current)?.scrollIntoView?.({block: 'nearest'});
     }, [current]);
+
+    // SPT-205: bring the failed photo's error line on screen (the question's top can be far above it). An effect,
+    // after the one above and after the dialog's cleanup gave focus back to its opener (both scroll).
+    useEffect(() => {
+        const q = failedPhoto && paper.questions.find(x => x.questionIds[0] === failedPhoto);
+        if (!q) return;
+        const line = document.querySelector('#cau-' + q.number + ' .hs-aimgs-err');
+        // not rendered yet: another question on screen (2027), or the cancelled upload has not reported
+        if (!line) { if (current !== q.number) jump(q.number); return; }
+        setFailedPhoto(null);
+        line.scrollIntoView?.({block: 'center'});   // middle of the screen = clear of the sticky bars
+    }, [failedPhoto, current, photos]);   // jump is this render's
 
     const status: QuestionStatus[] = paper.questions.map(q => ({
         number: q.number, label: q.label, answered: isAnswered(q, answers, photos), flagged: flags.has(q.number),
