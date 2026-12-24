@@ -75,9 +75,9 @@ function QuestionView({question: q, answers, flagged, disabled, onToggleFlag, on
                           value={raw} onChange={() => {}}
                           editor={disabled
                               ? <div className='tt-editor'><div className='ProseMirror'>{renderHTML(raw)}</div></div>
-                              : <Editor text={raw} placeholder='Viết bài làm của bạn…' variant='student'
+                              : <Editor key={'text-' + id} text={raw} placeholder='Viết bài làm của bạn…' variant='student'
                                         onChange={html => onWrite({[id]: html}, textDelayMs)}/>}
-                          // key: one-question mode reuses this slot, busy/error must not follow to the next essay
+                          // key (both): one-question mode reuses this slot; undo history, pending keystrokes, busy/error stay with their essay
                           extra={<AnswerImages key={id} questionId={id} ids={images || []} onChange={onImages}
                                                disabled={disabled} single={single}/>}/>;
 }
