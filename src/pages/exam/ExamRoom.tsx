@@ -31,6 +31,11 @@ import {formatDecimal, withSubject} from '../../lib/format';
 /** Debounce per kind: clicks go out at once, typing waits for a pause. */
 const TEXT_DELAY_MS = 800;
 
+/** SPT-205: how long a submit waits for essay photos still uploading. */
+const PHOTO_WAIT_MS = 30000;
+/** Time up: the BE takes uploads until the deadline + SAVE_ANSWER_GRACE_SEC (10 s); 2 s of that is margin. */
+const PHOTO_GRACE_MS = 8000;
+
 function readFlags(examId: string): Set<number> {
     try {
         const raw = window.localStorage.getItem(flagsKey(examId));
@@ -93,6 +98,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const [answers, setAnswers] = useState<RawAnswers>(() => ({...initialAnswers(exam), ...mirror}));
     /** Essay photos are uploaded on their own (not autosaved); kept here so they count and survive switching questions. */
     const [photos, setPhotos] = useState(() => initialPhotos(exam));
+    const photosRef = useRef(photos);
+    photosRef.current = photos;
     const [flags, setFlags] = useState<Set<number>>(() => readFlags(examId));
     const [saveStatus, setSaveStatus] = useState<SaverStatus>({state: 'idle', pending: 0, savedAt: null});
     /** SPT-193: the mode and the lock come from the attempt (server), not from the current switch. */
@@ -118,6 +125,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const lockedRef = useRef(false);
     const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const submitRef = useRef<(auto: boolean) => void>(() => {});
+    const showQuestionRef = useRef<(questionId: string) => void>(() => {});
+    const leftRef = useRef(false);
 
     const saverRef = useRef<AnswerSaver | null>(null);
     if (!saverRef.current) {
@@ -133,8 +142,10 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     const saver = saverRef.current;
 
     useEffect(() => {
+        leftRef.current = false;
         Object.entries(mirror).forEach(([id, answer]) => saver.queue(id, answer));
         return () => {
+            leftRef.current = true;
             saver.stop();
             if (retryTimer.current) clearTimeout(retryTimer.current);
         };
@@ -144,12 +155,37 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
 
     const submit = useCallback(async (auto: boolean) => {
         if (doneRef.current || submittingRef.current) return;   // no double submit
-        if (auto && !lockedRef.current) { lockedRef.current = true; setLocked(true); }
+        const lockPaper = () => { if (!lockedRef.current) { lockedRef.current = true; setLocked(true); } };
+        if (auto) lockPaper();
         submittingRef.current = true;
         setSubmitting(true);
         setSubmitError(null);
 
+        const startedAt = Date.now();
+        const uploading = () => Object.keys(photosRef.current).filter(id => photosRef.current[id].busy);
+        const waitedFor = uploading();
         const saved = await saver.flush(auto ? 5000 : 8000);
+
+        // SPT-205: a photo arriving after the submit is refused, so wait for the uploads in flight first.
+        // Time running out during a manual submit turns it into the automatic one.
+        let autoSince = startedAt;
+        for (;;) {
+            if (!auto && deadlineMs !== null && Date.now() >= deadlineMs) { auto = true; autoSince = deadlineMs; lockPaper(); }
+            const until = !auto ? startedAt + PHOTO_WAIT_MS
+                : deadlineMs === null ? 0 : Math.min(deadlineMs, autoSince) + PHOTO_GRACE_MS;
+            if (!uploading().length || Date.now() >= until) break;
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (leftRef.current) return;   // left the room while waiting
+
+        const failed = auto ? undefined : waitedFor.find(id => photosRef.current[id].busy || photosRef.current[id].err);
+        if (failed) {
+            uploading().forEach(id => photosRef.current[id].cancel?.());   // shows the upload's own error
+            submittingRef.current = false;
+            setSubmitting(false);
+            showQuestionRef.current(failed);
+            return;
+        }
         if (!saved && !auto) {
             submittingRef.current = false;
             setSubmitting(false);
@@ -180,7 +216,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         navigate(result && result.id ? '/result/' + result.id : '/history', {
             replace: true, state: {submission: result, justSubmitted: true, auto},
         });
-    }, [examId, navigate, queryClient, saver]);
+    }, [examId, navigate, queryClient, saver, deadlineMs]);
     submitRef.current = submit;
 
     // Clock reached zero → lock and submit (no confirm: "are you sure?" after time is up is pointless).
@@ -250,6 +286,11 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         setCurrent(n);
         document.getElementById('cau-' + n)?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
     }, [mode, paper, lock, examId, current]);
+
+    showQuestionRef.current = id => {
+        const q = paper.questions.find(x => x.questionIds[0] === id);
+        if (q) jump(q.number);
+    };
 
     useEffect(() => {
         if (!keepScroll.current) return;
