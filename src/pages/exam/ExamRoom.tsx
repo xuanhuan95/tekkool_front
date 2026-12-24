@@ -17,8 +17,8 @@ import type {SectionLock, TestExam} from '../../types/exam';
 import {IconLock} from '../../components/ui/icons';
 import {AnswerSaver, clearMirror, isNetworkError, takeMirror} from './answerSaver';
 import type {SaverStatus} from './answerSaver';
-import {buildPaper, gridParts, initialAnswers, isAnswered} from './paper';
-import type {RawAnswers} from './paper';
+import {buildPaper, gridParts, initialAnswers, initialPhotos, isAnswered} from './paper';
+import type {Photos, RawAnswers} from './paper';
 import QuestionView from './QuestionView';
 import OneQuestion from './OneQuestion';
 import SubmitDialog from './SubmitDialog';
@@ -91,6 +91,8 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     // Server answers, then anything a previous load could not save yet (F5 while offline).
     const [mirror] = useState(() => takeMirror(pendingKey(examId)));
     const [answers, setAnswers] = useState<RawAnswers>(() => ({...initialAnswers(exam), ...mirror}));
+    /** Essay photos are uploaded on their own (not autosaved); kept here so they count and survive switching questions. */
+    const [photos, setPhotos] = useState(() => initialPhotos(exam));
     const [flags, setFlags] = useState<Set<number>>(() => readFlags(examId));
     const [saveStatus, setSaveStatus] = useState<SaverStatus>({state: 'idle', pending: 0, savedAt: null});
     /** SPT-193: the mode and the lock come from the attempt (server), not from the current switch. */
@@ -221,6 +223,9 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
         Object.entries(writes).forEach(([id, value]) => saver.queue(id, value, delay));
     }, [saver]);
 
+    const patchPhotos = useCallback((id: string, patch: Partial<Photos>) =>
+        setPhotos(m => ({...m, [id]: {...(m[id] ?? {ids: []}), ...patch}})), []);
+
     const toggleFlag = useCallback((n: number) => setFlags(f => {
         const next = new Set(f);
         if (next.has(n)) next.delete(n); else next.add(n);
@@ -253,7 +258,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
     }, [current]);
 
     const status: QuestionStatus[] = paper.questions.map(q => ({
-        number: q.number, label: q.label, answered: isAnswered(q, answers), flagged: flags.has(q.number),
+        number: q.number, label: q.label, answered: isAnswered(q, answers, photos), flagged: flags.has(q.number),
         lock: mode ? lockOf(q, lock) : undefined,
     }));
     const answered = status.filter(q => q.answered).length;
@@ -363,6 +368,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                                                         saved={<AutosaveNote savedAt={savedAt} saving={saving} offline={offline}
                                                                              error={saveStatus.state === 'error'} errorMessage={saveStatus.message}/>}>
             <QuestionView question={currentQ} answers={answers} flagged={flags.has(currentQ.number)} disabled={disabled}
+                          photos={photos[currentQ.questionIds[0]]} onPhotos={patchPhotos}
                           single onToggleFlag={toggleFlag} onWrite={apply} textDelayMs={TEXT_DELAY_MS}/>
         </OneQuestion>}
 
@@ -374,6 +380,7 @@ export default function ExamRoom({examId, exam, deadlineMs}: ExamRoomProps) {
                                                     prev={q.rawPrev as unknown as LegacyQuestion | undefined}
                                                     questions={part.rawQuestions as unknown as LegacyQuestion[]}/>}
                 <QuestionView question={q} answers={answers} flagged={flags.has(q.number)} disabled={disabled}
+                              photos={photos[q.questionIds[0]]} onPhotos={patchPhotos}
                               onToggleFlag={toggleFlag} onWrite={apply} textDelayMs={TEXT_DELAY_MS}/>
             </Fragment>)}
         </ExamSection>)}

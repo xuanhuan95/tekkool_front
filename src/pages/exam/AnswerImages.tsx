@@ -11,6 +11,7 @@ import {DESKTOP, useMediaQuery} from '../useMediaQuery';
 import ImageMarker from '../my/ImageMarker';
 import {marksOf} from '../my/imageMarks';
 import type {ServerMark} from '../my/imageMarks';
+import type {Photos} from './paper';
 import '../hs/hs.css';
 
 export const MAX_ANSWER_IMAGES = 3;
@@ -58,13 +59,16 @@ export function AnswerImageThumbs({ids, onRemove, busyId, marks}: {ids: string[]
  * Each photo is uploaded at once (`answer_image/upload/<question>`, 1 per call, ≤ 2 MB) — it does not go through the
  * text autosave. Phone: "Chụp ảnh" (camera) + "Chọn từ thư viện"; desktop: "Tải ảnh lên".
  */
-export default function AnswerImages({questionId, initial, disabled, single}: {questionId: string; initial: string[]; disabled: boolean; single?: boolean}) {
+export default function AnswerImages({questionId, photos, onChange, disabled, single}: {
+    questionId: string; photos?: Photos;
+    /** All state lives in the caller: a result may arrive after the student left this question. */
+    onChange: (questionId: string, patch: Partial<Photos>) => void;
+    disabled: boolean; single?: boolean;
+}) {
     // Exam mode 2027 (single): one "Tải ảnh lên" button on every width; on a phone the OS offers camera or gallery.
     const web = useMediaQuery(DESKTOP) || !!single;
-    const [ids, setIds] = useState<string[]>(initial);
-    const [busy, setBusy] = useState(false);
-    const [removing, setRemoving] = useState<string | null>(null);
-    const [err, setErr] = useState<string | null>(null);
+    const {ids = [], busy = false, removing = null, err = null} = photos ?? {};
+    const patch = (p: Partial<Photos>) => onChange(questionId, p);
     const camera = useRef<HTMLInputElement>(null);
     const library = useRef<HTMLInputElement>(null);
     const full = ids.length >= MAX_ANSWER_IMAGES;
@@ -74,27 +78,27 @@ export default function AnswerImages({questionId, initial, disabled, single}: {q
         e.target.value = '';
         if (!file || busy) return;
         const bad = imageProblem(file);
-        if (bad) return setErr(bad);
-        setBusy(true); setErr(null);
+        if (bad) return patch({err: bad});
+        patch({busy: true, err: null});
         try {
             const r = await Api.upload<{images: string[]}>('answer_image/upload/' + questionId, file);
-            setIds(r.images);
+            patch({ids: r.images});
         } catch (ex) {
-            setErr(errorText(ex, 'Chưa tải ảnh lên được. Kiểm tra mạng rồi thử lại.'));
+            patch({err: errorText(ex, 'Chưa tải ảnh lên được. Kiểm tra mạng rồi thử lại.')});
         } finally {
-            setBusy(false);
+            patch({busy: false});
         }
     };
 
     const remove = async (id: string) => {
-        setRemoving(id); setErr(null);
+        patch({removing: id, err: null});
         try {
             const r = await Api.post<{images: string[]}>('answer_image/remove/' + questionId, {id});
-            setIds(r.images);
+            patch({ids: r.images});
         } catch (ex) {
-            setErr(errorText(ex, 'Chưa xoá được ảnh. Thử lại.'));
+            patch({err: errorText(ex, 'Chưa xoá được ảnh. Thử lại.')});
         } finally {
-            setRemoving(null);
+            patch({removing: null});
         }
     };
 

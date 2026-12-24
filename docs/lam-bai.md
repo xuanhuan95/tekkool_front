@@ -76,6 +76,8 @@ TakeExam ──GET exam/during_test/<id>[?lam_lai=1]──► BE
 
 - Ô trả lời tự luận là `Editor variant='student'`: thanh công cụ gọn + **Σ** mở bàn phím công thức (MathLive, lazy). Công thức lưu `<span data-latex>`, giáo viên và học sinh xem bằng KaTeX.
 - **Ảnh bài làm** (tối đa 3 ảnh/câu, ≤ 2 MB): tải riêng, không qua autosave chữ. `exam/during_test` trả `markedImages` cho từng câu để F5 vẫn còn ảnh; sau khi nộp `exam/submission` trả `answers[].images`. Lỗi 409 (hết giờ / đủ 3 ảnh), 413 (ảnh quá lớn) hiện đúng câu tiếng Việt từ `error`.
+- **«Đã làm»** (SPT-204): câu tự luận có chữ **hoặc** có ít nhất 1 ảnh. Danh sách ảnh cùng trạng thái đang tải/xoá và lỗi của từng câu do `ExamRoom` giữ (ảnh khởi tạo từ `markedImages`) để mọi chỗ đếm khớp nhau và chuyển câu ở chế độ 2027 không mất hay lẫn ảnh. Màn «Xem lại» và màn chấm không ghi «(bỏ trống)» khi câu có ảnh.
+- Ô soạn bài (`Editor`) có `key` riêng theo câu: chế độ 2027 không dùng lại ô giữa hai câu tự luận, nên hoàn tác hay chữ đang chờ lưu không lẫn sang câu khác. Quay lại một câu thì không còn lịch sử hoàn tác cũ.
 - Chưa làm (chờ anh chốt Q17–Q23): đánh dấu ✓/✗ trên ảnh khi chấm, bỏ trống tự động 0 điểm, xoay/phóng to nâng cao.
 
 

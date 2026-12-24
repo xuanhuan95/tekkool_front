@@ -73,7 +73,7 @@ function TextBody({item}: {item: ReviewItem}) {
     const empty = !item.answer.replace(/<[^>]*>/g, '').trim();
     return <>
         <span className='vt-rv-label'>Bài làm của bạn</span>
-        {empty ? <span className='vt-rv-hint'>(bỏ trống)</span>
+        {empty ? !item.images.length && <span className='vt-rv-hint'>(bỏ trống)</span>
             : <div className='vt-rv-answer'>{item.kind === 'essay' ? renderHTML(item.answer) : item.answer}</div>}
         {item.images.length > 0 && <>
             <span className='vt-rv-label'>Ảnh bài làm · {item.images.length} ảnh</span>
